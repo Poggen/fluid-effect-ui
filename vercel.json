@@ -41,6 +41,10 @@
         }
       ],
       "destination": "/ramka/album-share/:photo"
+    },
+    {
+      "source": "/ramka/lightbox",
+      "destination": "/ramka/lightbox-default"
     }
   ]
 }

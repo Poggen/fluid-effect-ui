@@ -17,9 +17,10 @@ export default defineConfig({
         const { root, build } = server.config
         server.middlewares.use((request, _response, next) => {
           const url = new URL(request.url ?? '/', 'http://localhost')
+          if (url.pathname !== '/ramka/lightbox') return next()
+          request.url = '/ramka/lightbox-default.html'
           const [photo, repeated] = url.searchParams.getAll('photo')
           if (
-            url.pathname === '/ramka/lightbox' &&
             photo !== undefined &&
             repeated === undefined &&
             /^[a-z]+-[1-9]$/.test(photo) &&

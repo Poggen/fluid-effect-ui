@@ -106,7 +106,8 @@ const photoDocuments = albums.flatMap(({ photos }) =>
 const documents = [
   ...regularDocuments.map(({ route }) => {
     const url = Routes.print(route)
-    return { route, file: url === '/' ? 'index.html' : url + '.html' }
+    const file = route._tag === 'Gallery' ? '/ramka/lightbox-default.html' : url + '.html'
+    return { route, file: url === '/' ? 'index.html' : file }
   }),
   ...photoDocuments,
 ]
