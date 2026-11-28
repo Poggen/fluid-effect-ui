@@ -176,16 +176,13 @@ export const AI_CALLOUT = {
 
 export const SIDEBAR_PROJECT_THREADS = {
   'fluid-functionalism': [
-    { label: 'Sidebar component height in demo', status: 'unread' },
+    { label: 'Sidebar component height in demo', status: 'active' },
     { label: 'Sidebar component creation', status: 'idle' },
     { label: 'Dark mode token audit', status: 'unread' },
-    { label: 'Scrollbar fade regression', status: 'idle' },
-    { label: 'Registry deploy pipeline', status: 'unread' },
   ],
   'portfolio-site': [
-    { label: 'Hero interaction polish', status: 'idle' },
-    { label: 'Review project thumbnails', status: 'unread' },
-    { label: 'Audit mobile layout', status: 'idle' },
+    { label: 'Scrollbar fade regression', status: 'idle' },
+    { label: 'Registry deploy pipeline', status: 'unread' },
   ],
 } as const
 

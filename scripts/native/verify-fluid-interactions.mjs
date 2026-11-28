@@ -213,7 +213,14 @@ for (const [name, launcher, options] of [
     await placement(tableControls, 'below')
     await tableControls.getByRole('button', { name: 'Reset' }).click()
     await expect(openSearch).toBeVisible()
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+    const expectNoHorizontalOverflow = async () => {
+      const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }))
+      assert.equal(scrollWidth, clientWidth, 'The phone layout has no horizontal overflow')
+    }
+    await expectNoHorizontalOverflow()
 
     await page.setViewportSize({ width: 1440, height: 1000 })
     await go('/components/sidebar')
@@ -238,7 +245,7 @@ for (const [name, launcher, options] of [
     await expect(
       sidebar.getByRole('button', { name: 'Sidebar component creation', exact: true }),
     ).toBeVisible()
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+    await expectNoHorizontalOverflow()
 
     await page.setViewportSize({ width: 1440, height: 1000 })
     await go('/components/combobox')
