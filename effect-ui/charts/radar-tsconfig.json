@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": [
+    "radar.ts",
+    "radar-browser-app.ts",
+    "radar-browser-entry.ts",
+    "radar-browser-render.ts"
+  ],
+  "compilerOptions": { "allowJs": true, "checkJs": false, "types": ["bun", "vite/client"] }
+}

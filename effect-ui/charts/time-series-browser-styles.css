@@ -1,0 +1,18 @@
+@import './styles.css';
+@import './renderer-styles.css';
+@import 'tailwindcss';
+@source './';
+body {
+  margin: 24px;
+  font-family: sans-serif;
+}
+#charts {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+button {
+  padding: 8px 16px;
+  border: 1px solid gray;
+  margin: 12px;
+}

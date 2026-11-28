@@ -1,0 +1,5 @@
+@import 'tailwindcss';
+@import './vendor/effect-ui/fluid/styles.css';
+@import './vendor/effect-ui/ramka/src/styles.css';
+@import './vendor/effect-ui/charts/styles.css';
+@import './vendor/effect-ui/charts/renderer.css';

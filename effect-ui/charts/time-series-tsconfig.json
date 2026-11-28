@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": [
+    "time-series.ts",
+    "time-series.test.ts",
+    "time-series-browser-app.ts",
+    "time-series-browser-entry.ts",
+    "time-series-browser-render.ts",
+    "engine-entry.ts"
+  ],
+  "compilerOptions": { "allowJs": true, "checkJs": false, "types": ["bun", "vite/client"] }
+}

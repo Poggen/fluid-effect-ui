@@ -1,0 +1,10 @@
+@import 'tailwindcss';
+@import './styles.css';
+@source './input-message*.ts';
+@source './button.ts';
+@source './lib';
+body {
+  font-family: sans-serif;
+  background: #171717;
+  color: #eee;
+}

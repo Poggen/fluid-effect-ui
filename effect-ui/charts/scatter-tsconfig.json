@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": [
+    "scatter.ts",
+    "scatter-browser-app.ts",
+    "scatter-browser-entry.ts",
+    "scatter-browser-render.ts"
+  ],
+  "compilerOptions": { "allowJs": true, "checkJs": false, "types": ["bun", "vite/client"] }
+}

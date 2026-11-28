@@ -1,0 +1,15 @@
+# LiveLine native cohort
+
+Local entry: `@effect-ui-visuals/charts/live-line` once exported by the package owner; direct entry `./live-line.ts`. UI `22128c656d2aa86ced33a2d28abe1e226de52bad`, Effect `4.1.6`.
+
+`LiveLineChart(h, {key, props, onEmit})` takes `LiveLineProps`. Required: `id`, `ariaLabel`, `data: {time,value}[]`, and current `value`. **`time` remains Unix seconds**, as in the checked source. Tooltip event time is milliseconds. Supply one stable id/key per chart. Updates flow through `Mount.makeStream` arguments; consumer supplies no Layer or custom-element registration.
+
+Source `LiveLineHost`, `advanceLive`, frame planner, smooth rows, rolling motion renderer, head/tail labels, y-axis labels, pulse, keyboard hold and focus resources are extracted by `bun run charts:build` into `live-line-engine.js`. The build rejects any Foldkit runtime import at resolution time. Published engine has no Foldkit dependency. Mount acquire/release owns the host, frame clock, ResizeObserver and media listener. The native Effect UI view owns tooltip text and accessible history table. `FocusChanged({tooltip,index})` is a typed child event, with nullable tooltip `{time,value,x,y,pinned}`.
+
+Contract differences: old declarative LiveLine/LiveXAxis/LiveYAxis child carriers become serializable fields (`stroke`, `strokeWidth`, `fill`, `pulse`, `badge`, `momentumColors`, `yAxisPosition`, `allowDecimals`, etc.). `valueDecimals` replaces arbitrary formatter callbacks. Tooltip shell has native date/value text; source custom tooltip row composition, source `className`/style callbacks and arbitrary data keys are not exposed. Native chart width is optional (responsive ResizeObserver); default height 300. Paused freezes the source planner. Reduced motion takes an immediate source seed frame and disables pulse; later reduced-motion data updates reseed without replacing the host.
+
+SSR preserves the checked LiveLine's reserved shell, with a numeric value and accessible table; it does not pretend to have a live wall-clock stream before mount.
+
+Verification (production Vite build, real `agent-browser` Chromium): `live-line-browser-receipt.json` and PNG. Hydration: 1 surface, 640×300, 8 source paths, 35 accessible history rows, unique ids. Update: exact SVG and line path retained, rolling active, no NaN/Infinity coordinates. ArrowLeft: focused chart and rendered native tooltip. Unmount: disconnected chart, 0 retained surfaces/animations. Reduced motion: 8 paths, 0 running animations, no rolling. Browser errors/console empty. This is source-engine/behavior evidence, not a measured pixel-diff claim against the upstream React gallery.
+
+Reproduce: `bun run charts:build`; `bun effect-ui/charts/live-line-browser-render.ts`; `bun x vite build --config effect-ui/charts/live-line-browser-vite.config.ts`; `bun x vite preview --config effect-ui/charts/live-line-browser-vite.config.ts`; `node effect-ui/charts/live-line-browser-test.mjs`. Native strict diagnostics: `bun x effect-tsrs diagnostics --project effect-ui/charts/live-line-tsconfig.json --strict --type-check` (0 errors; expected public-preview API notices).

@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": [
+    "pie-ring.ts",
+    "pie-ring.test.ts",
+    "pie-ring-browser-app.ts",
+    "pie-ring-browser-entry.ts",
+    "pie-ring-browser-render.ts"
+  ],
+  "compilerOptions": { "allowJs": true, "checkJs": false, "types": ["bun", "vite/client"] }
+}

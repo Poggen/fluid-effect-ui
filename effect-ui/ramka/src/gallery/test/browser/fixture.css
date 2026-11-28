@@ -1,0 +1,62 @@
+body {
+  font: 16px system-ui;
+  margin: 24px;
+}
+button {
+  cursor: pointer;
+  padding: 8px;
+}
+.triggers {
+  display: flex;
+  gap: 16px;
+}
+.triggers img {
+  width: 180px;
+}
+[data-ramka-backdrop] {
+  background: #000b;
+}
+[data-ramka-content] {
+  background: #171717;
+  color: white;
+  display: flex;
+  flex-direction: column;
+}
+.toolbar {
+  display: flex;
+  gap: 12px;
+  padding: 10px;
+  height: 42px;
+  flex: none;
+  align-items: center;
+}
+[data-ramka-stage] {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+[data-ramka-caption] {
+  padding: 10px;
+  text-align: center;
+}
+[data-ramka-thumbnail-strip] {
+  height: 90px;
+  flex: none;
+  display: flex;
+  justify-content: center;
+}
+[data-ramka-thumbnail-strip-track] {
+  display: flex;
+  gap: 10px;
+}
+[data-ramka-thumbnail] img {
+  height: 58px;
+}
+[data-ramka-thumbnail][data-active] {
+  outline: 2px solid #78b5ff;
+}
+[data-ramka-media] img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

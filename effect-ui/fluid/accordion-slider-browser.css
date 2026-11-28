@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+@import './styles.css';
+@import './accordion.css';
+@import './slider.css';
+body {
+  padding: 32px;
+  max-width: 480px;
+  margin: auto;
+  background: var(--background);
+  color: var(--foreground);
+}

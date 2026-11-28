@@ -1,0 +1,17 @@
+@import './funnel-styles.css';
+@import 'tailwindcss';
+@source './';
+body {
+  margin: 24px;
+  font-family: sans-serif;
+}
+#charts {
+  display: grid;
+  grid-template-columns: 640px 220px;
+  gap: 48px;
+}
+button {
+  padding: 8px 16px;
+  border: 1px solid gray;
+  margin: 0 12px 16px 0;
+}

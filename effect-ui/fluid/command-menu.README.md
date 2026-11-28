@@ -1,0 +1,55 @@
+# Native command search
+
+Local entrypoints: `command-menu.ts` (`CommandMenu`, `CommandMenuFooter`,
+`CommandMenuShortcut`, filter/row helpers) and `command-menu-dialog.ts`
+(`CommandMenuDialog`). Effect UI pin `22128c656d2aa86ced33a2d28abe1e226de52bad`;
+Effect 4.1.6. No component setup Layer. Use the application's native BrowserHost
+and import Fluid styles in its Tailwind source closure.
+
+`CommandMenu` owns native Combobox behavior, receives `props: {id, items, query,
+suggestions?, suggestionsLabel?}`, and emits native Combobox events. Store only
+`RequestedInputValue` with reason `input-change` as the command query; native
+Combobox also requests picked-label resets, which are field behavior rather than
+command search. `Picked.value` is the requested string action; map it to the item
+with that value, then run application action/navigation. There is no retained
+selection. Ignore `RequestedOpen`/`RequestedClose` for the inline list. Parent
+owns query acceptance, clearing after close, and close after selection.
+
+`CommandMenuDialog` takes controlled native Dialog `props` and `onEmit`, plus
+`title`, optional description/trigger and `menu` containing the above options.
+Accept/refuse Dialog RequestedOpen/RequestedClose explicitly. Optional
+`onShortcut(open)` maps a request into the parent; this enables default `mod+k`.
+`shortcut: null` disables it; `shortcutScopeId` limits closed instances by focused
+scope. An already-open peer wins, otherwise the last registered eligible peer.
+Shortcut listeners and peer registration retire with the native mount scope.
+No global singleton Layer or app-local copy is required.
+
+Menus expose renderIcon/renderItemLabel, custom filter, header/footer, compact
+and default density, shape, and reduced motion. `footer` can be a function of
+the active item. `CommandMenuFooter` preserves action/hint/keycap anatomy;
+shortcuts support the checked source aliases and Mac/non-Mac display. Keyboard
+shortcut labels are descriptive: item-specific shortcuts do not run commands.
+
+## Evidence and limits
+
+Production probe: `command-menu-browser.html`; build with
+`bunx --no-install vite build --config effect-ui/fluid/command-menu-browser-vite.config.ts`,
+preview using that config (port 5472), then `node effect-ui/fluid/command-menu-verify.mjs`.
+Receipts under `.audit/effect-ui-migration/command-menu-*`: 18 passing production
+Chromium assertions; screenshot; strict tsrs report. Unit/SSR command:
+`bun test effect-ui/fluid/command-menu.test.ts` (3 pass, 11 expectations).
+Measured default input 48px, row 36px, list padding/gap 4px; compact SSR uses
+40px input/28px row. Production checks cover keyboard selection, disabled action
+guard, description filtering, groups, empty state, outside/Escape dismissal,
+focus restoration/trapping, controlled refusal, global shortcut toggle and
+forced reduced motion. No upstream screenshot/pixel parity or WebKit claim.
+
+This is a qualified core cohort, not full legacy CommandMenu parity. Original
+virtualized lists, tabs/filter playground state, custom renderItem replacement,
+fluid nearest-pointer/gap-click behavior, shared hover spring, and animated
+result-height spring are not ported here. Native Combobox permits arrow-key
+highlighting of disabled options (Enter cannot activate); legacy skipped them.
+Initial empty-query highlight/Enter behavior follows native Combobox rather than
+legacy first-item fallback. Do not expose this as a drop-in migration for those
+modes. Dialog height and hover-color transitions are CSS; reduced-motion
+handling does not establish the old spring trajectory.

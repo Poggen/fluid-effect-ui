@@ -1,0 +1,48 @@
+@import 'tailwindcss';
+@import './upstream-type-scale.css';
+@import '@effect-ui-visuals/fluid/styles.css';
+@import '@effect-ui-visuals/charts/styles.css';
+@import '@effect-ui-visuals/ramka/styles.css';
+@import '@effect-ui-visuals/ramka/gallery.css';
+@import '../../ramka/examples/skin/index.css';
+@source '../../ramka/examples';
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Geist Serif';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('./assets/GeistSerif-Regular.woff2') format('woff2');
+}
+
+@theme {
+  --font-sans:
+    'Inter Variable', Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+}
+
+@layer base {
+  html {
+    color: var(--foreground);
+    background: var(--background);
+    scrollbar-gutter: stable;
+  }
+}
+
+dialog[data-ramka-content]::backdrop {
+  background: transparent;
+}
+
+html:active-view-transition-type(theme-change)::view-transition-old(root),
+html:active-view-transition-type(theme-change)::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: ease-in-out;
+}

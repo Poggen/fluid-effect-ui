@@ -1,0 +1,8 @@
+/* Standalone fixtures follow the system preference used by Tailwind's dark variant. */
+@media (prefers-color-scheme: dark) {
+  html {
+    --color-background: #0a0a0a;
+    background: #0a0a0a;
+    color: #fafafa;
+  }
+}

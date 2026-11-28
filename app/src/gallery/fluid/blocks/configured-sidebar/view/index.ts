@@ -1,1 +1,0 @@
-export { makeSidebarPlaygroundView } from './view'

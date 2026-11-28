@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": ["choropleth.ts", "choropleth-engine-entry.ts"],
+  "compilerOptions": { "allowJs": true, "checkJs": false }
+}

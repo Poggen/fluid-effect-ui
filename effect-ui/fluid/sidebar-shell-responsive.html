@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Sidebar first paint</title>
+  </head>
+  <body>
+    <div id="app">
+      <!--[/ResponsiveSidebarFixture-->
+      <main class="text-foreground">
+        <!--[/ResponsiveSidebarFixture/FluidSidebarShell[default]-->
+        <div
+          data-slot="sidebar-wrapper"
+          data-sidebar-owner="default"
+          data-sidebar-open="true"
+          data-sidebar-peeking="false"
+          data-sidebar-peek="none"
+          data-sidebar-drag-flip="0"
+          data-sidebar-resizing="false"
+          class="relative flex w-full h-auto min-h-screen overflow-visible [&amp;&gt;[data-slot=sidebar]]:sticky [&amp;&gt;[data-slot=sidebar]]:top-0 [&amp;&gt;[data-slot=sidebar]]:h-screen"
+        >
+          <div
+            data-slot="sidebar"
+            data-state="expanded"
+            data-variant="inset"
+            data-side="left"
+            data-mobile="false"
+            style="width: 256px"
+            class="peer relative h-full shrink-0 max-[768px]:hidden"
+          >
+            <aside
+              id="default-desktop"
+              data-sidebar-panel
+              data-sidebar="sidebar"
+              style="width: 256px; transform: translate3d(0px, 0, 0)"
+              class="absolute inset-y-0 flex min-h-0 flex-col text-foreground left-0 py-2"
+            >
+              <div class="flex h-full min-h-0 flex-col"><a href="#report">default report</a></div>
+              <button
+                type="button"
+                tabindex="-1"
+                aria-label="Resize or collapse sidebar"
+                data-sidebar-rail
+                class="absolute inset-y-0 z-20 w-2 cursor-col-resize touch-none outline-none after:absolute after:inset-y-2 after:w-px after:bg-transparent hover:after:bg-foreground/25 right-0 after:right-0"
+              ></button>
+            </aside>
+          </div>
+          <section
+            data-slot="sidebar-inset"
+            class="relative flex min-h-0 w-full min-w-0 flex-1 flex-col m-2 rounded-xl bg-surface-2 shadow-surface-2 min-[768px]:ml-0"
+          >
+            <header class="flex h-12 shrink-0 items-center gap-2 px-1.5">
+              <button
+                class="group relative isolate inline-flex items-center justify-center outline-none cursor-pointer select-none whitespace-nowrap [transition-duration:80ms,180ms] ease-in-out disabled:not-aria-busy:opacity-50 disabled:pointer-events-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] text-muted-foreground hover:text-foreground h-9 w-9 p-0 [&amp;_svg]:h-4 [&amp;_svg]:w-4 rounded-lg transition-opacity delay-200 duration-160 motion-reduce:transition-none opacity-100"
+                aria-label="Toggle sidebar"
+                aria-expanded="true"
+                data-sidebar="trigger"
+                data-sidebar-owner="default"
+                type="button"
+                aria-controls="default-desktop"
+              >
+                <span
+                  aria-hidden="true"
+                  class="absolute inset-px rounded-[inherit] transition-[box-shadow,background-color] [transition-duration:180ms,80ms] [transition-timing-function:cubic-bezier(0.23,1,0.32,1),ease] group-active:[transition-duration:80ms,80ms] bg-transparent shadow-[0_0_0_1px_transparent] group-hover:bg-hover group-hover:shadow-[0_0_0_1px_var(--hover)] group-active:bg-active group-active:shadow-[0_0_0_0px_var(--active)]"
+                ></span
+                ><span class="relative inline-flex items-center justify-center gap-[inherit]"
+                  ><span
+                    class="[&amp;_svg]:stroke-[1.5] [&amp;_svg]:transition-[stroke-width] [&amp;_svg]:duration-80 group-hover:[&amp;_svg]:stroke-[2]"
+                    ><svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      aria-hidden="true"
+                    >
+                      <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                      <path d="M9 3v18"></path></svg></span
+                ></span>
+              </button>
+              <h1>default header</h1>
+            </header>
+            <article class="min-h-[1100px] px-2">Report content</article>
+          </section>
+        </div>
+        <!--]/ResponsiveSidebarFixture/FluidSidebarShell[default]--><!--[/ResponsiveSidebarFixture/FluidSidebarShell[custom]-->
+        <div
+          data-slot="sidebar-wrapper"
+          data-sidebar-owner="custom"
+          data-sidebar-open="true"
+          data-sidebar-peeking="false"
+          data-sidebar-peek="none"
+          data-sidebar-drag-flip="0"
+          data-sidebar-resizing="false"
+          data-sidebar-breakpoint="640"
+          class="relative flex w-full flex-row-reverse h-auto min-h-screen overflow-visible [&amp;&gt;[data-slot=sidebar]]:sticky [&amp;&gt;[data-slot=sidebar]]:top-0 [&amp;&gt;[data-slot=sidebar]]:h-screen"
+        >
+          <style media="(width &lt; 640px)">
+            [data-sidebar-breakpoint='640'] > [data-slot='sidebar'] {
+              display: none;
+            }
+            [data-sidebar-breakpoint='640'] > [data-slot='sidebar-inset'] {
+              --sidebar-joined-margin: calc(var(--spacing, 0.25rem) * 2);
+            }
+          </style>
+          <div
+            data-slot="sidebar"
+            data-state="expanded"
+            data-variant="inset"
+            data-side="right"
+            data-mobile="false"
+            style="width: 256px"
+            class="peer relative h-full shrink-0"
+          >
+            <aside
+              id="custom-desktop"
+              data-sidebar-panel
+              data-sidebar="sidebar"
+              style="width: 256px; transform: translate3d(0px, 0, 0)"
+              class="absolute inset-y-0 flex min-h-0 flex-col text-foreground right-0 py-2"
+            >
+              <div class="flex h-full min-h-0 flex-col"><a href="#report">custom report</a></div>
+              <button
+                type="button"
+                tabindex="-1"
+                aria-label="Resize or collapse sidebar"
+                data-sidebar-rail
+                class="absolute inset-y-0 z-20 w-2 cursor-col-resize touch-none outline-none after:absolute after:inset-y-2 after:w-px after:bg-transparent hover:after:bg-foreground/25 left-0 after:left-0"
+              ></button>
+            </aside>
+          </div>
+          <section
+            data-slot="sidebar-inset"
+            class="relative flex min-h-0 w-full min-w-0 flex-1 flex-col m-2 rounded-xl bg-surface-2 shadow-surface-2 [--sidebar-joined-margin:0px] mr-(--sidebar-joined-margin)"
+          >
+            <header class="flex h-12 shrink-0 items-center gap-2 px-1.5">
+              <button
+                class="group relative isolate inline-flex items-center justify-center outline-none cursor-pointer select-none whitespace-nowrap [transition-duration:80ms,180ms] ease-in-out disabled:not-aria-busy:opacity-50 disabled:pointer-events-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] text-muted-foreground hover:text-foreground h-9 w-9 p-0 [&amp;_svg]:h-4 [&amp;_svg]:w-4 rounded-lg transition-opacity delay-200 duration-160 motion-reduce:transition-none opacity-100"
+                aria-label="Toggle sidebar"
+                aria-expanded="true"
+                data-sidebar="trigger"
+                data-sidebar-owner="custom"
+                type="button"
+                aria-controls="custom-desktop"
+              >
+                <span
+                  aria-hidden="true"
+                  class="absolute inset-px rounded-[inherit] transition-[box-shadow,background-color] [transition-duration:180ms,80ms] [transition-timing-function:cubic-bezier(0.23,1,0.32,1),ease] group-active:[transition-duration:80ms,80ms] bg-transparent shadow-[0_0_0_1px_transparent] group-hover:bg-hover group-hover:shadow-[0_0_0_1px_var(--hover)] group-active:bg-active group-active:shadow-[0_0_0_0px_var(--active)]"
+                ></span
+                ><span class="relative inline-flex items-center justify-center gap-[inherit]"
+                  ><span
+                    class="[&amp;_svg]:stroke-[1.5] [&amp;_svg]:transition-[stroke-width] [&amp;_svg]:duration-80 group-hover:[&amp;_svg]:stroke-[2]"
+                    ><svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      aria-hidden="true"
+                    >
+                      <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                      <path d="M15 3v18"></path></svg></span
+                ></span>
+              </button>
+              <h1>custom header</h1>
+            </header>
+            <article class="min-h-[1100px] px-2">Report content</article>
+          </section>
+        </div>
+        <!--]/ResponsiveSidebarFixture/FluidSidebarShell[custom]-->
+        <div class="bg-white text-black p-4">
+          <div id="ambient-report">
+            <p class="text-[#606060]">Observed showback</p>
+            <button id="background-control">Background action</button>
+          </div>
+          <output id="notice">Report ready</output>
+          <div id="already-inert" inert>Archived report</div>
+          <div>
+            <button
+              class="group relative isolate inline-flex items-center justify-center outline-none cursor-pointer select-none whitespace-nowrap transition-[color,border-radius] [transition-duration:80ms,180ms] ease-in-out motion-reduce:transition-none disabled:not-aria-busy:opacity-50 disabled:pointer-events-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] text-foreground h-9 px-4 text-[length:var(--fs-body,13px)] leading-[var(--lh-body,20px)] gap-1.5 pl-3 rounded-lg"
+              id="_1b_ResponsiveSidebarFixture_1b_PopupDialogFixture_2j__2l__1b_Dialog_2j_filters_19_0_2l_-trigger-0"
+              aria-haspopup="dialog"
+              aria-expanded="false"
+              data-dialog-trigger="_1b_ResponsiveSidebarFixture_1b_PopupDialogFixture_2j__2l__1b_Dialog_2j_filters_19_0_2l_-portal"
+              type="button"
+            >
+              <span
+                aria-hidden="true"
+                class="absolute inset-px rounded-[inherit] transition-[box-shadow,background-color] [transition-duration:180ms,80ms] [transition-timing-function:cubic-bezier(0.23,1,0.32,1),ease] group-active:[transition-duration:80ms,80ms] bg-transparent shadow-[0_0_0_1px_var(--border),inset_0_0_0_0px_var(--border)] group-hover:bg-hover group-active:bg-active group-active:shadow-[0_0_0_0px_var(--border),inset_0_0_0_1px_var(--border)]"
+              ></span
+              ><span class="relative inline-flex items-center justify-center gap-[inherit]"
+                ><span
+                  class="[&amp;_svg]:stroke-[1.5] [&amp;_svg]:transition-[stroke-width] [&amp;_svg]:duration-80 group-hover:[&amp;_svg]:stroke-[2]"
+                  ><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor"></path></svg></span
+                ><span class="[text-box:trim-both_cap_alphabetic]"
+                  ><span data-fixture-trigger-label>Filter reports</span></span
+                ></span
+              >
+            </button>
+          </div>
+        </div>
+        <button>Change custom breakpoint</button>
+      </main>
+      <!--]/ResponsiveSidebarFixture-->
+    </div>
+    <script id="state" type="application/json">
+      {
+        "/ResponsiveSidebarFixture": false,
+        "/ResponsiveSidebarFixture/FluidSidebarShell[default]": {
+          "open": true,
+          "mobile": false,
+          "mobileOpen": false,
+          "peeking": false,
+          "width": 256,
+          "resizing": false,
+          "dragFlip": 0,
+          "dragGeneration": 0
+        },
+        "/ResponsiveSidebarFixture/FluidSidebarShell[default]/Dialog[mobile-dialog]": {
+          "mounted": false,
+          "started": false,
+          "nestedOpen": 0,
+          "trigger": null,
+          "reason": null,
+          "openMethod": null,
+          "closeMethod": null
+        },
+        "/ResponsiveSidebarFixture/FluidSidebarShell[custom]": {
+          "open": true,
+          "mobile": false,
+          "mobileOpen": false,
+          "peeking": false,
+          "width": 256,
+          "resizing": false,
+          "dragFlip": 0,
+          "dragGeneration": 0
+        },
+        "/ResponsiveSidebarFixture/FluidSidebarShell[custom]/Dialog[mobile-dialog]": {
+          "mounted": false,
+          "started": false,
+          "nestedOpen": 0,
+          "trigger": null,
+          "reason": null,
+          "openMethod": null,
+          "closeMethod": null
+        },
+        "/ResponsiveSidebarFixture/PopupDialogFixture[]": {
+          "generation": 0,
+          "filters": false,
+          "filtersSettled": false,
+          "details": false,
+          "bucket": false,
+          "value": "week"
+        },
+        "/ResponsiveSidebarFixture/PopupDialogFixture[]/Dialog[filters-0]": {
+          "mounted": false,
+          "started": false,
+          "nestedOpen": 0,
+          "trigger": null,
+          "reason": null,
+          "openMethod": null,
+          "closeMethod": null
+        },
+        "~deferred": [],
+        "~query": {}
+      }
+    </script>
+    <script type="module" src="./sidebar-shell-responsive-entry.ts"></script>
+  </body>
+</html>

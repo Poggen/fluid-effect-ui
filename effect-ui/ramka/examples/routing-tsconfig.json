@@ -1,0 +1,5 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "include": ["routing.ts", "routing-media.ts"],
+  "compilerOptions": { "types": ["bun", "vite/client"] }
+}

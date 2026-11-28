@@ -13,16 +13,5 @@
     "skipLibCheck": true,
     "types": ["bun", "node"]
   },
-  "include": [
-    "vercel.ts",
-    "ci/**/*.ts",
-    "registry/**/*.ts",
-    "guardrails.ts",
-    "../oxlint.config.ts",
-    "policy/scoped-view-policy*.ts",
-    "policy/design-system-*.ts",
-    "policy/tailwind-*.ts",
-    "policy/dependency-patch-policy*.ts",
-    "policy/source-boundaries.test.ts"
-  ]
+  "include": ["**/*.ts", "../oxlint.config.ts"]
 }

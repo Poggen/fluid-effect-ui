@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": [
+    "gauge.ts",
+    "gauge.test.ts",
+    "gauge-browser-app.ts",
+    "gauge-browser-entry.ts",
+    "gauge-browser-render.ts"
+  ],
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "types": ["bun", "vite/client"]
+  }
+}

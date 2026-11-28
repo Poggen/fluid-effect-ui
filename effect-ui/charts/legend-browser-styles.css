@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+@import './renderer-styles.css';
+@import './styles.css';
+@source './legend*.ts';
+@source './tooltip-box.ts';
+@source './bar-skeleton.ts';
+@source './series-point-marker.ts';
+body {
+  font-family: system-ui;
+  margin: 24px;
+  background: white;
+  color: #111827;
+  --legend-foreground: #111827;
+  --legend-muted: #e5e7eb;
+  --legend-muted-foreground: #6b7280;
+  --legend-track: #e5e7eb;
+  --bkm-foreground: #4b5563;
+  --chart-tooltip-background: #111827;
+  --chart-tooltip-foreground: white;
+  --radius: 0.5rem;
+}
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+button {
+  cursor: pointer;
+}
+.portal {
+  display: inline-block;
+  margin-right: 16px;
+}
+#primitives {
+  max-width: 900px;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 420px 420px;
+}
+#marks {
+  grid-column: 1/3;
+}
+#composable .bk-legend-item {
+  display: flex;
+  gap: 8px;
+}

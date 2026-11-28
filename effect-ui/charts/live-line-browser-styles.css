@@ -1,0 +1,16 @@
+@import './styles.css';
+@import './renderer-styles.css';
+@import 'tailwindcss';
+@source './';
+body {
+  margin: 24px;
+  font-family: sans-serif;
+}
+main {
+  max-width: 680px;
+}
+button {
+  padding: 8px 16px;
+  border: 1px solid gray;
+  margin: 0 8px 16px 0;
+}

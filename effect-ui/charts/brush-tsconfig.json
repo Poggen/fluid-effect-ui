@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": [
+    "brush.ts",
+    "brush-browser-app.ts",
+    "brush-browser-entry.ts",
+    "brush-browser-render.ts"
+  ],
+  "compilerOptions": { "allowJs": true, "checkJs": false, "types": ["bun", "vite/client"] }
+}

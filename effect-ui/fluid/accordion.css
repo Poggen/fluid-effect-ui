@@ -1,0 +1,31 @@
+.fluid-accordion-panel {
+  height: var(--accordion-panel-height);
+  overflow: hidden;
+  transition: height 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fluid-accordion-panel[data-starting-style],
+.fluid-accordion-panel[data-ending-style] {
+  height: 0;
+}
+.fluid-accordion-item[data-open] {
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+}
+.fluid-accordion-label {
+  color: var(--muted-foreground);
+}
+.fluid-accordion-item[data-open] .fluid-accordion-label,
+.fluid-accordion-item:hover .fluid-accordion-label {
+  color: var(--foreground);
+}
+[data-reduced-motion='always'] .fluid-accordion-panel,
+[data-reduced-motion='always'] .fluid-accordion-chevron,
+[data-reduced-motion='always'] .fluid-accordion-label {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reduced-motion='user'] .fluid-accordion-panel,
+  [data-reduced-motion='user'] .fluid-accordion-chevron,
+  [data-reduced-motion='user'] .fluid-accordion-label {
+    transition: none;
+  }
+}

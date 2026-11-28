@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": ["*.ts"],
+  "exclude": [
+    "engine-entry.ts",
+    "*-build*.ts",
+    "*-engine-entry.ts",
+    "*-browser*.ts",
+    "*-baseline*.ts",
+    "*.test.ts"
+  ],
+  "compilerOptions": { "allowJs": true, "checkJs": false }
+}

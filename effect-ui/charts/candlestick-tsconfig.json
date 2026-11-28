@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": [
+    "candlestick.ts",
+    "candlestick-browser-app.ts",
+    "candlestick-browser-entry.ts",
+    "candlestick-browser-render.ts"
+  ],
+  "compilerOptions": { "allowJs": true, "checkJs": false, "types": ["bun", "vite/client"] }
+}

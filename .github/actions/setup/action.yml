@@ -14,8 +14,7 @@ runs:
       with:
         path: |
           node_modules
-          app/node_modules
-          registry/*/node_modules
-        key: deps-v1-${{ runner.os }}-${{ runner.arch }}-node24.19.0-bun1.4.2-${{ hashFiles('bun.lock', '**/package.json', 'patches/**') }}
+          effect-ui/*/node_modules
+        key: deps-v1-${{ runner.os }}-${{ runner.arch }}-node24.19.0-bun1.4.2-${{ hashFiles('bun.lock', '**/package.json', 'effect-ui/sdk/**') }}
     - run: bun install --frozen-lockfile
       shell: bash

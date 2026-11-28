@@ -1,0 +1,92 @@
+.fluid-native-calendar {
+  outline: none;
+}
+.fluid-calendar-weekday {
+  width: var(--cell-size);
+  height: calc(var(--cell-size) * 0.8);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.fluid-calendar-cell {
+  padding: 0;
+}
+.fluid-calendar-day {
+  position: relative;
+  width: var(--cell-size);
+  height: var(--cell-size);
+  border: 0;
+  border-radius: 999px;
+  color: var(--foreground);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  outline: none;
+  transition:
+    background-color 80ms,
+    color 80ms;
+}
+.fluid-calendar-day:hover {
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+.fluid-calendar-day[data-outside-month] {
+  color: var(--muted-foreground);
+  opacity: 0.6;
+}
+.fluid-calendar-day[data-selected],
+.fluid-calendar-day[data-range-start],
+.fluid-calendar-day[data-range-end] {
+  background: var(--foreground);
+  color: var(--background);
+}
+.fluid-calendar-day[data-in-range]:not([data-range-start]):not([data-range-end]) {
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+  border-radius: 0;
+}
+.fluid-calendar-day[data-today]:not([data-selected]) {
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.fluid-calendar-day[data-unavailable],
+.fluid-calendar-day:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.fluid-calendar-day[data-booked] {
+  text-decoration: line-through;
+}
+.fluid-calendar-day:focus-visible,
+.fluid-calendar-nav:focus-visible {
+  outline: 1px solid var(--focus-ring, #6b97ff);
+  outline-offset: 1px;
+}
+.fluid-calendar-nav {
+  width: 28px;
+  height: 28px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  color: var(--foreground);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 20px;
+}
+.fluid-calendar-nav:hover {
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+.fluid-calendar-nav:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+[data-reduced-motion='always'] .fluid-calendar-day {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reduced-motion='user'] .fluid-calendar-day {
+    transition: none;
+  }
+}

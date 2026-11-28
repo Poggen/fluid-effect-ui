@@ -1,0 +1,9 @@
+@import 'tailwindcss';
+@import './styles.css';
+@import './native-menu.css';
+@source './';
+body {
+  font-family: sans-serif;
+  background: #171717;
+  color: #eee;
+}

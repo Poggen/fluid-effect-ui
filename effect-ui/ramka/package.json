@@ -1,0 +1,29 @@
+{
+  "name": "@effect-ui-visuals/ramka",
+  "version": "0.0.0-local",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "./src/styles.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./gallery": "./src/gallery/index.ts",
+    "./gallery.css": "./src/gallery/styles.css",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "typecheck": "effect-tsrs diagnostics --project tsconfig.json --strict --type-check",
+    "test": "vitest run --config vitest.config.ts",
+    "dev:fixture": "vite --host 127.0.0.1 --port 4197",
+    "test:e2e": "e2e run --config e2e.config.ts --output .e2e"
+  },
+  "dependencies": {
+    "three": "0.185.1"
+  },
+  "peerDependencies": {
+    "@effect/ui": "0.0.0",
+    "effect": "4.1.6"
+  }
+}

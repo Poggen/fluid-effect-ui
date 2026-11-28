@@ -1,0 +1,14 @@
+.fluid-slider-fill {
+  left: var(--slider-indicator-start);
+  width: var(--slider-indicator-size);
+}
+.fluid-slider-thumb {
+  left: var(--slider-thumb-position);
+}
+.fluid-slider-thumb:focus-within {
+  outline: 1px solid var(--focus-ring, #6b97ff);
+  outline-offset: 3px;
+}
+.fluid-slider-control[data-disabled] {
+  cursor: default;
+}

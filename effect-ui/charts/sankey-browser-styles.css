@@ -1,0 +1,14 @@
+@import './renderer-styles.css';
+@import 'tailwindcss';
+@source './';
+body {
+  margin: 24px;
+  font-family: sans-serif;
+}
+main {
+  max-width: 900px;
+}
+button {
+  padding: 8px 16px;
+  margin: 0 12px 16px 0;
+}

@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": [
+    "bar-composed.ts",
+    "bar-composed.test.ts",
+    "bar-composed-browser-app.ts",
+    "bar-composed-browser-entry.ts",
+    "bar-composed-browser-render.ts"
+  ],
+  "compilerOptions": { "allowJs": true, "checkJs": false, "types": ["bun", "vite/client"] }
+}

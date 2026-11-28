@@ -1,0 +1,51 @@
+{
+  "name": "@effect-ui-visuals/charts",
+  "version": "0.0.0-local",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./time-series": "./time-series.ts",
+    "./stat-flow": "./stat-flow.ts",
+    "./gauge": "./gauge.ts",
+    "./pie-ring": "./pie-ring.ts",
+    "./bar-composed": "./bar-composed.ts",
+    "./candlestick": "./candlestick.ts",
+    "./funnel": "./funnel.ts",
+    "./heatmap": "./heatmap.ts",
+    "./sankey": "./sankey.ts",
+    "./funnel.css": "./funnel-styles.css",
+    "./scatter": "./scatter.ts",
+    "./radar": "./radar.ts",
+    "./live-line": "./live-line.ts",
+    "./brush": "./brush.ts",
+    "./sunburst": "./sunburst.ts",
+    "./choropleth": "./choropleth.ts",
+    "./legend": "./legend.ts",
+    "./tooltip-box": "./tooltip-box.ts",
+    "./series-point-marker": "./series-point-marker.ts",
+    "./bar-skeleton": "./bar-skeleton.ts",
+    "./styles.css": "./styles.css",
+    "./renderer.css": "./renderer.css"
+  },
+  "scripts": {
+    "typecheck": "tsrs --noEmit -p tsconfig.json",
+    "test": "bun test contract.test.ts gauge.test.ts pie-ring.test.ts bar-composed.test.ts funnel.test.ts heatmap.test.ts sankey.test.ts",
+    "engine:build": "bun ../../scripts/native/charts.ts"
+  },
+  "dependencies": {
+    "@tanstack/charts": "1.1.0",
+    "clsx": "2.1.1",
+    "d3-geo": "3.1.1",
+    "d3-scale": "4.0.2",
+    "d3-shape": "3.2.0",
+    "motion-dom": "12.43.0",
+    "number-flow": "0.5.12",
+    "tailwind-merge": "3.4.0"
+  },
+  "peerDependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@22128c6",
+    "effect": "4.1.6"
+  }
+}

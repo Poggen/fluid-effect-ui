@@ -1,0 +1,20 @@
+{
+  "name": "@effect-ui-visuals/showcase",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsrs --noEmit",
+    "build": "vite build && vite build --ssr prerender.ts --outDir .verification/ssr && bun .verification/ssr/prerender.js",
+    "start": "vite preview --host 127.0.0.1 --port 5399 --strictPort",
+    "dev": "vite --host 127.0.0.1 --port 5399 --strictPort"
+  },
+  "dependencies": {
+    "@effect-ui-visuals/charts": "workspace:*",
+    "@effect-ui-visuals/fluid": "workspace:*",
+    "@effect-ui-visuals/ramka": "workspace:*",
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@22128c6",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@22128c6",
+    "@fontsource-variable/inter": "5.3.0",
+    "effect": "4.1.6"
+  }
+}
