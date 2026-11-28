@@ -6,7 +6,7 @@ import { Schema } from 'effect'
 import { moduleReferences, resolveSource } from '../source-graph'
 
 const project = fileURLToPath(new URL('../..', import.meta.url))
-export const preview = '0.1.0-effect-ui-preview.16'
+export const preview = '0.1.0-effect-ui-preview.17'
 export const installDirectory = 'src/vendor/effect-ui'
 export const registryPath = '/r/effect-ui/' + preview
 export const effectVersion = '4.1.6'

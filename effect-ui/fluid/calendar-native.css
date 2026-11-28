@@ -102,7 +102,7 @@
 }
 .fluid-date-popup[data-ending-style] {
   transition-duration: 60ms;
-  transition-timing-function: linear;
+  transition-timing-function: ease-out;
 }
 .fluid-date-popup[data-reduced-motion='always'] {
   transition: none;
