@@ -218,7 +218,10 @@ for (const [name, launcher, options] of [
         scrollWidth: document.documentElement.scrollWidth,
         clientWidth: document.documentElement.clientWidth,
       }))
-      assert.equal(scrollWidth, clientWidth, 'The phone layout has no horizontal overflow')
+      assert.ok(
+        scrollWidth <= clientWidth,
+        `The phone layout scrolls horizontally (${scrollWidth}px content in ${clientWidth}px)`,
+      )
     }
     await expectNoHorizontalOverflow()
 
