@@ -57,6 +57,10 @@ Checkbox marks draw in 80ms and erase in 40ms; radio dots scale/fade in 80ms.
 `reducedMotion: 'always'` disables glyph transitions; `user` follows the media
 preference; `never` permits glyph motion. These CSS motions need no JS resources.
 
+CheckboxGroup keeps native inputs and merges the background of adjacent checked
+options. Arrow keys move focus and wrap, Home and End jump to the first or last
+available option, and Space or Enter toggles the focused option.
+
 ## Verified
 
 - `bunx --no-install tsrs --noEmit -p effect-ui/fluid/tsconfig.json`: pass.

@@ -18,6 +18,78 @@ const api: Readonly<Record<string, readonly Row[]>> = {
     ],
     ['disabled', 'boolean', 'false', 'Disable the button.'],
   ],
+  checkbox: [
+    [
+      'props.id / label',
+      'string',
+      '—',
+      'Identify the native input and provide its accessible name.',
+    ],
+    ['props.checked', 'boolean', '—', 'The selection accepted by the parent.'],
+    [
+      'props.externalLabel',
+      'boolean',
+      'false',
+      'Render the control alone so a FieldLabel can label it.',
+    ],
+    ['props.indeterminate', 'boolean', 'false', 'Show a dash and announce a mixed selection.'],
+    ['props.disabled / readOnly', 'boolean', 'false', 'Prevent selection changes.'],
+    [
+      'props.invalid / describedBy',
+      'boolean / string',
+      '—',
+      'Associate validation state and help text.',
+    ],
+    [
+      'props.name / value / form',
+      'string',
+      '—',
+      'Participate in native form submission and reset.',
+    ],
+    ['props.required', 'boolean', 'false', 'Require the checkbox for native form validation.'],
+    [
+      'props.size / shape / reducedMotion',
+      'Presentation options',
+      '—',
+      'Set density, radius, and motion policy.',
+    ],
+    [
+      'onEmit.ChangeRequested',
+      'CheckboxEvents mapping',
+      '—',
+      'Handle the proposed checked and mixed state.',
+    ],
+  ],
+  'checkbox-group': [
+    ['id / label', 'string', '—', 'Identify and name the group.'],
+    [
+      'items',
+      'readonly CheckboxGroupItem[]',
+      '—',
+      'Options with a unique value, label, and optional disabled or mixed state.',
+    ],
+    [
+      'value',
+      'readonly string[]',
+      '—',
+      'Selected values. Adjacent selected items share a background.',
+    ],
+    [
+      'onChangeRequested',
+      '(value: readonly string[]) => Msg',
+      '—',
+      'Accept a proposed selection in the parent.',
+    ],
+    ['disabled / readOnly', 'boolean', 'false', 'Prevent selection changes for the group.'],
+    ['invalid / describedBy', 'boolean / string', '—', 'Associate validation state and help text.'],
+    ['name / form', 'string', '—', 'Associate the native options with a form.'],
+    [
+      'size / shape / reducedMotion',
+      'Presentation options',
+      '—',
+      'Set density, radius, and motion policy.',
+    ],
+  ],
   input: [
     ['id', 'string', '—', 'Connect the input to a label and help text.'],
     ['value', 'string', '—', 'The value accepted by the caller.'],
@@ -69,7 +141,7 @@ const api: Readonly<Record<string, readonly Row[]>> = {
 export function componentApi<Msg>(h: Html.H<Msg>, slug: string) {
   const rows = api[slug]
   if (!rows) return false
-  return h.section.class('flex min-w-0 flex-col gap-3').children(
+  return h.section.class('mt-6 flex min-w-0 flex-col gap-3').children(
     h.h2
       .class('text-site-title font-semibold text-foreground leading-none')
       .children('API Reference'),

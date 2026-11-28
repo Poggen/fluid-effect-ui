@@ -212,7 +212,10 @@ export const LandingGallery = Html.component({
             ),
             tile('tabs', 'Tabs', [TabsDemos(h, { key: 'tabs', props })]),
             tile('checkbox-group', 'CheckboxGroup', [
-              GroupDemos(h, { key: 'checkboxes', props: { ...props, kind: 'checkbox-group' } }),
+              GroupDemos(h, {
+                key: 'checkboxes',
+                props: { ...props, kind: 'checkbox-group', variant: 'gallery' },
+              }),
             ]),
             tile(
               'ask-user-questions',

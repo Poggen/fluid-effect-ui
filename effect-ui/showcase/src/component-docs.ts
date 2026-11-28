@@ -25,8 +25,8 @@ export const componentDescriptions: Readonly<Record<string, string>> = {
   card: 'Compose cards in a stack, inline list, or grid. Items can share a fluid hover highlight that previews where a click will land.',
   'carousel-dots': 'Show position and navigate among carousel slides.',
   'chat-message': 'Render messages and attachments in a conversation.',
-  checkbox: 'Toggle an option with an optional indeterminate state.',
-  'checkbox-group': 'Choose several options from a related set.',
+  checkbox: 'A hairline square that darkens on hover. The check draws itself when selected.',
+  'checkbox-group': 'Choose several options. Adjacent selections share one background.',
   'code-block': 'Display and copy syntax-highlighted source code.',
   'color-picker':
     'Choose and edit a color with a saturation plane, hue, alpha, and channel inputs.',

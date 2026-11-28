@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
-const { chromium, webkit, expect } = require('@playwright/test')
+const { chromium, webkit, devices, expect } = require('@playwright/test')
 const origin = process.argv[2] ?? 'http://127.0.0.1:5399'
 
 for (const [name, launcher, options] of [
@@ -37,6 +37,50 @@ for (const [name, launcher, options] of [
       await expect(invalid).toHaveValue('Edited invalid example')
       await expect(specimen('Disabled').getByRole('textbox')).toBeDisabled()
     }
+    await go('/components/checkbox')
+    const terms = specimen('Basic').getByRole('checkbox', { name: 'Accept terms and conditions' })
+    await specimen('Basic').getByText('Accept terms and conditions', { exact: true }).click()
+    await expect(terms).toBeChecked()
+    await terms.press('Space')
+    await expect(terms).not.toBeChecked()
+    await expect(specimen('With a description').getByRole('checkbox')).toHaveAccessibleDescription(
+      'One email a month, never more.',
+    )
+    await expect(
+      specimen('Invalid and disabled').getByRole('checkbox', { name: 'Managed by your admin' }),
+    ).toBeDisabled()
+
+    await go('/components/checkbox-group')
+    const fruit = specimen('Basic').getByRole('group', { name: 'Fruit' })
+    const apples = fruit.getByRole('checkbox', { name: 'Apples' })
+    const bananas = fruit.getByRole('checkbox', { name: 'Bananas' })
+    await expect(apples).toBeChecked()
+    await apples.press('ArrowDown')
+    await expect(bananas).toBeFocused()
+    await bananas.press('Enter')
+    await expect(bananas).toBeChecked()
+    const selectionBand = fruit.locator('[data-slot=checkbox-selection]')
+    await expect(selectionBand).toHaveCount(1)
+    const [band, upper, lower] = await Promise.all([
+      selectionBand.boundingBox(),
+      apples.boundingBox(),
+      bananas.boundingBox(),
+    ])
+    assert.ok(
+      band && upper && lower && band.y <= upper.y && band.y + band.height >= lower.y + lower.height,
+      'A single selection background spans both selected rows',
+    )
+    await bananas.press('End')
+    const dates = fruit.getByRole('checkbox', { name: 'Dates' })
+    await expect(dates).toBeFocused()
+    await dates.press('ArrowDown')
+    await expect(apples).toBeFocused()
+    await dates.hover()
+    await expect(fruit.locator('[data-slot=fluid-hover-highlight]')).toHaveAttribute(
+      'data-visible',
+      '',
+    )
+
     await go('/components/input-group')
     const fields = specimen('Multiple Fields')
     const email = fields.getByRole('textbox', { name: 'Email', exact: true })
@@ -313,11 +357,47 @@ for (const [name, launcher, options] of [
       clipboard = 'copied exact active source'
       assert.equal(await copy.evaluate((element) => element === document.activeElement), true)
     }
+    const phone = await browser.newPage({ ...devices['iPhone 15'], colorScheme: 'dark' })
+    try {
+      await phone.goto(new URL('/?theme=dark', origin).href)
+      await phone.locator('#app[data-adopted]').waitFor()
+      const features = phone.getByRole('group', { name: 'Features', exact: true })
+      const spring = features.getByRole('checkbox', { name: 'Spring physics', exact: true })
+      const fluid = features.getByRole('checkbox', { name: 'Fluid hover', exact: true })
+      await expect(fluid).toBeChecked()
+      await expect(spring).not.toBeChecked()
+      const markGeometry = () =>
+        fluid.evaluate((input) => {
+          const mark = input.nextElementSibling?.getBoundingClientRect()
+          if (!mark) throw new Error('Missing checkbox mark')
+          const box = input.getBoundingClientRect()
+          return {
+            dx: Math.abs(box.left + box.width / 2 - (mark.left + mark.width / 2)),
+            dy: Math.abs(box.top + box.height / 2 - (mark.top + mark.height / 2)),
+          }
+        })
+      const markOpacity = (checkbox) =>
+        checkbox.evaluate((input) => {
+          const mark = input.nextElementSibling?.querySelector('path')
+          if (!mark) throw new Error('Missing checkbox mark')
+          return getComputedStyle(mark).opacity
+        })
+      await expect.poll(markGeometry).toEqual({ dx: 0, dy: 0 })
+      await expect.poll(() => markOpacity(spring)).toBe('0')
+      await fluid.uncheck()
+      await expect.poll(() => markOpacity(fluid)).toBe('0')
+      await fluid.check()
+      await expect.poll(() => markOpacity(fluid)).toBe('1')
+    } finally {
+      await phone.close()
+    }
     assert.deepEqual(errors, [])
     console.log(
       JSON.stringify({
         engine: name,
         editableFieldRetention: true,
+        checkboxFieldsAndGroup: true,
+        mobileCheckboxGlyphs: true,
         buttonPlayground: true,
         tableAndSidebarPlaygrounds: true,
         comboboxChipLayout: true,

@@ -155,17 +155,59 @@ export const formsExampleCatalog = {
     {
       id: 'basic',
       title: 'Basic',
-      code: "Checkbox(h, { key: 'terms', props: { id: 'terms', label: 'Accept terms and conditions', checked }, onEmit: { ChangeRequested: ({ checked }) => Message.Checked({ checked }) } })",
+      code: `Field(h, {
+  key: 'terms', orientation: 'horizontal', props: { id: 'terms' },
+  view: () => [
+    Checkbox(h, {
+      key: 'terms', props: { id: 'terms', label: 'Accept terms and conditions', externalLabel: true, checked },
+      onEmit: { ChangeRequested: ({ checked }) => Message.Checked({ checked }) },
+    }),
+    FieldLabel(h, { htmlFor: 'terms', children: ['Accept terms and conditions'] }),
+  ],
+})`,
     },
     {
       id: 'with-a-description',
       title: 'With a description',
-      code: "Checkbox(h, { key: 'updates', props: { id: 'updates', label: 'Product updates', checked, describedBy: 'updates-description' }, onEmit: { ChangeRequested: ({ checked }) => Message.Checked({ checked }) } })\nFieldDescription(h, { id: 'updates-description', children: ['One email a month, never more.'] })",
+      code: `Field(h, {
+  key: 'updates', orientation: 'horizontal', props: { id: 'updates' },
+  view: () => [
+    Checkbox(h, {
+      key: 'updates',
+      props: { id: 'updates', label: 'Product updates', externalLabel: true, checked, describedBy: 'updates-description' },
+      onEmit: { ChangeRequested: ({ checked }) => Message.Checked({ checked }) },
+    }),
+    FieldContent(h, { children: [
+      FieldLabel(h, { htmlFor: 'updates', children: ['Product updates'] }),
+      FieldDescription(h, { id: 'updates-description', children: ['One email a month, never more.'] }),
+    ] }),
+  ],
+})`,
     },
     {
       id: 'invalid-and-disabled',
       title: 'Invalid and disabled',
-      code: "Checkbox(h, { key: 'consent', props: { id: 'consent', label: 'I agree to the code of conduct', checked, invalid: true, describedBy: 'consent-error' }, onEmit })\nFieldError(h, { id: 'consent-error', children: ['Required to join the event'] })\nCheckbox(h, { key: 'locked', props: { id: 'locked', label: 'Managed by your admin', checked: true, disabled: true } })",
+      code: `Field(h, {
+  key: 'consent', orientation: 'horizontal', props: { id: 'consent', invalid: true },
+  view: () => [
+    Checkbox(h, {
+      key: 'consent',
+      props: { id: 'consent', label: 'I agree to the code of conduct', externalLabel: true, checked, invalid: true, describedBy: 'consent-error' },
+      onEmit: { ChangeRequested: ({ checked }) => Message.Checked({ checked }) },
+    }),
+    FieldContent(h, { children: [
+      FieldLabel(h, { htmlFor: 'consent', children: ['I agree to the code of conduct'] }),
+      FieldError(h, { id: 'consent-error', children: ['Required to join the event'] }),
+    ] }),
+  ],
+})
+Field(h, {
+  key: 'locked', orientation: 'horizontal', props: { id: 'locked', disabled: true },
+  view: () => [
+    Checkbox(h, { key: 'locked', props: { id: 'locked', label: 'Managed by your admin', externalLabel: true, checked: true, disabled: true } }),
+    FieldLabel(h, { htmlFor: 'locked', children: ['Managed by your admin'] }),
+  ],
+})`,
     },
   ],
   'checkbox-group': [

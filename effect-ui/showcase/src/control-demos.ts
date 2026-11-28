@@ -84,6 +84,18 @@ export const MenuDemos = Html.component({
   },
 })
 
+const checkboxFruits = ['Apples', 'Bananas', 'Cherries', 'Dates'].map((label) => ({
+  value: label.toLowerCase(),
+  label,
+}))
+const checkboxFeatures = [
+  { value: 'spring', label: 'Spring physics' },
+  { value: 'fluid-hover', label: 'Fluid hover' },
+  { value: 'weight', label: 'Font weight transitions' },
+  { value: 'kbd', label: 'Keyboard navigation' },
+  { value: 'dark', label: 'Dark mode support' },
+]
+
 const GroupMessage = UiSchema.TaggedEnum({ Changed: { value: Schema.Array(Schema.String) } })
 export const GroupDemos = Html.component({
   name: 'Showcase.GroupDemos',
@@ -95,7 +107,10 @@ export const GroupDemos = Html.component({
   model: Schema.Array(Schema.String),
   message: GroupMessage,
 }).make({
-  init: ({ props }) => (props.kind === 'checkbox-group' ? ['apples'] : []),
+  init: ({ props }) => {
+    if (props.kind !== 'checkbox-group') return []
+    return props.variant === 'gallery' ? ['fluid-hover', 'weight'] : ['apples']
+  },
   update: { Changed: ($, { value }) => $.set(value) },
   view: (h, value) => {
     const {
@@ -103,6 +118,7 @@ export const GroupDemos = Html.component({
       kind,
     } = h.props
     const changed = (value: ReadonlyArray<string>) => GroupMessage.Changed({ value })
+    const gallery = h.props.variant === 'gallery'
     return kind === 'accordion'
       ? AccordionDemos(h, {
           props: {
@@ -112,18 +128,14 @@ export const GroupDemos = Html.component({
         })
       : CheckboxGroup(h, {
           key: 'notifications',
-          id: 'notification-channels',
-          label: 'Fruit',
+          id: gallery ? 'gallery-checkbox-group' : 'fruit-checkbox-group',
+          label: gallery ? 'Features' : 'Fruit',
           value,
           shape,
           size,
           onChangeRequested: changed,
-          items: [
-            { value: 'apples', label: 'Apples' },
-            { value: 'bananas', label: 'Bananas' },
-            { value: 'cherries', label: 'Cherries' },
-            { value: 'dates', label: 'Dates' },
-          ],
+          items: gallery ? checkboxFeatures : checkboxFruits,
+          ...(gallery ? { className: 'max-w-[220px]' } : {}),
         })
   },
 })

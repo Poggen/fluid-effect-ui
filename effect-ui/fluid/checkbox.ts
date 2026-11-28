@@ -3,6 +3,8 @@ import { Mount, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
 import { CheckboxReset } from './checkbox-native-reset.js'
+import { fontWeights } from './lib/font-weight.js'
+import { sizeMap } from './lib/size.js'
 import { cn } from './lib/utils.js'
 
 export const CheckboxProps = Schema.Struct({
@@ -77,7 +79,12 @@ export const Checkbox = Html.component({
       )
       .children(
         h.span
-          .class(cn('relative inline-flex shrink-0', compact ? 'size-[14px]' : 'size-4'))
+          .class(
+            cn(
+              'inline-grid shrink-0 grid-cols-1 grid-rows-1 place-items-center',
+              compact ? 'size-[14px]' : 'size-4',
+            ),
+          )
           .children(
             h.input
               .id(p.id)
@@ -100,12 +107,12 @@ export const Checkbox = Html.component({
               .disabled(p.disabled === true)
               .class(
                 cn(
-                  'peer m-0 size-full appearance-none cursor-pointer border-[1.5px] border-solid border-border bg-transparent p-0 outline-none transition-[border-color] duration-80 hover:not-data-checked:border-foreground/40 data-checked:border-transparent data-indeterminate:border-transparent aria-invalid:not-data-checked:border-destructive/50 focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] disabled:cursor-default motion-reduce:transition-none',
+                  'col-start-1 row-start-1 m-0 size-full appearance-none cursor-pointer border-[1.5px] border-solid border-border bg-transparent p-0 outline-none transition-[border-color] duration-80 hover:not-data-checked:border-foreground/40 group-hover/field:not-data-checked:border-foreground/40 data-checked:border-transparent group-hover/field:not-data-disabled:data-checked:border-foreground/40 data-indeterminate:border-transparent aria-invalid:not-data-checked:border-destructive/50 focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] disabled:cursor-default motion-reduce:transition-none',
                   p.shape === 'sharp'
                     ? 'rounded-none'
                     : compact
-                      ? 'rounded-[3px]'
-                      : 'rounded-[4px]',
+                      ? 'rounded-[4px]'
+                      : 'rounded-[5px]',
                 ),
               )
               .on('click', () => (p.readOnly ? Message.Ignored() : undefined), {
@@ -128,9 +135,7 @@ export const Checkbox = Html.component({
                 'aria-hidden': 'true',
                 ...state,
               })
-              .class(
-                'pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-foreground',
-              )
+              .class('pointer-events-none col-start-1 row-start-1 max-w-none text-foreground')
               .attrs({ width: compact ? '16' : '18', height: compact ? '16' : '18' })
               .children(
                 h.path
@@ -138,12 +143,15 @@ export const Checkbox = Html.component({
                   .attr('pathLength', '1')
                   .class(
                     cn(
-                      'transition-[stroke-dashoffset] ease-out',
-                      marked ? 'duration-80' : 'duration-40',
+                      'transition-[stroke-dashoffset,opacity]',
+                      marked
+                        ? '[transition-duration:80ms,0ms] ease-out'
+                        : '[transition-duration:40ms,0ms] [transition-delay:0ms,40ms] ease-in',
                       p.reducedMotion !== 'never' && 'motion-reduce:transition-none',
                     ),
                   )
                   .style({
+                    opacity: marked ? '1' : '0',
                     strokeDasharray: '1',
                     strokeDashoffset: marked ? '0' : '1',
                     ...(p.reducedMotion === 'always' ? { transition: 'none' } : {}),
@@ -153,11 +161,24 @@ export const Checkbox = Html.component({
         !p.externalLabel &&
           h.span
             .class(
-              compact
-                ? 'text-[length:var(--fs-body-compact,12px)]'
-                : 'text-[length:var(--fs-body,13px)]',
+              cn('inline-grid min-w-0 [overflow-wrap:anywhere]', sizeMap[p.size ?? 'default'].text),
             )
-            .children(p.label),
+            .children(
+              h.span
+                .attr('aria-hidden', 'true')
+                .class('col-start-1 row-start-1 invisible [text-box:trim-both_cap_alphabetic]')
+                .style({ fontVariationSettings: fontWeights.semibold })
+                .children(p.label),
+              h.span
+                .class(
+                  cn(
+                    'col-start-1 row-start-1 [text-box:trim-both_cap_alphabetic] duration-80',
+                    p.reducedMotion !== 'always' && 'transition-[color,font-variation-settings]',
+                    p.reducedMotion !== 'never' && 'motion-reduce:transition-none',
+                  ),
+                )
+                .children(p.label),
+            ),
       )
   },
 })

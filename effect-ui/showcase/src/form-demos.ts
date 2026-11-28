@@ -4,7 +4,13 @@ import { Checkbox } from '@effect-ui-visuals/fluid/checkbox'
 import { RadioGroup } from '@effect-ui-visuals/fluid/radio-group'
 import { Badge, badgeColors, type BadgeColor } from '@effect-ui-visuals/fluid/badge'
 import { Button } from '@effect-ui-visuals/fluid/button'
-import { Field, FieldDescription, FieldError, FieldLabel } from '@effect-ui-visuals/fluid/field'
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from '@effect-ui-visuals/fluid/field'
 import { FileInput, Input, NumberInput } from '@effect-ui-visuals/fluid/input'
 import { Textarea } from '@effect-ui-visuals/fluid/textarea'
 import { Schema } from 'effect'
@@ -303,8 +309,21 @@ export const ChoiceDemos = Html.component({
       })
     const invalid = variant === 'invalid-and-disabled'
     const description = variant === 'with-a-description'
-    return h.div.class('grid w-full max-w-xs gap-5').children(
-      h.div.class('grid gap-1').children(
+    const details = invalid || description
+    const label = invalid
+      ? 'I agree to the code of conduct'
+      : description
+        ? 'Product updates'
+        : 'Accept terms and conditions'
+    const detailsId = `${id}-description`
+    const fieldLabel = FieldLabel(h, { htmlFor: id, size, children: [label] })
+    const field = Field(h, {
+      key: id,
+      size,
+      orientation: 'horizontal',
+      props: { id, invalid },
+      ...(details ? {} : { className: 'w-auto' }),
+      view: () => [
         Checkbox(h, {
           key: id,
           props: {
@@ -313,41 +332,56 @@ export const ChoiceDemos = Html.component({
             size,
             checked,
             invalid,
-            ...(invalid || description ? { describedBy: `${id}-description` } : {}),
-            label: invalid
-              ? 'I agree to the code of conduct'
-              : description
-                ? 'Product updates'
-                : 'Accept terms and conditions',
+            label,
+            externalLabel: true,
+            ...(details ? { describedBy: detailsId } : {}),
           },
           onEmit: { ChangeRequested: ({ checked }) => ChoiceMessage.Checked({ checked }) },
         }),
-        (description || invalid) &&
-          (invalid
-            ? FieldError(h, {
-                id: `${id}-description`,
-                size,
-                className: 'pl-6',
-                children: ['Required to join the event'],
-              })
-            : FieldDescription(h, {
-                id: `${id}-description`,
-                size,
-                className: 'pl-6',
-                children: ['One email a month, never more.'],
-              })),
-      ),
+        details
+          ? FieldContent(h, {
+              children: [
+                fieldLabel,
+                invalid
+                  ? FieldError(h, { id: detailsId, size, children: ['Required to join the event'] })
+                  : FieldDescription(h, {
+                      id: detailsId,
+                      size,
+                      children: ['One email a month, never more.'],
+                    }),
+              ],
+            })
+          : fieldLabel,
+      ],
+    })
+    if (!details) return field
+    return h.div.class('flex w-full max-w-xs flex-col gap-5').children(
+      field,
       invalid &&
-        Checkbox(h, {
+        Field(h, {
           key: 'locked',
-          props: {
-            id: 'checkbox-locked',
-            shape,
-            size,
-            label: 'Managed by your admin',
-            checked: true,
-            disabled: true,
-          },
+          size,
+          orientation: 'horizontal',
+          props: { id: 'checkbox-locked', disabled: true },
+          view: () => [
+            Checkbox(h, {
+              key: 'locked',
+              props: {
+                id: 'checkbox-locked',
+                shape,
+                size,
+                label: 'Managed by your admin',
+                checked: true,
+                disabled: true,
+                externalLabel: true,
+              },
+            }),
+            FieldLabel(h, {
+              htmlFor: 'checkbox-locked',
+              size,
+              children: ['Managed by your admin'],
+            }),
+          ],
         }),
     )
   },
