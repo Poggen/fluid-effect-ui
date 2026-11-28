@@ -1,5 +1,6 @@
 /* @license Derived from Fluid Functionalism f8014098. MIT. See NOTICE. */
-import { Html } from '@effect/ui/html'
+import { Command } from '@effect/ui'
+import { Html, HtmlCommand } from '@effect/ui/html'
 import { Menu } from '@effect/ui-kit'
 import {
   DataTableProps,
@@ -13,6 +14,12 @@ import {
   type Move,
 } from './data-table-state.js'
 import { filterControls } from './data-table-filters.js'
+import {
+  DataTableSearchButtonRef,
+  DataTableSearchInputRef,
+  dataTableSearch,
+  tableToolIcon,
+} from './data-table-toolbar.js'
 import { dataTableMarkup } from './data-table-view.js'
 import {
   columnWidth,
@@ -28,7 +35,6 @@ import { Dropdown, PreserveMenuTriggerFocus } from './dropdown.js'
 import { Dialog } from './popup-dialog.js'
 import { cn } from './lib/utils.js'
 import { panelClass, positionerClass, rowClass } from './native-menu.js'
-import { Input } from './input.js'
 import { Button } from './button.js'
 
 const blocked = (props: Props) => props.disabled === true || props.loading === true
@@ -67,6 +73,7 @@ export const DataTableComponent = Html.component({
     focus: null,
     pendingMove: null,
     columnsOpen: false,
+    searchOpen: false,
   }),
   update: {
     FilterOpen: ($, { id }) => $.evolve({ filterOpen: $.props.disabled ? null : id }),
@@ -162,6 +169,13 @@ export const DataTableComponent = Html.component({
       }
       return $.emit(DataTableEvents.SelectionRequested({ selectedIds: [...selected] }))
     },
+    SearchToggled: ($, { open }) =>
+      $.evolve({ searchOpen: open }).run(
+        HtmlCommand.Focus.make({
+          ref: open ? DataTableSearchInputRef : DataTableSearchButtonRef,
+          options: { preventScroll: true },
+        }).pipe(Command.asNoop),
+      ),
     Searched: ($, { search }) =>
       $.props.disabled ? $.model : $.emit(DataTableEvents.SearchRequested({ search })),
     Paged: ($, { pageIndex }) =>
@@ -325,6 +339,7 @@ export const DataTableComponent = Html.component({
   },
   view: (h, model) => {
     const props = h.props
+    const iconToolbar = props.toolbar === 'icons'
     const { rows, count } = tableRows(props)
     const pageSize = props.pageSize ?? Math.max(1, count)
     const pageCount = Math.max(1, Math.ceil(count / pageSize))
@@ -350,54 +365,68 @@ export const DataTableComponent = Html.component({
     return (
       blocked(props) ? section : section.onMount(ObserveDataTableGestures(interactions))
     ).children(
-      h.div.class('flex flex-wrap items-start justify-between gap-2').children(
-        props.showTitle &&
-          h.h3
-            .class('mr-auto text-site-title font-heading-display text-foreground')
-            .children(props.label),
-        props.showFilters !== false && filterControls(h, props, model),
-        props.columnVisibility &&
-          Dropdown(h, {
-            key: 'columns',
-            ariaLabel: 'Columns',
-            trigger: 'Columns',
-            closeOnClick: false,
-            size: props.size ?? 'default',
-            shape: props.shape ?? 'rounded',
-            props: {
-              open: model.columnsOpen,
-              disabled: blocked(props),
-              items: props.columns.map((column) => ({
-                value: column.id,
-                label: column.header,
-                checked: !column.hidden,
-                disabled:
-                  column.hideable === false ||
-                  (!column.hidden && orderedColumns(props).length <= 1),
-              })),
-            },
-            onEmit: {
-              RequestedOpen: () => Message.ColumnsMenu({ open: true }),
-              RequestedClose: () => Message.ColumnsMenu({ open: false }),
-              Picked: ({ value }) => Message.ToggleColumn({ id: value }),
-              RequestedQuery: () => undefined,
-              Highlighted: () => undefined,
-              Settled: () => undefined,
-            },
-          }),
-        props.showSearch !== false &&
-          Input(h, {
-            id: `${props.id}-search`,
-            className: props.showTitle ? 'w-40 min-w-0' : 'flex-1 basis-40 min-w-0',
-            value: props.search ?? '',
-            ariaLabel: `Search ${props.label}`,
-            type: 'search',
-            placeholder: props.searchPlaceholder ?? 'Search…',
-            disabled: props.disabled === true,
-            onUpdate: ({ value }) => Message.Searched({ search: value }),
-            size: props.size ?? 'default',
-          }),
-      ),
+      h.div
+        .class(
+          iconToolbar
+            ? 'flex flex-wrap items-center justify-end gap-1'
+            : 'flex flex-wrap items-start justify-between gap-2',
+        )
+        .children(
+          props.showTitle &&
+            h.h3
+              .class(
+                cn(
+                  'mr-auto font-heading-display text-foreground',
+                  iconToolbar ? 'text-site-display leading-none font-semibold' : 'text-site-title',
+                ),
+              )
+              .children(props.label),
+          props.showFilters !== false && filterControls(h, props, model),
+          props.columnVisibility &&
+            Dropdown(h, {
+              key: 'columns',
+              ariaLabel: 'Columns',
+              trigger: 'Columns',
+              ...(iconToolbar
+                ? {
+                    renderTrigger: (parts) =>
+                      parts.trigger({
+                        element: Button(h, {
+                          ariaLabel: 'Columns',
+                          variant: 'ghost',
+                          buttonSize: props.size === 'compact' ? 'icon-compact' : 'icon',
+                          shape: props.shape ?? 'rounded',
+                          children: [tableToolIcon(h, 'columns')],
+                        }),
+                      }),
+                  }
+                : {}),
+              closeOnClick: false,
+              size: props.size ?? 'default',
+              shape: props.shape ?? 'rounded',
+              props: {
+                open: model.columnsOpen,
+                disabled: blocked(props),
+                items: props.columns.map((column) => ({
+                  value: column.id,
+                  label: column.header,
+                  checked: !column.hidden,
+                  disabled:
+                    column.hideable === false ||
+                    (!column.hidden && orderedColumns(props).length <= 1),
+                })),
+              },
+              onEmit: {
+                RequestedOpen: () => Message.ColumnsMenu({ open: true }),
+                RequestedClose: () => Message.ColumnsMenu({ open: false }),
+                Picked: ({ value }) => Message.ToggleColumn({ id: value }),
+                RequestedQuery: () => undefined,
+                Highlighted: () => undefined,
+                Settled: () => undefined,
+              },
+            }),
+          props.showSearch !== false && dataTableSearch(h, props, model),
+        ),
       Menu(h, {
         key: 'row-context',
         props: {

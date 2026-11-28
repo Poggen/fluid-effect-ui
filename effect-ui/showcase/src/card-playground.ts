@@ -13,11 +13,10 @@ import {
   CardMedia,
   CardTitle,
 } from '@effect-ui-visuals/fluid/card'
-import { Select } from '@effect-ui-visuals/fluid/select'
-import { Switch } from '@effect-ui-visuals/fluid/switch'
 import { Schema } from 'effect'
 import { Appearance, ObserveSystemTheme } from './preferences'
 import { Examples } from './examples'
+import { dateControlSelect, dateControlSwitch } from './date-playground-controls'
 import { makePlaygroundPreset } from './playground-presets'
 import { CARD_BANNER, CARD_THUMB, CARD_DEMO_ITEMS, tintCardArt } from './display-card-art'
 
@@ -213,28 +212,27 @@ export const CardPlayground = Html.component({
       values: readonly string[],
       disabled = false,
     ) =>
-      Select(h, {
-        key: field,
-        ariaLabel: label,
+      dateControlSelect(h, {
+        id: 'card-playground-' + field,
+        label,
         shape,
         size,
-        props: {
-          open: model.menu === field,
-          value: model[field],
-          items: values.map((value) => ({
-            value,
-            label: value.slice(0, 1).toUpperCase() + value.slice(1),
-          })),
-          disabled,
-        },
-        onEmit: (event) =>
-          event._tag === 'RequestedOpen'
-            ? Message.Menu({ value: field })
-            : event._tag === 'RequestedClose'
-              ? Message.Menu({ value: null })
-              : event._tag === 'Picked' && typeof event.value === 'string'
-                ? Message.Choice({ field, value: event.value })
-                : undefined,
+        open: model.menu === field,
+        value: model[field],
+        options: values.map((value) => [value, value.slice(0, 1).toUpperCase() + value.slice(1)]),
+        disabled,
+        onOpen: (open) => Message.Menu({ value: open ? field : null }),
+        onPick: (value) => Message.Choice({ field, value }),
+      })
+    const flag = (key: typeof Flag.Type) =>
+      dateControlSwitch(h, {
+        id: 'card-playground-' + key,
+        label: flags.find((flag) => flag.key === key)?.label ?? key,
+        checked: model[key],
+        disabled: key === 'separated' && image,
+        shape,
+        size,
+        onToggle: (checked) => Message.Flag({ key, checked }),
       })
     const actions = [
       { enabled: model.primary, variant: 'primary', label: 'Get started' },
@@ -331,36 +329,14 @@ export const CardPlayground = Html.component({
             ),
         }),
       )
-    const controls = h.div.class('grid min-w-0 gap-4').children(
-      h.div
-        .attr('aria-label', 'Card configuration')
-        .class('grid gap-4 border-t border-border/60 pt-4')
-        .children(
-          h.div
-            .class('flex flex-wrap items-center gap-3')
-            .children(
-              chooses('media', 'Media', Media.literals),
-              chooses('orientation', 'Orientation', Orientation.literals),
-              chooses('columns', 'Columns', ColumnCount.literals, inline),
-              chooses('border', 'Border', Border.literals),
-            ),
-          h.div.class('grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2').children(
-            flags.map(({ key, label }) =>
-              Switch(h, {
-                key,
-                props: {
-                  id: 'card-playground-' + key,
-                  label,
-                  checked: model[key],
-                  disabled: key === 'separated' && image,
-                  shape,
-                  size,
-                },
-                onEmit: ({ checked }) => Message.Flag({ key, checked }),
-              }),
-            ),
-          ),
-          h.div.class('flex items-center gap-3').children(
+    const controls = h.section
+      .attr('aria-label', 'Card configuration')
+      .class('min-w-0 space-y-3')
+      .children(
+        h.div
+          .class('flex items-center justify-between gap-2 border-b border-border px-2 pb-2')
+          .children(
+            h.h2.class('text-site-caption font-medium').children('Playground variant'),
             Button(h, {
               variant: 'ghost',
               buttonSize: 'compact',
@@ -368,11 +344,31 @@ export const CardPlayground = Html.component({
               children: ['Reset'],
               onPress: Message.Reset(),
             }),
-            h.output.class('text-sm text-muted-foreground').children(model.action),
           ),
-        ),
-      preset.tools(h, config, h.props.appearance),
-    )
+        h.fieldset
+          .class('min-w-0 space-y-1 px-2')
+          .children(
+            h.legend.class('text-site-caption font-medium').children('Card'),
+            chooses('media', 'Media', Media.literals),
+            flag('description'),
+            flag('primary'),
+            flag('secondary'),
+            flag('ghost'),
+          ),
+        h.fieldset
+          .class('min-w-0 space-y-1 border-t border-border px-2 pt-2')
+          .children(
+            h.legend.class('text-site-caption font-medium').children('Card group'),
+            chooses('orientation', 'Orientation', Orientation.literals),
+            chooses('columns', 'Columns', ColumnCount.literals, inline),
+            chooses('border', 'Border', Border.literals),
+            flag('separated'),
+            flag('fluidHover'),
+            flag('selected'),
+          ),
+        model.action && h.output.class('px-2 text-sm text-muted-foreground').children(model.action),
+        preset.tools(h, config, h.props.appearance),
+      )
     return h.div
       .class('w-full min-w-0')
       .onMount(preset.mount({ config }).pipe(Mount.map((config) => Message.Restored({ config }))))

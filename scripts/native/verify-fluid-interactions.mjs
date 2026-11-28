@@ -179,6 +179,92 @@ for (const [name, launcher, options] of [
     await thinking.press('Space')
     await expect(specimen('Basic').getByText('Searched the web')).toBeVisible()
 
+    const placement = async (controls, location) => {
+      await expect(controls).toBeVisible({ timeout: 5000 })
+      const stage = await specimen('Playground').boundingBox()
+      const rail = await controls.boundingBox()
+      assert.ok(stage && rail)
+      if (location === 'right') assert.ok(rail.x >= stage.x + stage.width)
+      else assert.ok(rail.y >= stage.y + stage.height)
+    }
+
+    await go('/components/data-table')
+    const tableControls = page.getByRole('region', { name: 'DataTable playground controls' })
+    await placement(tableControls, 'right')
+    const table = page.getByRole('region', { name: 'Components', exact: true })
+    const tableSearch = table.getByRole('searchbox', { name: 'Search Components' })
+    const openSearch = table.getByRole('button', { name: 'Search Components' })
+    const toggle = tableControls.getByRole('switch', { name: 'Search', exact: true })
+    await openSearch.press('Enter')
+    await expect(tableSearch).toBeFocused()
+    await tableSearch.fill('DataTable')
+    await expect(table.getByRole('row', { name: /DataTable/ })).toHaveCount(1)
+    await expect(table.getByRole('row', { name: /CodeBlock/ })).toHaveCount(0)
+    await tableSearch.clear()
+    await tableSearch.press('Escape')
+    await expect(openSearch).toBeFocused()
+    await toggle.press('Space')
+    await expect(openSearch).toBeHidden()
+    await expect(page).toHaveURL(/preset=/)
+    await page.reload()
+    await expect(toggle).not.toBeChecked()
+    await expect(openSearch).toBeHidden()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await placement(tableControls, 'below')
+    await tableControls.getByRole('button', { name: 'Reset' }).click()
+    await expect(openSearch).toBeVisible()
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await go('/components/sidebar')
+    const sidebarControls = page.getByRole('region', { name: 'Sidebar playground controls' })
+    await placement(sidebarControls, 'right')
+    const sidebar = specimen('Playground')
+    const project = sidebar.getByRole('button', { name: 'fluid-functionalism', exact: true })
+    const row = sidebar.getByRole('button', { name: 'Dark mode token audit Unread', exact: true })
+    await expect(row).toBeVisible()
+    await project.press('Space')
+    await expect(row).toBeHidden()
+    await project.click()
+    await expect(row).toBeVisible()
+    await sidebar.getByRole('textbox', { name: 'Search workspace' }).fill('token audit')
+    await expect(row).toBeVisible()
+    await expect(
+      sidebar.getByRole('button', { name: 'Sidebar component creation', exact: true }),
+    ).toBeHidden()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await placement(sidebarControls, 'below')
+    await sidebarControls.getByRole('button', { name: 'Reset' }).click()
+    await expect(
+      sidebar.getByRole('button', { name: 'Sidebar component creation', exact: true }),
+    ).toBeVisible()
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await go('/components/combobox')
+    const combo = specimen('Playground')
+    const comboInput = combo.getByRole('combobox', { name: 'Components', exact: true })
+    const chip = combo.getByRole('button', { name: 'Remove Combobox', exact: true })
+    const [inputBox, chipBox] = await Promise.all([comboInput.boundingBox(), chip.boundingBox()])
+    assert.ok(inputBox && chipBox && inputBox.y < chipBox.y + chipBox.height)
+    await comboInput.press('ArrowDown')
+    await combo.getByRole('option', { name: 'Accordion', exact: true }).waitFor()
+    await comboInput.press('Escape')
+
+    await go('/components/banner')
+    const banner = specimen('Playground')
+    const bannerTitle = banner.getByText('Fluid Functionalism is installed', { exact: true })
+    await expect(bannerTitle).toBeVisible()
+    const titleBox = await bannerTitle.boundingBox()
+    assert.ok(titleBox && titleBox.width > 160, 'Banner has room for its title')
+    await banner.getByRole('button', { name: /dismiss/i }).click()
+    await expect(bannerTitle).toBeHidden()
+    await page
+      .getByRole('region', { name: 'Banner playground controls' })
+      .getByRole('button', { name: 'Show banner', exact: true })
+      .click()
+    await expect(bannerTitle).toBeVisible()
+
     await go('/components/code-block')
     await page.locator('#numbered-code [data-code-line="2"]').waitFor()
     const code = specimen('Basic')
@@ -223,6 +309,9 @@ for (const [name, launcher, options] of [
         engine: name,
         editableFieldRetention: true,
         buttonPlayground: true,
+        tableAndSidebarPlaygrounds: true,
+        comboboxChipLayout: true,
+        bannerPlayground: true,
         search: true,
         thinkingIndicator: true,
         carousel: true,

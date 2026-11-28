@@ -39,29 +39,34 @@ export const GlobalSearch = Html.component({
       key: 'global-search',
       props: { open },
       title: 'Search components',
-      trigger: h.span
-        .class(
-          'flex h-8 w-60 items-center gap-2 rounded-sm px-2 text-site-body text-muted-foreground hover:bg-hover hover:text-foreground',
-        )
-        .children(
-          h.svg
-            .attrs({
-              'aria-hidden': 'true',
-              viewBox: '0 0 16 16',
-              fill: 'none',
-              stroke: 'currentColor',
-            })
-            .class('size-4')
-            .children(h.circle.attrs({ cx: '7', cy: '7', r: '5' }), h.path.attr('d', 'm11 11 3 3')),
-          'Search',
-          h.kbd
-            .attr('aria-hidden', 'true')
-            .class('ml-auto flex gap-0.5 text-site-micro')
-            .children(
-              h.span.class('bg-hover px-1').children('⌘'),
-              h.span.class('bg-hover px-1').children('K'),
-            ),
-        ),
+      triggerButton: {
+        variant: 'ghost',
+        className: '@container w-full justify-start px-2 text-site-body text-muted-foreground',
+        children: [
+          h.span.class('flex w-[100cqw] items-center gap-2').children(
+            h.svg
+              .attrs({
+                'aria-hidden': 'true',
+                viewBox: '0 0 16 16',
+                fill: 'none',
+                stroke: 'currentColor',
+              })
+              .class('size-4')
+              .children(
+                h.circle.attrs({ cx: '7', cy: '7', r: '5' }),
+                h.path.attr('d', 'm11 11 3 3'),
+              ),
+            'Search',
+            h.kbd
+              .attr('aria-hidden', 'true')
+              .class('ml-auto flex gap-0.5 text-site-micro')
+              .children(
+                h.span.class('bg-hover px-1').children('⌘'),
+                h.span.class('bg-hover px-1').children('K'),
+              ),
+          ),
+        ],
+      },
       shortcut: h.props.keyboardShortcut ? 'mod+k' : null,
       onShortcut: (open) => Message.Toggled({ open }),
       onEmit: {

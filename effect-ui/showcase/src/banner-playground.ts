@@ -10,11 +10,10 @@ import {
   type BannerStatus,
 } from '@effect-ui-visuals/fluid/banner'
 import { Button } from '@effect-ui-visuals/fluid/button'
-import { Select } from '@effect-ui-visuals/fluid/select'
-import { Switch } from '@effect-ui-visuals/fluid/switch'
 import { Schema } from 'effect'
 import { Appearance } from './preferences'
 import { Examples } from './examples'
+import { dateControlSelect, dateControlSwitch } from './date-playground-controls'
 import { makePlaygroundPreset } from './playground-presets'
 
 export const BANNER_COPY: Record<
@@ -205,27 +204,16 @@ export const BannerPlayground = Html.component({
     const copy = BANNER_COPY[model.status]
     const fixed = model.variant === 'fixed'
     const select = (field: typeof Field.Type, label: string, choices: readonly string[]) =>
-      Select(h, {
-        key: field,
-        ariaLabel: label,
+      dateControlSelect(h, {
+        id: 'banner-playground-' + field,
+        label,
         shape,
         size,
-        props: {
-          open: model.menu === field,
-          value: model[field],
-          items: choices.map((value) => ({
-            value,
-            label: value.charAt(0).toUpperCase() + value.slice(1),
-          })),
-        },
-        onEmit: (event) =>
-          event._tag === 'RequestedOpen'
-            ? Message.OpenMenu({ field })
-            : event._tag === 'RequestedClose'
-              ? Message.OpenMenu({ field: null })
-              : event._tag === 'Picked' && typeof event.value === 'string'
-                ? Message.Choice({ field, value: event.value })
-                : undefined,
+        open: model.menu === field,
+        value: model[field],
+        options: choices.map((value) => [value, value.charAt(0).toUpperCase() + value.slice(1)]),
+        onOpen: (open) => Message.OpenMenu({ field: open ? field : null }),
+        onPick: (value) => Message.Choice({ field, value }),
       })
     const actions = (['primary', 'secondary', 'ghost'] as const).filter((key) => model[key])
     const banner = Banner(h, {
@@ -260,70 +248,84 @@ export const BannerPlayground = Html.component({
       ],
     })
     const preview = fixed
-      ? h.div.class('h-[300px] min-w-0 overflow-auto border border-border').children(
-          h.header
-            .class(
-              'sticky top-0 z-40 flex h-10 items-center border-b border-border bg-background px-3 text-sm',
-            )
-            .children('Registry'),
-          h.div.class('relative min-h-[400px]').children(
-            h.div.class('sticky top-10 z-30').children(banner),
-            h.div
-              .class('grid gap-5 p-5')
-              .attr('aria-hidden', 'true')
-              .children(
-                ...Array.from({ length: 6 }, (_, index) =>
-                  h.span.key(String(index)).class('block h-8 rounded-sm bg-hover'),
-                ),
-              ),
-          ),
-        )
-      : h.div.class('min-h-20').children(banner)
-    const controls = h.div.class('grid min-w-0 gap-4').children(
-      h.div.class('grid min-w-0 gap-4 border-t border-border/60 pt-4').children(
-        h.div
-          .class('flex flex-wrap items-center gap-2')
+      ? h.div
+          .class(
+            'h-[280px] w-full min-w-0 max-w-[560px] overflow-auto rounded-xl border border-border/60',
+          )
           .children(
+            h.header
+              .class(
+                'sticky top-0 z-40 flex h-10 items-center border-b border-border bg-background px-3 text-sm',
+              )
+              .children('Registry'),
+            h.div.class('relative min-h-[400px]').children(
+              h.div.class('sticky top-10 z-30').children(banner),
+              h.div
+                .class('grid gap-5 p-5')
+                .attr('aria-hidden', 'true')
+                .children(
+                  ...Array.from({ length: 6 }, (_, index) =>
+                    h.span.key(String(index)).class('block h-8 rounded-sm bg-hover'),
+                  ),
+                ),
+            ),
+          )
+      : h.div
+          .class('flex w-full min-w-0 max-w-[560px] flex-col gap-3')
+          .children(
+            h.div.attr('aria-hidden', 'true').class('h-4 w-[45%] rounded-full bg-muted'),
+            banner,
+            h.div.attr('aria-hidden', 'true').class('h-4 w-[85%] rounded-full bg-muted'),
+            h.div.attr('aria-hidden', 'true').class('h-4 w-[60%] rounded-full bg-muted'),
+          )
+    const controls = h.section
+      .attr('aria-label', 'Banner playground controls')
+      .class('min-w-0 space-y-3')
+      .children(
+        h.div
+          .class('flex items-center justify-between gap-2 border-b border-border px-2 pb-2')
+          .children(
+            h.h2.class('text-site-caption font-medium').children('Playground variant'),
+            Button(h, {
+              shape,
+              buttonSize: 'compact',
+              variant: 'ghost',
+              children: ['Reset'],
+              onPress: Message.Reset(),
+            }),
+          ),
+        h.fieldset
+          .class('min-w-0 space-y-1 px-2')
+          .children(
+            h.legend.class('text-site-caption font-medium').children('Banner'),
             select('variant', 'Variant', Variant.literals),
             select('status', 'Status', Status.literals),
             select('contrast', 'Contrast', Contrast.literals),
           ),
-        h.div.class('grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2').children(
+        h.fieldset.class('min-w-0 space-y-1 px-2').children(
+          h.legend.class('text-site-caption font-medium').children('Content'),
           fields.map(({ key, label }) =>
-            Switch(h, {
-              key,
-              props: {
-                id: 'banner-playground-' + key,
-                label,
-                checked: model[key],
-                shape,
-                size,
-              },
-              onEmit: ({ checked }) => Message.Flag({ key, checked }),
+            dateControlSwitch(h, {
+              id: 'banner-playground-' + key,
+              label,
+              checked: model[key],
+              shape,
+              size,
+              onToggle: (checked) => Message.Flag({ key, checked }),
             }),
           ),
         ),
-        h.div.class('flex min-w-0 items-center gap-2').children(
+        !model.open &&
           Button(h, {
             shape,
             buttonSize: 'compact',
-            variant: 'ghost',
-            children: ['Reset'],
-            onPress: Message.Reset(),
+            variant: 'secondary',
+            children: ['Show banner'],
+            onPress: Message.Open({ open: true }),
           }),
-          !model.open &&
-            Button(h, {
-              shape,
-              buttonSize: 'compact',
-              variant: 'secondary',
-              children: ['Show banner'],
-              onPress: Message.Open({ open: true }),
-            }),
-          h.output.class('text-sm text-muted-foreground').children(model.action),
-        ),
-      ),
-      preset.tools(h, config, h.props.appearance),
-    )
+        model.action && h.output.class('px-2 text-sm text-muted-foreground').children(model.action),
+        preset.tools(h, config, h.props.appearance),
+      )
     return h.div
       .class('w-full min-w-0')
       .onMount(preset.mount({ config }).pipe(Mount.map((config) => Message.Restored({ config }))))

@@ -44,6 +44,11 @@ range from the last clicked checkbox. F2 edits a focused cell. Alt+Arrow moves a
 support ArrowLeft and ArrowRight. Shift+click on a sortable header adds it to
 the current sort. Use `reducedMotion` for per-table motion policy.
 
+Set `toolbar: 'icons'` for icon-only filter and column menus and a search
+field that opens from its button. Opening search focuses the field. Escape on
+an empty search returns focus to the button. Search text remains parent-owned.
+The default text toolbar keeps search visible.
+
 Saved views are parent composition. The showcase uses native Tabs and saves
 each view's filters, sorting, search and column visibility in the parent model.
 The table keeps menu state, hover, row focus and the current editor local. Changing the
@@ -57,7 +62,7 @@ pinned upstream has no spreadsheet-style rectangular cell selection or
 multi-cell paste API. The frozen-table example's copy actions use the scoped
 InputCopy service.
 
-The playground's configuration link stores its eight rail flags. It does not
+The playground's configuration link stores its rail settings. It does not
 serialize edited rows, selection, filter text or history. Generated Effect UI
 source includes labelled sample rows and parent-owned update handlers.
 

@@ -11,6 +11,9 @@ export const TablePlaygroundFlag = Schema.Literals([
   'editable',
   'expandable',
   'showRowActions',
+  'showTitle',
+  'showFilters',
+  'showSearch',
 ])
 export const tablePlaygroundLabels = {
   selectable: 'Select rows',
@@ -21,6 +24,9 @@ export const tablePlaygroundLabels = {
   editable: 'Edit cells',
   expandable: 'Show sub-rows',
   showRowActions: 'Row actions',
+  showTitle: 'Title',
+  showFilters: 'Filters',
+  showSearch: 'Search',
 } as const
 export const TablePlaygroundControls = Schema.Struct({
   selectable: Schema.Boolean,
@@ -31,8 +37,23 @@ export const TablePlaygroundControls = Schema.Struct({
   editable: Schema.Boolean,
   expandable: Schema.Boolean,
   showRowActions: Schema.Boolean,
+  showTitle: Schema.optionalKey(Schema.Boolean),
+  showFilters: Schema.optionalKey(Schema.Boolean),
+  showSearch: Schema.optionalKey(Schema.Boolean),
 })
-export const tablePlaygroundDefaults: typeof TablePlaygroundControls.Type = {
+export const tablePlaygroundGroups = [
+  { label: 'Top bar', flags: ['showTitle', 'showFilters', 'columnVisibility', 'showSearch'] },
+  { label: 'Columns', flags: ['resizable', 'reorderColumns'] },
+  {
+    label: 'Rows',
+    flags: ['selectable', 'reorderRows', 'editable', 'expandable', 'showRowActions'],
+  },
+] as const satisfies readonly {
+  label: string
+  flags: readonly (typeof TablePlaygroundFlag.Type)[]
+}[]
+
+export const tablePlaygroundDefaults = {
   selectable: true,
   resizable: true,
   reorderRows: false,
@@ -41,8 +62,11 @@ export const tablePlaygroundDefaults: typeof TablePlaygroundControls.Type = {
   editable: false,
   expandable: false,
   showRowActions: true,
-}
-export const tablePlaygroundConfig = (model: typeof TablePlaygroundControls.Type) =>
+  showTitle: true,
+  showFilters: true,
+  showSearch: true,
+} satisfies typeof TablePlaygroundControls.Type
+export const tablePlaygroundConfig = (model: Required<typeof TablePlaygroundControls.Type>) =>
   TablePlaygroundControls.make({
     selectable: model.selectable,
     resizable: model.resizable,
@@ -52,6 +76,9 @@ export const tablePlaygroundConfig = (model: typeof TablePlaygroundControls.Type
     editable: model.editable,
     expandable: model.expandable,
     showRowActions: model.showRowActions,
+    showTitle: model.showTitle,
+    showFilters: model.showFilters,
+    showSearch: model.showSearch,
   })
 
 export const tablePlaygroundPreset = makePlaygroundPreset({
@@ -60,21 +87,28 @@ export const tablePlaygroundPreset = makePlaygroundPreset({
   defaults: tablePlaygroundDefaults,
   source: (config, appearance) => {
     const fixture = dataTableFixtures.playground
+    const { expandable, showRowActions, ...tableOptions } = {
+      ...tablePlaygroundDefaults,
+      ...config,
+    }
     const props = {
       id: 'components',
       label: 'Components',
-      ...config,
+      toolbar: 'icons',
+      searchColumn: 'name',
+      searchPlaceholder: 'Search components…',
+      ...tableOptions,
       size: appearance.size,
       shape: appearance.shape,
       pageSize: 10,
-      ...(config.showRowActions ? { rowActions: [{ value: 'delete', label: 'Delete' }] } : {}),
+      ...(showRowActions ? { rowActions: [{ value: 'delete', label: 'Delete' }] } : {}),
     }
     return `import { Html } from '@effect/ui/html'
 import { DataTable, DataTableEvents, TableRows, TableColumns, Filters, Sorting } from '@effect-ui-visuals/fluid/data-table'
 import { Schema } from 'effect'
 
 // Two sample component rows. Supply your own stable row IDs and data.
-const initialRows: typeof TableRows.Type = ${JSON.stringify(fixture.rows.filter((row) => config.expandable || !row.parentId).slice(0, 2), null, 2)}
+const initialRows: typeof TableRows.Type = ${JSON.stringify(fixture.rows.filter((row) => expandable || !row.parentId).slice(0, 2), null, 2)}
 const initialColumns: typeof TableColumns.Type = ${JSON.stringify(fixture.columns, null, 2)}
 const State = Schema.Struct({ rows: TableRows, columns: TableColumns,
   filters: Filters, sorting: Sorting, search: Schema.String,

@@ -380,7 +380,7 @@ export const DropdownPlayground = Html.component({
         toggle('submenu', 'Submenu', mode === 'inline', submenu),
       )
     const previewPanel = h.div
-      .class('flex min-h-32 min-w-0 flex-col items-center justify-center')
+      .class('flex min-h-20 min-w-0 flex-col items-center justify-center')
       .children(preview, h.output.class('sr-only').attr('aria-live', 'polite').children(model.last))
     if (h.props.withRail) {
       return Examples(h, {

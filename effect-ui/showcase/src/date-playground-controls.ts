@@ -83,6 +83,8 @@ export function dateControlSwitch<Msg>(
       id: props.id,
       label: props.label,
       checked: props.checked,
+      layout: 'settings-row',
+      className: 'px-0',
       ...(props.disabled === undefined ? {} : { disabled: props.disabled }),
       shape: props.shape,
       size: props.size,

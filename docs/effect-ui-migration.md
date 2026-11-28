@@ -1,7 +1,7 @@
 # Native Effect UI registry
 
 The active source and showcase use Effect UI. Local builds generate
-`0.1.0-effect-ui-preview.17`. Earlier immutable receipts describe the source
+`0.1.0-effect-ui-preview.18`. Earlier immutable receipts describe the source
 and verification of their own releases.
 The Foldkit app, source registries, SDK patch, compatibility views, migration
 converter and legacy build/test/deployment routes have been retired.
@@ -32,9 +32,9 @@ source and attribution are in `effect-ui/ramka/examples/upstream`.
 From another project with the same SDK pins and patch:
 
 ```sh
-shadcn add https://fluid-effect-ui.vercel.app/r/effect-ui/0.1.0-effect-ui-preview.17/fluid.json \
-  https://fluid-effect-ui.vercel.app/r/effect-ui/0.1.0-effect-ui-preview.17/charts.json \
-  https://fluid-effect-ui.vercel.app/r/effect-ui/0.1.0-effect-ui-preview.17/ramka.json --yes
+shadcn add https://fluid-effect-ui.vercel.app/r/effect-ui/0.1.0-effect-ui-preview.18/fluid.json \
+  https://fluid-effect-ui.vercel.app/r/effect-ui/0.1.0-effect-ui-preview.18/charts.json \
+  https://fluid-effect-ui.vercel.app/r/effect-ui/0.1.0-effect-ui-preview.18/ramka.json --yes
 ```
 
 Items install under `src/vendor/effect-ui`. Import each family's styles and scan

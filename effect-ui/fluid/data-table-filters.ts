@@ -4,6 +4,7 @@ import { Schema } from 'effect'
 import { Select } from './select.js'
 import { Dropdown } from './dropdown.js'
 import { Button } from './button.js'
+import { tableToolIcon } from './data-table-toolbar.js'
 import {
   Message,
   TextOperator,
@@ -29,6 +30,7 @@ const segment =
 
 export function filterControls(h: Html.H<Message>, props: DataTableProps, model: Model) {
   const filters = props.filters ?? []
+  const iconTrigger = props.toolbar === 'icons' && filters.length === 0
   const available = props.columns.filter(
     (column) => column.filter !== false && !filters.some((filter) => filter.id === column.id),
   )
@@ -37,7 +39,14 @@ export function filterControls(h: Html.H<Message>, props: DataTableProps, model:
       key: 'add-filter',
       ariaLabel: 'Add a filter',
       variant: 'borderless',
-      size: 'compact',
+      size: iconTrigger ? (props.size ?? 'default') : 'compact',
+      ...(iconTrigger
+        ? {
+            leading: tableToolIcon(h, 'filters'),
+            triggerClassName:
+              'size-9 min-w-0 justify-center p-0 text-muted-foreground [&>span]:sr-only',
+          }
+        : {}),
       shape: props.shape ?? 'rounded',
       reducedMotion: props.reducedMotion ?? 'user',
       props: {

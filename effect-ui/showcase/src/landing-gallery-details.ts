@@ -90,38 +90,44 @@ export const GalleryTable = Html.component({
   view: (h) => tableDemo(h, h.props.appearance),
 })
 
-const SwitchMessage = UiSchema.TaggedEnum({ Changed: { checked: Schema.Boolean } })
+const SwitchMessage = UiSchema.TaggedEnum({
+  Notifications: { checked: Schema.Boolean },
+  Sound: { checked: Schema.Boolean },
+})
 export const GallerySwitch = Html.component({
   name: 'Showcase.GallerySwitch',
   props: Schema.Struct({ appearance: Appearance }),
-  model: Schema.Boolean,
+  model: Schema.Struct({ notifications: Schema.Boolean, sound: Schema.Boolean }),
   message: SwitchMessage,
 }).make({
-  init: () => true,
-  update: { Changed: ($, { checked }) => $.set(checked) },
-  view: (h, checked) =>
-    h.div.class('grid justify-center gap-6').children(
+  init: () => ({ notifications: true, sound: false }),
+  update: {
+    Notifications: ($, { checked }) => $.evolve({ notifications: checked }),
+    Sound: ($, { checked }) => $.evolve({ sound: checked }),
+  },
+  view: (h, { notifications, sound }) =>
+    h.div.class('flex flex-col items-start gap-3').children(
       Switch(h, {
         key: 'notifications',
         props: {
           id: 'gallery-notifications',
           label: 'Notifications',
-          checked,
+          checked: notifications,
           shape: h.props.appearance.shape,
           size: h.props.appearance.size,
         },
-        onEmit: SwitchMessage.Changed,
+        onEmit: SwitchMessage.Notifications,
       }),
       Switch(h, {
         key: 'sound',
         props: {
           id: 'gallery-sound',
           label: 'Sound effects',
-          checked: false,
-          disabled: true,
+          checked: sound,
           shape: h.props.appearance.shape,
           size: h.props.appearance.size,
         },
+        onEmit: SwitchMessage.Sound,
       }),
     ),
 })
@@ -150,7 +156,7 @@ export const GalleryComposer = Html.component({
           shape: h.props.appearance.shape,
           size: h.props.appearance.size,
           textareaLabel: 'Try the message composer',
-          placeholder: 'Ask me anything…',
+          placeholderSuggestion: 'Why is every other input box so stiff?',
           liveMessage: sent ? 'Message sent' : '',
         },
         onEmit: (event) =>

@@ -82,6 +82,9 @@ export function Combobox<Msg, R = never>(h: Html.H<Msg>, options: ComboboxOption
             options.props.multiple && parts.selectedItems.length > 0
               ? ''
               : (options.props.placeholder ?? 'Search…'),
+          size: options.props.multiple
+            ? String(Math.max(1, options.props.inputValue.length + 1))
+            : undefined,
           'data-combo-input': '',
         })
         .class(
@@ -162,7 +165,7 @@ export function Combobox<Msg, R = never>(h: Html.H<Msg>, options: ComboboxOption
                             .children(icon('M18 6 6 18M6 6l12 12')),
                         ),
                     ),
-                    h.span.class('flex min-w-6 flex-auto').children(input),
+                    h.span.class('flex min-w-6 max-w-full flex-auto').children(input),
                   )
               : input,
             options.clearable !== false &&

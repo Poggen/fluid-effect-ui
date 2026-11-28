@@ -122,6 +122,7 @@ export const DataTableProps = Schema.Struct({
   searchColumn: Schema.optionalKey(Schema.String),
   searchPlaceholder: Schema.optionalKey(Schema.String),
   showTitle: Schema.optionalKey(Schema.Boolean),
+  toolbar: Schema.optionalKey(Schema.Literals(['text', 'icons'])),
   rowHover: Schema.optionalKey(Schema.Boolean),
   showFilters: Schema.optionalKey(Schema.Boolean),
   showSearch: Schema.optionalKey(Schema.Boolean),
@@ -180,6 +181,7 @@ export const Message = UiSchema.TaggedEnum({
     checked: Schema.optionalKey(Schema.Boolean),
   },
   Searched: { search: Schema.String },
+  SearchToggled: { open: Schema.Boolean },
   Paged: { pageIndex: Schema.Natural },
   ContextOpened: { triggerId: Schema.NullOr(Schema.String) },
   ContextClosed: {},
@@ -220,6 +222,7 @@ export const Model = Schema.Struct({
   focus: Schema.NullOr(Cell),
   pendingMove: Schema.NullOr(Move),
   columnsOpen: Schema.Boolean,
+  searchOpen: Schema.Boolean,
 })
 export type Model = typeof Model.Type
 export function text(value: typeof DataTableValue.Type | undefined) {

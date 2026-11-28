@@ -316,6 +316,25 @@ const renderExample = <Msg>(
   }
 }
 
+const playgroundStage: Partial<Record<typeof Doc.Type, string>> = {
+  accordion: 'h-[420px] items-start px-4 pt-10',
+  banner: 'min-h-[340px] items-center px-4 py-5',
+  calendar: 'min-h-[420px] items-start',
+  card: 'min-h-[600px] items-center p-4',
+  'command-menu': 'min-h-[480px] items-start px-4 py-12 sm:px-8',
+  combobox: 'min-h-[360px] items-start px-4 pt-[72px] pb-12 sm:px-8',
+  'date-picker': 'min-h-[480px] items-start',
+  dropdown: 'min-h-[360px] items-start px-4 py-12 sm:px-8',
+}
+
+const calendarStage: Readonly<Record<string, string>> = {
+  single: 'min-h-[360px]',
+  range: 'min-h-[360px]',
+  'booked-and-unavailable': 'min-h-[360px]',
+  'week-numbers': 'min-h-[360px]',
+  'cell-size': 'min-h-[420px]',
+}
+
 const Tab = Schema.Literals(['Preview', 'Code'])
 const Measurement = Schema.NullOr(PreviewMeasurement)
 const PageMessage = UiSchema.TaggedEnum({
@@ -365,7 +384,9 @@ export const Examples = Html.component({
       doc === 'accordion' ||
       doc === 'banner' ||
       doc === 'card' ||
-      doc === 'command-menu'
+      doc === 'command-menu' ||
+      doc === 'data-table' ||
+      doc === 'sidebar'
     const examples = componentExamples[doc] ?? [{ id: 'overview', title: 'Examples' }]
     const intro = [
       isComponent
@@ -384,11 +405,11 @@ export const Examples = Html.component({
       return h.section
         .key(example.id)
         .attr('aria-labelledby', 'specimen-' + doc + '-' + example.id)
-        .class(isComponent ? 'mt-6 flex min-w-0 flex-col gap-3' : 'flex min-w-0 flex-col gap-3')
+        .class(isComponent ? 'mt-6 flex min-w-0 flex-col gap-4' : 'flex min-w-0 flex-col gap-3')
         .children(
           h.h2
             .id('specimen-' + doc + '-' + example.id)
-            .class('text-site-title font-semibold text-foreground leading-none')
+            .class('-mb-2 text-site-title font-semibold text-foreground leading-none')
             .children(example.title),
           example.description &&
             h.p.class('text-site-body text-muted-foreground').children(example.description),
@@ -419,11 +440,14 @@ export const Examples = Html.component({
                     panel: h.div
                       .attr('data-keyboard-scope', '')
                       .class(
-                        hasPlayground
-                          ? 'relative flex min-h-[280px] min-w-0 items-center justify-center px-4'
-                          : example.layout === 'full' || isChart
-                            ? 'relative min-w-0'
-                            : 'relative flex min-h-[120px] min-w-0 items-center justify-center px-4 py-8 sm:px-8 sm:py-12',
+                        example.layout === 'full' || isChart
+                          ? 'relative min-w-0'
+                          : hasPlayground
+                            ? 'relative flex min-w-0 justify-center ' +
+                              (playgroundStage[doc] ?? 'min-h-[280px] items-center px-4')
+                            : 'relative flex min-w-0 items-center justify-center px-4 py-12 sm:px-8 ' +
+                              ((doc === 'calendar' ? calendarStage[id] : undefined) ??
+                                'min-h-[120px]'),
                       )
                       .children(
                         hasPlayground
@@ -496,7 +520,7 @@ export const Examples = Html.component({
           h.aside
             .attr('aria-label', 'Customize ' + labels[doc])
             .class(
-              'mx-auto flex w-full min-w-0 max-w-[680px] flex-col gap-8 px-6 pt-5 xl:sticky xl:top-4 xl:col-start-2 xl:row-span-3 xl:row-start-1 xl:mx-0 xl:mt-4 xl:w-[calc(100%-16px)] xl:self-start xl:px-0 xl:pt-0',
+              'mx-auto flex w-full min-w-0 max-w-[680px] flex-col gap-8 px-6 pt-5 xl:sticky xl:top-4 xl:col-start-2 xl:row-span-3 xl:row-start-1 xl:mx-0 xl:mt-4 xl:max-h-[calc(100svh-2rem)] xl:w-[calc(100%-16px)] xl:overflow-y-auto xl:self-start xl:px-0 xl:pt-0',
             )
             .children(
               h.div.class('hidden xl:block').children(h.slots.desktopPreferences),

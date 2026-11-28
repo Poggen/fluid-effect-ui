@@ -48,7 +48,7 @@ export function siteNavigation<Msg>(
   },
 ) {
   return [
-    h.div.class('shrink-0 px-2 py-4').children(
+    h.div.class('shrink-0 px-2 pt-2 pb-2').children(
       GlobalSearch(h, {
         key: 'search-' + placement,
         props: { appearance, search, keyboardShortcut: placement === 'desktop' },

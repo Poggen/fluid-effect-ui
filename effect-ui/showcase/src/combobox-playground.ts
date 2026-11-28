@@ -1,6 +1,7 @@
 /* @license Adapted from Fluid Functionalism 1f716642. MIT. See NOTICE. */
 import { Mount, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
+import { Button } from '@effect-ui-visuals/fluid/button'
 import { Combobox } from '@effect-ui-visuals/fluid/combobox'
 import { Schema } from 'effect'
 import { Appearance } from './preferences'
@@ -76,6 +77,7 @@ const preset = makePlaygroundPreset({
   source: (config, appearance) => `import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
+import { Button } from '@effect-ui-visuals/fluid/button'
 import { Combobox } from '@effect-ui-visuals/fluid/combobox'
 
 const config = ${JSON.stringify(config, null, 2)} as const
@@ -130,6 +132,7 @@ const Message = UiSchema.TaggedEnum({
   Restored: { config: Controls },
   Configured: { key: Setting, value: Schema.Boolean },
   Variant: { value: Variant },
+  Reset: {},
   Menu: { open: Schema.Boolean },
   Open: { open: Schema.Boolean },
   Typed: { inputValue: Schema.String },
@@ -160,6 +163,15 @@ export const ComboboxDocumentation = Html.component({
     created: [],
   }),
   update: {
+    Reset: ($) =>
+      $.evolve({
+        controls: defaults,
+        menu: false,
+        open: false,
+        inputValue: '',
+        values: ['button', 'combobox'],
+        single: [],
+      }),
     Restored: ($, { config }) =>
       $.evolve({ controls: config, menu: false, open: false, inputValue: '' }),
     Configured: ($, { key, value }) =>
@@ -205,83 +217,117 @@ export const ComboboxDocumentation = Html.component({
         (!config.multiple || !config.hideSelected || !selected.includes(item.value)) &&
         (item.value === createValue || item.label.toLowerCase().includes(query.toLowerCase())),
     )
-    const preview = h.div.class('grid min-h-[280px] w-full min-w-0 place-items-center').children(
-      h.div.class('w-[280px] max-w-full').children(
-        Combobox(h, {
-          key: config.multiple ? 'multiple' : 'single',
-          ariaLabel: 'Components',
-          variant: config.variant,
-          clearable: config.clearable,
-          shape: appearance.shape,
-          size: appearance.size,
-          ...(config.error ? { error: 'Pick one to continue.' } : {}),
-          ...(config.icon
-            ? {
-                leading: h.svg
-                  .attrs({
-                    width: '16',
-                    height: '16',
-                    viewBox: '0 0 24 24',
-                    fill: 'none',
-                    stroke: 'currentColor',
-                    'stroke-width': '1.5',
-                    'aria-hidden': 'true',
-                  })
-                  .children(h.path.attr('d', 'M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0')),
-              }
-            : {}),
-          emptyText:
-            config.multiple && config.hideSelected && selected.length === data.length
-              ? 'Every component is added.'
-              : 'No component found.',
-          props: {
-            open: model.open,
-            inputValue: model.inputValue,
-            value: config.multiple ? selected : (selected[0] ?? null),
-            multiple: config.multiple,
-            disabled: config.disabled,
-            items,
-            filteredItems,
-            placeholder: config.multiple ? 'Add components…' : 'Pick a component…',
-          },
-          onEmit: {
-            RequestedOpen: () => Message.Open({ open: true }),
-            RequestedClose: () => Message.Open({ open: false }),
-            RequestedInputValue: Message.Typed,
-            Picked: ({ value }) =>
-              Message.Picked({ value: typeof value === 'string' ? [value] : (value ?? []) }),
-            Highlighted: () => undefined,
-            Settled: () => undefined,
-          },
-        }),
-      ),
-    )
-    const controls = h.div
+    const preview = h.div
+      .class(
+        h.props.withRail
+          ? 'flex w-full min-w-0 justify-center'
+          : 'grid min-h-[280px] w-full min-w-0 place-items-center',
+      )
+      .children(
+        h.div.class('w-[280px] max-w-full').children(
+          Combobox(h, {
+            key: config.multiple ? 'multiple' : 'single',
+            ariaLabel: 'Components',
+            variant: config.variant,
+            clearable: config.clearable,
+            shape: appearance.shape,
+            size: appearance.size,
+            ...(config.error ? { error: 'Pick one to continue.' } : {}),
+            ...(config.icon
+              ? {
+                  leading: h.svg
+                    .attrs({
+                      width: '16',
+                      height: '16',
+                      viewBox: '0 0 24 24',
+                      fill: 'none',
+                      stroke: 'currentColor',
+                      'stroke-width': '1.5',
+                      'aria-hidden': 'true',
+                    })
+                    .children(h.path.attr('d', 'M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0')),
+                }
+              : {}),
+            emptyText:
+              config.multiple && config.hideSelected && selected.length === data.length
+                ? 'Every component is added.'
+                : 'No component found.',
+            props: {
+              open: model.open,
+              inputValue: model.inputValue,
+              value: config.multiple ? selected : (selected[0] ?? null),
+              multiple: config.multiple,
+              disabled: config.disabled,
+              items,
+              filteredItems,
+              placeholder: config.multiple ? 'Add components…' : 'Pick a component…',
+            },
+            onEmit: {
+              RequestedOpen: () => Message.Open({ open: true }),
+              RequestedClose: () => Message.Open({ open: false }),
+              RequestedInputValue: Message.Typed,
+              Picked: ({ value }) =>
+                Message.Picked({ value: typeof value === 'string' ? [value] : (value ?? []) }),
+              Highlighted: () => undefined,
+              Settled: () => undefined,
+            },
+          }),
+        ),
+      )
+    const toggle = (key: typeof Setting.Type) => {
+      const { label } = settings.find((setting) => setting.key === key) ?? { label: key }
+      return playgroundSwitch(h, {
+        appearance,
+        id: 'combobox-playground-' + key,
+        label,
+        checked: config[key],
+        disabled: key === 'hideSelected' && !config.multiple,
+        onChange: (value) => Message.Configured({ key, value }),
+      })
+    }
+    const controls = h.section
       .attr('aria-label', 'Combobox playground controls')
       .class('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2')
       .onMount(preset.mount({ config }).pipe(Mount.map((config) => Message.Restored({ config }))))
       .children(
-        playgroundSelect(h, {
-          appearance,
-          label: 'Variant',
-          value: config.variant,
-          open: model.menu,
-          items: Variant.literals.map((value) => ({
-            value,
-            label: value === 'bordered' ? 'Bordered' : 'Borderless',
-          })),
-          onOpen: (open) => Message.Menu({ open }),
-          onPick: (value) => (Schema.is(Variant)(value) ? Message.Variant({ value }) : undefined),
-        }),
-        settings.map(({ key, label }) =>
-          playgroundSwitch(h, {
+        h.div
+          .class('flex items-center justify-between gap-2 border-b border-border px-2 pb-2')
+          .children(
+            h.h2.class('text-site-caption font-medium').children('Playground variant'),
+            Button(h, {
+              variant: 'ghost',
+              buttonSize: 'compact',
+              shape: appearance.shape,
+              onPress: Message.Reset(),
+              children: ['Reset'],
+            }),
+          ),
+        h.fieldset
+          .class('min-w-0 space-y-1')
+          .children(
+            h.legend.class('px-2 text-site-caption font-medium').children('Combobox'),
+            toggle('multiple'),
+            toggle('creatable'),
+            toggle('hideSelected'),
+          ),
+        h.fieldset.class('min-w-0 space-y-1').children(
+          h.legend.class('px-2 text-site-caption font-medium').children('Field'),
+          playgroundSelect(h, {
             appearance,
-            id: 'combobox-playground-' + key,
-            label,
-            checked: config[key],
-            disabled: key === 'hideSelected' && !config.multiple,
-            onChange: (value) => Message.Configured({ key, value }),
+            label: 'Variant',
+            value: config.variant,
+            open: model.menu,
+            items: Variant.literals.map((value) => ({
+              value,
+              label: value === 'bordered' ? 'Bordered' : 'Borderless',
+            })),
+            onOpen: (open) => Message.Menu({ open }),
+            onPick: (value) => (Schema.is(Variant)(value) ? Message.Variant({ value }) : undefined),
           }),
+          toggle('icon'),
+          toggle('clearable'),
+          toggle('error'),
+          toggle('disabled'),
         ),
         preset.tools(h, config, appearance),
       )

@@ -1,9 +1,9 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
 import { UiSchema, type View } from '@effect/ui'
 import { Html } from '@effect/ui/html'
+import { Button } from '@effect-ui-visuals/fluid/button'
 import { Dropdown } from '@effect-ui-visuals/fluid/dropdown'
-import { Input } from '@effect-ui-visuals/fluid/input'
-import { Select } from '@effect-ui-visuals/fluid/select'
+import { InputField } from '@effect-ui-visuals/fluid/input-group'
 import {
   Sidebar,
   SidebarAccountFooter,
@@ -21,6 +21,8 @@ import {
 } from '@effect-ui-visuals/fluid/sidebar'
 import { type Scope, Schema } from 'effect'
 import { Appearance } from './preferences'
+import { dateControlSelect, dateControlSwitch } from './date-playground-controls'
+import { Examples } from './examples'
 import { SidebarSettings } from './sidebar-settings-demos'
 import { SidebarRailComparison } from './sidebar-rail-comparison'
 import { SidebarCallouts } from './sidebar-callout-demos'
@@ -28,6 +30,7 @@ import {
   AI_NAV,
   AI_THREADS,
   AI_WORKSPACE,
+  SIDEBAR_PROJECT_THREADS,
   WIKI_PRIVATE,
   WIKI_RECENT,
   WIKI_SHARED,
@@ -37,6 +40,23 @@ import userImage from './assets/micka.png'
 
 const Layout = Schema.Literals(['sidebar', 'floating', 'inset'])
 const Peek = Schema.Literals(['none', 'hover', 'click'])
+const ConfigFlag = Schema.Literals([
+  'horizontalHeader',
+  'headerAction',
+  'collapsibleSections',
+  'rowActions',
+  'accountFooter',
+])
+const config = {
+  layout: 'inset',
+  peek: 'none',
+  horizontalHeader: false,
+  headerAction: true,
+  collapsibleSections: true,
+  rowActions: true,
+  accountFooter: true,
+} as const
+const projectLabels = Object.keys(SIDEBAR_PROJECT_THREADS)
 const Message = UiSchema.TaggedEnum({
   Selected: { label: Schema.String },
   Expanded: { label: Schema.String, open: Schema.Boolean },
@@ -45,6 +65,8 @@ const Message = UiSchema.TaggedEnum({
   Action: { label: Schema.String },
   Layout: { value: Layout },
   Peek: { value: Peek },
+  Config: { key: ConfigFlag, checked: Schema.Boolean },
+  Reset: {},
 })
 const wiki = [
   { label: 'Private', branches: WIKI_PRIVATE },
@@ -60,6 +82,7 @@ const layouts = [
 export const SidebarAdvancedDemos = Html.component({
   name: 'Showcase.SidebarAdvancedDemos',
   props: Schema.Struct({ variant: Schema.String, appearance: Appearance }),
+  slots: ['desktopPreferences'],
   model: Schema.Struct({
     current: Schema.String,
     query: Schema.String,
@@ -68,11 +91,18 @@ export const SidebarAdvancedDemos = Html.component({
     openBranches: Schema.Record(Schema.String, Schema.Boolean),
     layout: Layout,
     peek: Peek,
+    horizontalHeader: Schema.Boolean,
+    headerAction: Schema.Boolean,
+    collapsibleSections: Schema.Boolean,
+    rowActions: Schema.Boolean,
+    accountFooter: Schema.Boolean,
   }),
   message: Message,
 }).make({
-  init: () => ({
-    current: '',
+  init: ({ props }) => ({
+    ...config,
+    current:
+      props.variant === 'playground' ? SIDEBAR_PROJECT_THREADS['fluid-functionalism'][0].label : '',
     query: '',
     lastAction: '',
     menu: null,
@@ -83,9 +113,8 @@ export const SidebarAdvancedDemos = Html.component({
       Today: true,
       Yesterday: true,
       Threads: true,
+      ...Object.fromEntries(projectLabels.map((label) => [label, true])),
     },
-    layout: 'sidebar',
-    peek: 'hover',
   }),
   update: {
     Selected: ($, { label }) => $.evolve({ current: label }),
@@ -96,14 +125,21 @@ export const SidebarAdvancedDemos = Html.component({
     Action: ($, { label }) => $.evolve({ lastAction: label, menu: null }),
     Layout: ($, { value }) => $.evolve({ layout: value, menu: null }),
     Peek: ($, { value }) => $.evolve({ peek: value, menu: null }),
+    Config: ($, { key, checked }) => $.evolve({ [key]: checked }),
+    Reset: ($) =>
+      $.evolve({
+        ...config,
+        query: '',
+        menu: null,
+        current: SIDEBAR_PROJECT_THREADS['fluid-functionalism'][0].label,
+        openBranches: Object.fromEntries(projectLabels.map((label) => [label, true])),
+      }),
   },
   view: (h, model) => {
     const { shape, size } = h.props.appearance
     const variant = h.props.variant
     const compact = size === 'compact'
-    const layoutChoices = Layout.literals.map(
-      (value) => layouts.find((item) => item.value === value) ?? layouts[0],
-    )
+    const playground = variant === 'playground'
     const action = (label: string, glyph: string) =>
       SidebarActionButton(h, label, shape)
         .on('click', Message.Action({ label }))
@@ -118,21 +154,26 @@ export const SidebarAdvancedDemos = Html.component({
                 'grid size-6 shrink-0 place-content-center rounded-md bg-foreground text-xs text-background',
               )
               .children('A'),
-            h.span.class('min-w-0 flex-1 truncate text-sm font-medium').children(AI_WORKSPACE),
+            h.span
+              .class('min-w-0 flex-1 truncate text-sm font-medium')
+              .children(playground ? 'Acme Inc' : AI_WORKSPACE),
             horizontal && action('Search', 'search'),
-            horizontal && action('New thread', 'plus'),
+            horizontal && (!playground || model.headerAction) && action('New thread', 'plus'),
             horizontal && variant === 'alignment' && action('Workspace settings', 'settings'),
           ),
         !horizontal &&
-          Input(h, {
+          InputField(h, {
             id: variant + '-search',
-            ariaLabel: 'Search workspace',
+            label: 'Search workspace',
+            labelHidden: true,
             placeholder: 'Search',
+            icon: icon(h, 'search'),
             value: model.query,
             shape,
             size: 'compact',
             onUpdate: Message.Query,
           }),
+        playground && !horizontal && model.headerAction && list([row('New', 'plus')]),
       )
     const account = (key: string) =>
       SidebarAccountFooter(h, {
@@ -283,6 +324,40 @@ export const SidebarAdvancedDemos = Html.component({
           ),
         ],
       })
+    const projects = () =>
+      Object.entries(SIDEBAR_PROJECT_THREADS).map(([label, items]) =>
+        SidebarSection(h, {
+          key: label,
+          label,
+          shape,
+          actions: [action('New thread in ' + label, 'plus')],
+          collapsible: model.collapsibleSections
+            ? {
+                open: model.openBranches[label] ?? true,
+                onToggle: (open) => Message.Expanded({ label, open }),
+              }
+            : undefined,
+          children: [
+            list(
+              items
+                .filter((item) => filter(item.label))
+                .map(({ label, status }, index) =>
+                  SidebarMenuRow(h, {
+                    label,
+                    status,
+                    shape,
+                    compact,
+                    active: model.current === label,
+                    actions: model.rowActions
+                      ? threadActions(label, 'project-thread-' + label + '-' + index)
+                      : undefined,
+                    onPress: Message.Selected({ label }),
+                  }),
+                ),
+            ),
+          ],
+        }),
+      )
     const frame = (children: View.Children<typeof Message.Type, Scope.Scope>) =>
       h.div
         .class('relative flex h-[560px] min-h-0 w-full overflow-hidden bg-background md:h-[640px]')
@@ -299,7 +374,7 @@ export const SidebarAdvancedDemos = Html.component({
         props: {
           id: 'sidebar-' + variant,
           variant: layout,
-          width: mobile ? 256 : 208,
+          width: playground || mobile ? 256 : 208,
           peek,
           defaultOpen: open,
           persist: false,
@@ -309,65 +384,109 @@ export const SidebarAdvancedDemos = Html.component({
         title: 'Workspace navigation',
         showCloseButton: mobile,
         content: ({ occurrence }) => [
-          SidebarHeader(h, { children: [header(false)] }),
-          SidebarContent(h, { children: [workspace(nested)] }),
-          SidebarFooter(h, { children: [footer('account-' + occurrence, false)] }),
+          SidebarHeader(h, { children: [header(playground && model.horizontalHeader)] }),
+          SidebarContent(h, { children: playground ? projects() : [workspace(nested)] }),
+          (!playground || model.accountFooter) &&
+            SidebarFooter(h, { children: [footer('account-' + occurrence, playground)] }),
         ],
         inset: (parts) => [
           SidebarInsetTopbar(h, {
             trigger: SidebarTrigger(h, { parts, compact }),
-            children: [h.span.class('text-sm text-muted-foreground').children(model.current)],
+            children: playground
+              ? []
+              : [h.span.class('text-sm text-muted-foreground').children(model.current)],
           }),
         ],
       })
-    if (variant === 'playground') {
-      return h.div.class('min-w-0').children(
-        frame([shell(model.layout, model.peek, true, true, true)]),
-        h.div.class('flex flex-wrap gap-4 border-t border-border px-3 py-3').children(
-          Select(h, {
-            key: 'layout-select',
-            ariaLabel: 'Sidebar layout',
-            shape,
-            size,
-            props: { open: model.menu === 'layout', value: model.layout, items: layoutChoices },
-            onEmit: (event) =>
-              event._tag === 'RequestedOpen'
-                ? Message.Menu({ value: 'layout' })
-                : event._tag === 'RequestedClose'
-                  ? Message.Menu({ value: null })
-                  : event._tag === 'Picked' && Schema.is(Layout)(event.value)
-                    ? Message.Layout({ value: event.value })
-                    : undefined,
-          }),
-          Select(h, {
-            key: 'peek-select',
-            ariaLabel: 'Sidebar peek',
-            shape,
-            size,
-            props: {
-              open: model.menu === 'peek',
-              value: model.peek,
-              items: Peek.literals.map((value) => ({
-                value,
-                label:
-                  value === 'none'
-                    ? 'No peek'
-                    : value === 'hover'
-                      ? 'Peek on hover'
-                      : 'Peek on click',
-              })),
-            },
-            onEmit: (event) =>
-              event._tag === 'RequestedOpen'
-                ? Message.Menu({ value: 'peek' })
-                : event._tag === 'RequestedClose'
-                  ? Message.Menu({ value: null })
-                  : event._tag === 'Picked' && Schema.is(Peek)(event.value)
-                    ? Message.Peek({ value: event.value })
-                    : undefined,
-          }),
-        ),
-      )
+    if (playground) {
+      const flag = (key: typeof ConfigFlag.Type, label: string) =>
+        dateControlSwitch(h, {
+          ...h.props.appearance,
+          id: 'sidebar-playground-' + key,
+          label,
+          checked: model[key],
+          onToggle: (checked) => Message.Config({ key, checked }),
+        })
+      return Examples(h, {
+        key: 'sidebar-docs',
+        props: { doc: 'sidebar', appearance: h.props.appearance },
+        slots: {
+          desktopPreferences: h.slots.desktopPreferences,
+          playgroundPreview: frame([shell(model.layout, model.peek, true, false)]),
+          playgroundControls: h.section
+            .attr('aria-label', 'Sidebar playground controls')
+            .class('space-y-3')
+            .children(
+              h.div
+                .class('flex items-center justify-between gap-2 border-b border-border px-2 pb-2')
+                .children(
+                  h.h2.class('text-site-caption font-medium').children('Playground variant'),
+                  Button(h, {
+                    variant: 'ghost',
+                    shape,
+                    buttonSize: 'compact',
+                    onPress: Message.Reset(),
+                    children: ['Reset'],
+                  }),
+                ),
+              h.fieldset.class('min-w-0 space-y-1 px-2').children(
+                h.legend.class('text-site-caption font-medium').children('Layout'),
+                dateControlSelect(h, {
+                  shape,
+                  size,
+                  id: 'sidebar-playground-layout',
+                  label: 'Design',
+                  value: model.layout,
+                  options: layouts.map(({ value, label }) => [value, label]),
+                  open: model.menu === 'layout',
+                  onOpen: (open) => Message.Menu({ value: open ? 'layout' : null }),
+                  onPick: (value) =>
+                    Schema.is(Layout)(value)
+                      ? Message.Layout({ value })
+                      : Message.Menu({ value: null }),
+                }),
+                dateControlSelect(h, {
+                  shape,
+                  size,
+                  id: 'sidebar-playground-peek',
+                  label: 'Collapsed',
+                  value: model.peek,
+                  options: [
+                    ['none', 'None'],
+                    ['hover', 'Peek on hover'],
+                    ['click', 'Peek on click'],
+                  ],
+                  open: model.menu === 'peek',
+                  onOpen: (open) => Message.Menu({ value: open ? 'peek' : null }),
+                  onPick: (value) =>
+                    Schema.is(Peek)(value)
+                      ? Message.Peek({ value })
+                      : Message.Menu({ value: null }),
+                }),
+              ),
+              h.fieldset
+                .class('min-w-0 space-y-1 px-2')
+                .children(
+                  h.legend.class('text-site-caption font-medium').children('Header'),
+                  flag('horizontalHeader', 'Horizontal stacking'),
+                  flag('headerAction', 'New action'),
+                ),
+              h.fieldset
+                .class('min-w-0 space-y-1 px-2')
+                .children(
+                  h.legend.class('text-site-caption font-medium').children('Sections'),
+                  flag('collapsibleSections', 'Collapsible sections'),
+                  flag('rowActions', 'Row actions'),
+                ),
+              h.fieldset
+                .class('min-w-0 space-y-1 px-2')
+                .children(
+                  h.legend.class('text-site-caption font-medium').children('Footer'),
+                  flag('accountFooter', 'Account menu'),
+                ),
+            ),
+        },
+      })
     }
     if (variant.startsWith('layout-'))
       return frame([shell(phraseLayout(variant), 'hover', true, false)])

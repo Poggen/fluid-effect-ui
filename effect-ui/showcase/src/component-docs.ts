@@ -20,8 +20,9 @@ export const componentDescriptions: Readonly<Record<string, string>> = {
   banner: 'Inline messages for information, success, warnings, and errors.',
   breadcrumb: 'Show the path to the current page and let users navigate back through it.',
   button: 'Buttons with variants, sizes, loading states, and icons.',
-  calendar: 'Choose a date or a range in a calendar grid.',
-  card: 'Group related content and actions into a surface.',
+  calendar:
+    'Pick a day or a range with a shared hover highlight, booked and unavailable days, and optional week numbers.',
+  card: 'Compose cards in a stack, inline list, or grid. Items can share a fluid hover highlight that previews where a click will land.',
   'carousel-dots': 'Show position and navigate among carousel slides.',
   'chat-message': 'Render messages and attachments in a conversation.',
   checkbox: 'Toggle an option with an optional indeterminate state.',
@@ -32,8 +33,10 @@ export const componentDescriptions: Readonly<Record<string, string>> = {
   combobox: 'Filter a list and pick one or more options.',
   'command-menu': 'Find actions or navigate using a searchable command list.',
   'context-menu': 'Offer actions in the context of a selected item.',
-  'data-table': 'Display tabular data with selection, filtering, and row actions.',
-  'date-picker': 'Choose dates from a field and calendar.',
+  'data-table':
+    'A table that works like a spreadsheet. Sort, filter, select, and edit rows with the mouse or keyboard. Compose the controls you need.',
+  'date-picker':
+    'Pick a date, a range, or a date and time. Use the calendar and presets for dates and the time lists for start, end, and duration.',
   dialog: 'Ask for a decision or collect information in a modal.',
   dropdown: 'Open a menu of actions from a trigger.',
   field: 'Pair a control with its label, help, and validation message.',
@@ -44,7 +47,8 @@ export const componentDescriptions: Readonly<Record<string, string>> = {
   'radio-group': 'Select one option from a set.',
   'scroll-area': 'Scroll overflowing content inside a bounded region.',
   select: 'Choose a value from a list of options.',
-  sidebar: 'Compose a responsive, collapsible navigation panel.',
+  sidebar:
+    'Build a sidebar from composable parts. Resize it at the edge, collapse it, or open it as a drawer on mobile.',
   slider: 'Choose a value or a range by dragging a thumb.',
   switch: 'Toggle a setting on or off.',
   table: 'Lay out data in rows and columns.',

@@ -178,7 +178,7 @@ export const CalendarDocumentation = Html.component({
         playgroundSource: preset.source(h, settings, appearance),
         desktopPreferences: h.slots.desktopPreferences,
         playgroundPreview: h.div
-          .class('grid w-full min-w-0 justify-items-center px-3 py-10')
+          .class('grid w-full min-w-0 justify-items-center px-3 pt-12 pb-10')
           .children(
             h.div
               .attr('role', 'region')

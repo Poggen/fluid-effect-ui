@@ -174,6 +174,21 @@ export const AI_CALLOUT = {
   icon: 'See what changed',
 } as const
 
+export const SIDEBAR_PROJECT_THREADS = {
+  'fluid-functionalism': [
+    { label: 'Sidebar component height in demo', status: 'unread' },
+    { label: 'Sidebar component creation', status: 'idle' },
+    { label: 'Dark mode token audit', status: 'unread' },
+    { label: 'Scrollbar fade regression', status: 'idle' },
+    { label: 'Registry deploy pipeline', status: 'unread' },
+  ],
+  'portfolio-site': [
+    { label: 'Hero interaction polish', status: 'idle' },
+    { label: 'Review project thumbnails', status: 'unread' },
+    { label: 'Audit mobile layout', status: 'idle' },
+  ],
+} as const
+
 const glyphs: Readonly<Record<string, string>> = {
   'message-circle':
     'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z',

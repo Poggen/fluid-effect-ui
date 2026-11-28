@@ -61,6 +61,12 @@ const CardPlayground = Component.lazy('Showcase.CardPlayground', () =>
 const CommandDocumentation = Component.lazy('Showcase.CommandSpecimen', () =>
   import('./command-specimens').then(({ CommandSpecimen }) => CommandSpecimen),
 )
+const DataTableDocumentation = Component.lazy('Showcase.DataTableDocumentation', () =>
+  import('./table-documentation').then(({ DataTableDocumentation }) => DataTableDocumentation),
+)
+const SidebarDocumentation = Component.lazy('Showcase.SidebarDocumentation', () =>
+  import('./sidebar-advanced-demos').then(({ SidebarAdvancedDemos }) => SidebarAdvancedDemos),
+)
 const SystemDocs = Component.lazy('Showcase.SystemDocs', () =>
   import('./system-docs').then(({ SystemDocs }) => SystemDocs),
 )
@@ -106,6 +112,8 @@ export function preloadDocumentation(pathname: string) {
         slug === 'banner' && BannerPlayground.preload(),
         slug === 'card' && CardPlayground.preload(),
         slug === 'command-menu' && CommandDocumentation.preload(),
+        slug === 'data-table' && DataTableDocumentation.preload(),
+        slug === 'sidebar' && SidebarDocumentation.preload(),
       ]),
     () => undefined,
   )
@@ -274,7 +282,9 @@ export const App = Html.component({
       route._tag === 'Accordion' ||
       route._tag === 'Banner' ||
       route._tag === 'Card' ||
-      route._tag === 'CommandMenu'
+      route._tag === 'CommandMenu' ||
+      route._tag === 'DataTable' ||
+      route._tag === 'Sidebar'
     const chartPath = Routes.printPath(route).startsWith('/charts/')
     const appearance = appearanceFromSearch(route.search)
     const search = Schema.decodeUnknownSync(AppearancePatch)(route.search)
@@ -495,11 +505,19 @@ export const App = Html.component({
                       props: { doc: 'context-menu', appearance },
                     }),
                   Sidebar: () =>
-                    Examples(h, { key: 'sidebar', props: { doc: 'sidebar', appearance } }),
+                    SidebarDocumentation(h, {
+                      key: 'sidebar',
+                      props: { appearance, variant: 'playground' },
+                      slots: { desktopPreferences: preferences('desktop') },
+                    }),
                   ScrollArea: () =>
                     Examples(h, { key: 'scroll-area', props: { doc: 'scroll-area', appearance } }),
                   DataTable: () =>
-                    Examples(h, { key: 'data-table', props: { doc: 'data-table', appearance } }),
+                    DataTableDocumentation(h, {
+                      key: 'data-table',
+                      props: { appearance, variant: 'playground' },
+                      slots: { desktopPreferences: preferences('desktop') },
+                    }),
                   Funnel: () =>
                     Examples(h, { key: 'funnel', props: { doc: 'funnel', appearance } }),
                   Heatmap: () =>
