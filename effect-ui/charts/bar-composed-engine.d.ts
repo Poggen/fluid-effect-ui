@@ -1,3 +1,4 @@
+import type { GuideResources } from './guide-resource-view'
 import type { ChartScene } from '@tanstack/charts'
 import type { BarChartProps, ComposedChartProps } from './bar-composed-props'
 import type { CartesianFact } from './bar-composed-props'
@@ -27,6 +28,7 @@ export declare function cartesianFrame(
   kind: 'bar' | 'composed',
   props: BarChartProps | ComposedChartProps,
 ): {
+  guideResources: GuideResources
   scene: ChartScene
   scope: string
   frontCss: string

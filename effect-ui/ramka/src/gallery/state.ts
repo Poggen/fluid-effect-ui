@@ -1,7 +1,7 @@
 /* @license Ramka Foldkit port. MIT. Copyright (c) 2026 Artur Bień. */
 import { Option } from 'effect'
 import { Event, isOpenTarget } from './protocol.js'
-import type { Model, NavigationSource } from './protocol.js'
+import type { ItemDefinition, Model, NavigationSource } from './protocol.js'
 
 export interface Transition {
   readonly model: Model
@@ -110,6 +110,7 @@ export const openAt = transition(
       readonly index?: number
       readonly triggerId?: string
       readonly source?: 'trigger' | 'imperative'
+      readonly items?: readonly ItemDefinition[]
     },
   ) => {
     if (model.items.length === 0) return { model }
@@ -134,6 +135,7 @@ export const openAt = transition(
     const next = Option.isSome(model.controlledOpen)
       ? { ...associated, requestedOpen: Option.some(true) }
       : acceptOpen(associated, true, false, restart)
+    const resolvedItemId = input.items?.[index]?.id
     return {
       model: next,
       outMessage: Event.Changed({
@@ -142,6 +144,7 @@ export const openAt = transition(
         openChanged,
         valueChanged,
         source,
+        ...(resolvedItemId === undefined ? {} : { itemId: resolvedItemId }),
       }),
     }
   },

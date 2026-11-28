@@ -1,8 +1,9 @@
+import { plotStyle } from './plot-viewport'
 import { Mount, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import { brushScene, mountBrush } from './brush-engine.js'
-import { BrushProps, BrushFact, brushExtent, brushRange } from './brush-props'
+import { BrushProps, BrushFact, brushExtent, brushMargins, brushRange } from './brush-props'
 import { serverScene } from './server-scene'
 export { BrushProps, BrushRange } from './brush-props'
 export const BrushEvents = UiSchema.TaggedEnum({ SelectionObserved: BrushFact.fields })
@@ -95,7 +96,13 @@ export const ChartBrush = Html.component({
     const props = h.props,
       extent = brushExtent(props),
       range = brushRange(props),
-      step = Math.max(1, (extent.end - extent.start) / 100)
+      span = Math.max(1, extent.end - extent.start),
+      margin = brushMargins(props),
+      step = Math.max(1, span / 100)
+    const selectionPosition = (value: number) => {
+      const fraction = value / span
+      return `calc(${fraction * 100}% - ${fraction * (margin.left + margin.right)}px)`
+    }
     return h.div
       .key(props.id)
       .attr('data-effect-brush', props.id)
@@ -103,9 +110,7 @@ export const ChartBrush = Html.component({
         h.div
           .style({
             position: 'relative',
-            width: `${props.width ?? 640}px`,
-            height: `${props.height ?? 90}px`,
-            maxWidth: '100%',
+            ...plotStyle(props, 90),
           })
           .onMount(MountBrush({ configuration: props }).pipe(Mount.map(Message.Observed)))
           .children(
@@ -118,40 +123,46 @@ export const ChartBrush = Html.component({
               .style({
                 position: 'absolute',
                 pointerEvents: 'none',
-                top: '4px',
-                bottom: '22px',
-                left: `${8 + ((range.start - extent.start) / Math.max(1, extent.end - extent.start)) * ((props.width ?? 640) - 16)}px`,
-                width: `${Math.max(0, ((range.end - range.start) / Math.max(1, extent.end - extent.start)) * ((props.width ?? 640) - 16))}px`,
+                top: `${margin.top}px`,
+                bottom: `${margin.bottom}px`,
+                left: `calc(${margin.left}px + ${selectionPosition(range.start - extent.start)})`,
+                width: selectionPosition(Math.max(0, range.end - range.start)),
                 border: '1px solid var(--chart-brush-border, #737373)',
                 borderRadius: '4px',
                 background:
                   'repeating-linear-gradient(135deg, transparent, transparent 4px, color-mix(in srgb, var(--chart-1, #6366f1) 10%, transparent) 4px, color-mix(in srgb, var(--chart-1, #6366f1) 10%, transparent) 5px)',
               }),
           ),
-        h.div.style({ display: 'flex', gap: '12px' }).children(
-          h.label.children(
-            'Start',
-            h.input
-              .attr('type', 'range')
-              .attr('aria-label', `${props.ariaLabel} start`)
-              .attr('min', String(extent.start))
-              .attr('max', String(extent.end))
-              .attr('step', String(step))
-              .attr('value', String(range.start))
-              .on('input', ({ value }) => Message.Start({ value })),
+        h.div
+          .class(
+            props.line === undefined
+              ? 'flex gap-3'
+              : 'sr-only focus-within:not-sr-only focus-within:flex focus-within:flex-wrap focus-within:gap-3',
+          )
+          .children(
+            h.label.children(
+              'Start',
+              h.input
+                .attr('type', 'range')
+                .attr('aria-label', `${props.ariaLabel} start`)
+                .attr('min', String(extent.start))
+                .attr('max', String(extent.end))
+                .attr('step', String(step))
+                .attr('value', String(range.start))
+                .on('input', ({ value }) => Message.Start({ value })),
+            ),
+            h.label.children(
+              'End',
+              h.input
+                .attr('type', 'range')
+                .attr('aria-label', `${props.ariaLabel} end`)
+                .attr('min', String(extent.start))
+                .attr('max', String(extent.end))
+                .attr('step', String(step))
+                .attr('value', String(range.end))
+                .on('input', ({ value }) => Message.End({ value })),
+            ),
           ),
-          h.label.children(
-            'End',
-            h.input
-              .attr('type', 'range')
-              .attr('aria-label', `${props.ariaLabel} end`)
-              .attr('min', String(extent.start))
-              .attr('max', String(extent.end))
-              .attr('step', String(step))
-              .attr('value', String(range.end))
-              .on('input', ({ value }) => Message.End({ value })),
-          ),
-        ),
       )
   },
 })

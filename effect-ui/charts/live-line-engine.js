@@ -2174,7 +2174,7 @@ var sourceProps = (props, reduced) => ({
         ...props.dotSize === void 0 ? {} : { dotSize: props.dotSize },
         ...props.badge === void 0 ? {} : { badge: props.badge },
         ...props.momentumColors === void 0 ? {} : { momentumColors: props.momentumColors },
-        formatValue: (value) => value.toFixed(props.valueDecimals ?? 2)
+        formatValue: (value) => (props.valuePrefix ?? "") + value.toFixed(props.valueDecimals ?? 2)
       }
     },
     { kind: "liveXAxis", props: {} },
@@ -2182,7 +2182,10 @@ var sourceProps = (props, reduced) => ({
       kind: "liveYAxis",
       props: {
         position: props.yAxisPosition ?? "left",
-        allowDecimals: props.allowDecimals !== !1
+        allowDecimals: props.allowDecimals !== !1,
+        ...props.valuePrefix === void 0 ? {} : {
+          formatValue: (value) => props.valuePrefix + value.toFixed(props.valueDecimals ?? 2)
+        }
       }
     },
     ...props.tooltip === !1 ? [] : [{ kind: "tooltip", props: {} }]

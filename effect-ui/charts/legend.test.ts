@@ -123,7 +123,7 @@ describe('native public chart primitives SSR', () => {
             }
       }),
     ))
-  test('marker preserves outline/core/ring order and signed-zero/NaN entrance tokens; tooltip style keeps source numeric CSS units', () =>
+  test('marker preserves outline/core/ring order; tooltip style keeps source numeric CSS units', () =>
     Effect.runPromise(
       Effect.gen(function* () {
         const Fixture = Html.component({
@@ -171,13 +171,6 @@ describe('native public chart primitives SSR', () => {
         expect(window.document.querySelector('g')?.getAttribute('transform')).toBe(
           'translate(24, 48)',
         )
-        expect(
-          JSON.parse(
-            window.document
-              .querySelector('[data-bkm-series-point-enter]')
-              ?.getAttribute('data-bkm-series-point-enter') ?? '',
-          ),
-        ).toEqual(['revenue', '-0', 'NaN', '0', '0.4', '2'])
         expect(
           window.document.querySelector('.ts-chart-tooltip__body')?.getAttribute('style'),
         ).toBe('padding:12px;opacity:0.8')

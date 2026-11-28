@@ -84,18 +84,34 @@ export const LiveLineChart = Html.component({
           .attr('data-live-line-tooltip', '')
           .attr('hidden', '')
           .children(
-            h.div
-              .attr('class', 'rounded-lg border bg-background p-3 shadow-lg')
-              .children(
-                model.tooltip === null
-                  ? ''
-                  : DateTime.formatIso(DateTime.makeUnsafe(model.tooltip.time)),
-                h.div.children(
-                  model.tooltip === null
-                    ? ''
-                    : model.tooltip.value.toFixed(h.props.valueDecimals ?? 2),
+            h.div.attr('class', 'rounded-lg border bg-background p-3 shadow-lg').children(
+              model.tooltip === null
+                ? ''
+                : h.div.class('mb-1.5 text-xs font-medium opacity-60').children(
+                    new Intl.DateTimeFormat('en-US', {
+                      hour12: false,
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      second: '2-digit',
+                      timeZone: 'UTC',
+                    }).format(model.tooltip.time),
+                  ),
+              h.div
+                .class('flex items-center gap-2 text-sm')
+                .children(
+                  h.props.axisLabel === undefined
+                    ? false
+                    : h.span.class('text-muted-foreground').children(h.props.axisLabel),
+                  h.span
+                    .class('ml-auto font-medium tabular-nums')
+                    .children(
+                      model.tooltip === null
+                        ? ''
+                        : (h.props.valuePrefix ?? '') +
+                            model.tooltip.value.toFixed(h.props.valueDecimals ?? 2),
+                    ),
                 ),
-              ),
+            ),
           ),
         h.table
           .style({

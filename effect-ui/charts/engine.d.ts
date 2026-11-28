@@ -1,3 +1,4 @@
+import type { GuideResources } from './guide-resource-view'
 import type { DomChartDefinition, ChartScene } from '@tanstack/charts'
 import type {
   ChartPoint,
@@ -12,6 +13,10 @@ export declare const definition: (
   rows: ReadonlyArray<EnginePoint>,
   config: EngineConfiguration,
 ) => DomChartDefinition<EnginePoint, Date, number>
+export declare const timeSeriesFrame: (props: TimeSeriesProps) => {
+  scene: ChartScene
+  guideResources: GuideResources
+}
 export declare const timeSeriesScene: (props: TimeSeriesProps) => ChartScene
 export declare const timeSeriesScope: (id: string) => string
 export declare function mountTimeSeries(

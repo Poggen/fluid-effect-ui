@@ -67,6 +67,8 @@ export type BannerOptions<Msg, R = never> = View.Child.Options<
     readonly dismissible?: boolean
     readonly dismissLabel?: string
     readonly role?: string
+    readonly labelledBy?: string
+    readonly describedBy?: string
     readonly className?: string
   }
 const tone = {
@@ -153,6 +155,8 @@ export function Banner<Msg, R = never>(h: Html.H<Msg>, options: BannerOptions<Ms
                     'data-contrast': contrast,
                     'data-variant': fixed ? 'fixed' : 'inline',
                     'data-described': options.described ? '' : undefined,
+                    'aria-labelledby': options.labelledBy,
+                    'aria-describedby': options.describedBy,
                     role:
                       options.role ??
                       (status === 'warning' || status === 'error' ? 'alert' : 'status'),

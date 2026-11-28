@@ -1,22 +1,21 @@
 import { Schema } from 'effect'
 import NumberFlowLite, { define, formatToData } from 'number-flow/lite'
-import { defaultChartStatFlowFormat, statFlowCodec } from './props.js'
+import {
+  ChartStatFlowFormat,
+  defaultChartStatFlowFormat,
+  type ChartStatFlowProps,
+} from './props.js'
 
-import { STAT_HOST, CONFIG_ATTRIBUTE, CONFIG_EVENT, registerStatHost } from './bridge.js'
+export const STAT_HOST = 'fk-bklit-stat-value'
+const sameFormat = Schema.toEquivalence(ChartStatFlowFormat)
 
-export const registerStatNumber: () => void = function registerStatNumber() {
-  if (customElements.get(NUMBER_TAG) === undefined) {
-    define(NUMBER_TAG, class extends NumberFlowLite {})
+export function mountStatNumber(element: HTMLElement, initial: ChartStatFlowProps) {
+  if (element.localName !== STAT_HOST) {
+    throw new TypeError('ChartStatFlow requires its value element')
   }
 
-  registerStatHost()
-}
-
-export const mountStatNumber: (element: Element) => () => void = function mountStatNumber(
-  element: Element,
-) {
-  if (!(element instanceof HTMLElement) || element.localName !== STAT_HOST) {
-    throw new TypeError('ChartStatFlow requires its registered value element')
+  if (customElements.get(NUMBER_TAG) === undefined) {
+    define(NUMBER_TAG, class extends NumberFlowLite {})
   }
 
   const shadow = element.shadowRoot ?? element.attachShadow({ mode: 'open' })
@@ -29,62 +28,50 @@ export const mountStatNumber: (element: Element) => () => void = function mountS
   number.setAttribute('aria-hidden', 'true')
   number.batched = false
   number.dataset.willChange = ''
-  let previous = ''
+  let previous = initial
 
-  const update = (force: boolean) => {
-    const encoded = element.getAttribute(CONFIG_ATTRIBUTE)
-
-    if (encoded === null) {
-      throw new TypeError('ChartStatFlow configuration is absent')
-    }
-
-    const props = Schema.decodeSync(statFlowCodec)(encoded)
-
-    const signature = JSON.stringify([
-      Object.is(props.value, -0) ? '-0' : String(props.value),
-      props.formatOptions ?? defaultChartStatFlowFormat,
-      props.prefix,
-      props.suffix,
-    ])
-
-    if (!force && signature === previous) {
+  const update = (props: ChartStatFlowProps, force = false) => {
+    if (
+      !force &&
+      Object.is(props.value, previous.value) &&
+      props.prefix === previous.prefix &&
+      props.suffix === previous.suffix &&
+      sameFormat(
+        props.formatOptions ?? defaultChartStatFlowFormat,
+        previous.formatOptions ?? defaultChartStatFlowFormat,
+      )
+    ) {
       return
     }
 
-    previous = signature
     number.data = formatToData(
       props.value,
       new Intl.NumberFormat(undefined, props.formatOptions ?? defaultChartStatFlowFormat),
       props.prefix,
       props.suffix,
     )
+    previous = props
   }
-
-  const changed = () => {
-    update(false)
-  }
-
-  element.addEventListener(CONFIG_EVENT, changed)
 
   try {
-    update(true)
+    update(initial, true)
     shadow.replaceChildren(number)
 
-    update(true)
+    update(initial, true)
   } catch (error) {
-    element.removeEventListener(CONFIG_EVENT, changed)
     number.animated = false
     number.remove()
     shadow.replaceChildren(element.ownerDocument.createElement('slot'))
     throw error
   }
 
-  return () => {
-    element.removeEventListener(CONFIG_EVENT, changed)
-
-    number.animated = false
-    number.remove()
-    shadow.replaceChildren(element.ownerDocument.createElement('slot'))
+  return {
+    update,
+    destroy: () => {
+      number.animated = false
+      number.remove()
+      shadow.replaceChildren(element.ownerDocument.createElement('slot'))
+    },
   }
 }
 

@@ -27,9 +27,6 @@
     background-color 80ms,
     color 80ms;
 }
-.fluid-calendar-day:hover {
-  background: color-mix(in srgb, var(--foreground) 8%, transparent);
-}
 .fluid-calendar-day[data-outside-month] {
   color: var(--muted-foreground);
   opacity: 0.6;
@@ -43,11 +40,7 @@
 .fluid-calendar-day[data-in-range]:not([data-range-start]):not([data-range-end]) {
   background: color-mix(in srgb, var(--foreground) 12%, transparent);
   border-radius: 0;
-}
-.fluid-calendar-day[data-today]:not([data-selected]) {
-  font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  color: var(--foreground);
 }
 .fluid-calendar-day[data-unavailable],
 .fluid-calendar-day:disabled {
@@ -87,6 +80,35 @@
 }
 @media (prefers-reduced-motion: reduce) {
   [data-reduced-motion='user'] .fluid-calendar-day {
+    transition: none;
+  }
+}
+/* Upstream fast tier: motion-dom's critically damped 80ms spring; exit is 60ms. */
+.fluid-date-popup {
+  --date-popup-y: -4px;
+  transform-origin: top;
+  transition:
+    opacity 80ms linear(0, 0.3799, 0.7399, 0.9052, 0.9679, 0.9896, 0.9967, 1),
+    transform 80ms linear(0, 0.3799, 0.7399, 0.9052, 0.9679, 0.9896, 0.9967, 1);
+}
+.fluid-date-popup[data-side='top'] {
+  --date-popup-y: 4px;
+  transform-origin: bottom;
+}
+.fluid-date-popup[data-starting-style],
+.fluid-date-popup[data-ending-style] {
+  opacity: 0;
+  transform: translateY(var(--date-popup-y)) scaleY(0.96);
+}
+.fluid-date-popup[data-ending-style] {
+  transition-duration: 60ms;
+  transition-timing-function: linear;
+}
+.fluid-date-popup[data-reduced-motion='always'] {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fluid-date-popup:not([data-reduced-motion='never']) {
     transition: none;
   }
 }

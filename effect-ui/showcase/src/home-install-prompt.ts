@@ -3,16 +3,18 @@ import type { AppearancePatch } from './preferences'
 const registryOrigin: unknown = import.meta.env.VITE_REGISTRY_ORIGIN
 export const installOrigin =
   typeof registryOrigin === 'string' ? registryOrigin : 'http://127.0.0.1:5399'
-export const registry = new URL('/r/effect-ui/0.1.0-effect-ui-preview.12/', installOrigin).href
+export const registry = new URL('/r/effect-ui/0.1.0-effect-ui-preview.16/', installOrigin).href
 export const installCommand =
   'bunx shadcn@4.23.0 add ' +
   ['fluid', 'charts', 'ramka'].map((family) => registry + family + '.json').join(' ') +
   ' --yes'
 
-export function homeInstallPrompt(search: typeof AppearancePatch.Type) {
+export function homeInstallPrompt(search: typeof AppearancePatch.Type, componentName?: string) {
   const absolute = (path: string) => new URL(path, installOrigin).href
   return [
-    'Add Fluid Functionalism, Bklit charts and Ramka to my native Effect UI application.',
+    componentName === undefined
+      ? 'Add Fluid Functionalism, Bklit charts and Ramka to my native Effect UI application.'
+      : 'Add ' + componentName + ' from Fluid Functionalism to my native Effect UI application.',
     '',
     'Use the verified Effect UI preview cohort. Keep one compatible frontend Effect runtime.',
     'Pin @effect/ui and @effect/ui-kit to 22128c656d2aa86ced33a2d28abe1e226de52bad; use Effect 4.1.6.',
@@ -21,7 +23,9 @@ export function homeInstallPrompt(search: typeof AppearancePatch.Type) {
     'Keep the existing project aliases in components.json. Review same-named source before overwriting.',
     '',
     'Install the editable component families:',
-    installCommand,
+    componentName === undefined
+      ? installCommand
+      : 'bunx shadcn@4.23.0 add ' + registry + 'fluid.json --yes',
     '',
     'Use Tailwind CSS 4. Import the installed Fluid, charts and Ramka stylesheets once after Tailwind.',
     'Render with a native Effect UI host. Keep accepted values in the parent, map child events explicitly and provide the documented browser Layers.',

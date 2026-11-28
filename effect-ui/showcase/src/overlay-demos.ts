@@ -1,8 +1,6 @@
 import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { Breadcrumb } from '@effect-ui-visuals/fluid/breadcrumb'
 import { Dialog } from '@effect-ui-visuals/fluid/dialog'
-import { Tabs } from '@effect-ui-visuals/fluid/tabs'
 import { Input } from '@effect-ui-visuals/fluid/input'
 import { Schema } from 'effect'
 import { Appearance } from './preferences'
@@ -64,69 +62,4 @@ export const DialogDemos = Html.component({
     }),
 })
 
-const TabsMessage = UiSchema.TaggedEnum({ Selected: { value: Schema.String } })
-export const TabsDemos = Html.component({
-  name: 'TabsDemos',
-  props: Schema.Struct({ appearance: Appearance }),
-  model: Schema.String,
-  message: TabsMessage,
-}).make({
-  init: () => 'Overview',
-  update: { Selected: ($, { value }) => $.set(value) },
-  view: (h, value) =>
-    Tabs(h, {
-      key: 'project-tabs',
-      ariaLabel: 'Project',
-      shape: h.props.appearance.shape,
-      size: h.props.appearance.size,
-      value,
-      onSelected: (selected) => TabsMessage.Selected({ value: selected }),
-      items: [
-        {
-          value: 'Overview',
-          label: 'Overview',
-          panel: h.p.class('mt-4').children('Project overview'),
-        },
-        {
-          value: 'Activity',
-          label: 'Activity',
-          panel: h.p.class('mt-4').children('Recent activity'),
-        },
-        { value: 'Settings', label: 'Settings', disabled: true, panel: 'Project settings' },
-      ],
-    }),
-})
-
-const BreadcrumbMessage = UiSchema.TaggedEnum({ Expanded: { expanded: Schema.Boolean } })
-export const BreadcrumbDemos = Html.component({
-  name: 'BreadcrumbDemos',
-  props: Schema.Struct({ appearance: Appearance }),
-  model: Schema.Struct({ expanded: Schema.Boolean }),
-  message: BreadcrumbMessage,
-}).make({
-  init: () => ({ expanded: false }),
-  update: { Expanded: ($, { expanded }) => $.evolve({ expanded }) },
-  view: (h, { expanded }) =>
-    Breadcrumb(h, {
-      key: 'path',
-      props: {
-        id: 'path',
-        expanded,
-        collapse: 'overflow',
-        shape: h.props.appearance.shape,
-        size: h.props.appearance.size,
-        ariaLabel: 'Project path',
-        items: [
-          { id: 'home', label: 'Home', href: '/' },
-          { id: 'projects', label: 'Projects' },
-          { id: 'current', label: 'Quarterly revenue by region' },
-          { id: 'summary', label: 'Summary' },
-        ],
-      },
-      onEmit: {
-        ExpandedChanged: ({ expanded }) => BreadcrumbMessage.Expanded({ expanded }),
-        LayoutChanged: () => undefined,
-        NavigateRequested: () => undefined,
-      },
-    }),
-})
+export { TabsDemos, BreadcrumbDemos } from './display-navigation-demos'

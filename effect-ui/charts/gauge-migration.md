@@ -17,7 +17,7 @@ Gauge(h, {
 })
 ```
 
-`Gauge` is a native `Html.component`, with `GaugeProps` schema. Parent owns props; no child events or child model manipulation. Keep component key and required `id` stable. Runtime `Mount` acquires the original source renderer and releases its observer, NumberFlow and notch animations with the element scope. Prop changes call the existing host's update. Switching source layout modes can rebuild source layout/renderer, as before.
+`Gauge` is a native `Html.component`, with `GaugeProps` schema. Parent owns props; no child events or child model manipulation. Keep component key and required `id` stable. Runtime `Mount` acquires the original source renderer and releases its observer, NumberFlow and notch animations with the element scope. Typed mount arguments forward prop changes to the existing host without encoding configuration into DOM attributes. The replayed initial arguments are ignored by schema equivalence. Switching source layout modes can rebuild source layout/renderer, as before.
 
 All original serializable props remain: arc/linear orientation, notches, spacing, radius, uniform/tapered geometry, angles, gradients/fills/opacities, center value, label placement/alignment, number formatting/affixes, dimensions/minimum width, geometry scrubbing, and serializable enter transition/stagger. Optional `ariaLabel` overrides the original `Gauge: N%` label. Static gauge remains `tabindex=-1`; it does not create keyboard controls.
 

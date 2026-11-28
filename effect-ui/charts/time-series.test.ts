@@ -148,3 +148,43 @@ test('null Area observations stay gaps alongside complete secondary Line geometr
   expect(window.document.querySelector('tbody')?.textContent).toContain('Second dayUnknown25%')
   await window.happyDOM.close()
 })
+
+test('SSR paints serializable grouped event markers in a responsive aspect-ratio frame', async () => {
+  const { width: _width, height: _height, ...trafficProps } = reportProps
+  const props = Schema.decodeUnknownSync(TimeSeriesProps)({
+    ...trafficProps,
+    responsive: true,
+    aspectRatio: 2,
+    eventMarkers: {
+      items: [
+        { date: 0, icon: '✓', title: 'First release', href: '#release' },
+        { date: 0, icon: '+', title: 'Second release', href: 'https://example.com' },
+        { date: 2000, icon: '!', title: 'Notice', href: '#notice' },
+      ],
+    },
+  })
+  const { html } = await Effect.runPromise(HtmlServer.renderToHtml(TimeSeriesChart, props))
+  const window = new Window()
+  window.document.body.innerHTML = html
+  const chart = window.document.querySelector('[data-chart-fallback] [data-bkm-kit]')
+  expect(chart?.getAttribute('style')).toContain('aspect-ratio:2')
+  const svg = chart?.querySelector('svg[role=img]')
+  expect(svg?.getAttribute('viewBox')).toBe('0 0 640 320')
+  expect(svg?.querySelectorAll('.bkm-evt')).toHaveLength(2)
+  expect(svg?.querySelectorAll('.bkm-evt-cluster .bkm-evt-act')).toHaveLength(2)
+  expect(
+    svg
+      ?.querySelector('.bkm-evt:not(.bkm-evt-cluster) .bkm-evt-hit')
+      ?.classList.contains('bkm-evt-act'),
+  ).toBe(true)
+  expect(Schema.is(TimeSeriesProps)({ ...props, aspectRatio: 0 })).toBe(false)
+  expect(
+    Schema.is(TimeSeriesProps)({
+      ...props,
+      eventMarkers: {
+        items: [{ date: 0, icon: '!', title: 'Invalid', href: 'javascript:void(0)' }],
+      },
+    }),
+  ).toBe(false)
+  await window.happyDOM.close()
+})

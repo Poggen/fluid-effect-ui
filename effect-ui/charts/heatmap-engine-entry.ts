@@ -51,14 +51,14 @@ export function mountHeatmap(
   let focus: number | null = null
   let entered = false
   let host: HeatmapHost | undefined
-  const sync = () => host?.update(source.data, focus, null, entered)
+  const sync = () => host?.update(source.data, focus, props.highlightedLevel ?? null, entered)
   host = new HeatmapHost(
     element,
     source,
     `${props.id}-live`,
     source.data,
     focus,
-    null,
+    props.highlightedLevel ?? null,
     (index) => {
       focus = index
       sync()

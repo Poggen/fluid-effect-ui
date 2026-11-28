@@ -1,8 +1,39 @@
 import tailwind from '@tailwindcss/postcss'
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  build: { manifest: true },
+  build: {
+    manifest: true,
+    outDir: process.env.SHOWCASE_OUT_DIR ?? 'dist',
+    assetsInlineLimit: (path) =>
+      path.includes('/examples/upstream/assets/photos/') ? false : undefined,
+  },
+  plugins: [
+    {
+      name: 'showcase-shareable-albums-preview',
+      configurePreviewServer(server) {
+        const { root, build } = server.config
+        server.middlewares.use((request, _response, next) => {
+          const url = new URL(request.url ?? '/', 'http://localhost')
+          const [photo, repeated] = url.searchParams.getAll('photo')
+          if (
+            url.pathname === '/ramka/lightbox' &&
+            photo !== undefined &&
+            repeated === undefined &&
+            /^[a-z]+-[1-9]$/.test(photo) &&
+            !url.searchParams.has('ramka-photo') &&
+            !url.searchParams.has('ramka-route')
+          ) {
+            const candidate = `ramka/album-share/${photo}.html`
+            if (existsSync(resolve(root, build.outDir, candidate))) request.url = '/' + candidate
+          }
+          next()
+        })
+      },
+    },
+  ],
   css: { postcss: { plugins: [tailwind()] } },
   resolve: { dedupe: ['effect', '@effect/ui'] },
 })

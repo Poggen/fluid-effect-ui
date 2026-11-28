@@ -20,7 +20,11 @@ const Expire = Command.make(
 
 export const InstallPromptButton = Html.component({
   name: 'Showcase.InstallPromptButton',
-  props: Schema.Struct({ search: AppearancePatch, className: Schema.optionalKey(Schema.String) }),
+  props: Schema.Struct({
+    search: AppearancePatch,
+    className: Schema.optionalKey(Schema.String),
+    componentName: Schema.optionalKey(Schema.String),
+  }),
   model: Schema.Struct({
     status: Schema.Literals(['idle', 'copied', 'error']),
     generation: Schema.Number,
@@ -33,7 +37,10 @@ export const InstallPromptButton = Html.component({
     Copy: ($) => {
       const generation = $.model.generation + 1
       return $.evolve({ generation }).run(
-        InputCopyWrite.make({ value: homeInstallPrompt($.props.search), generation }).pipe(
+        InputCopyWrite.make({
+          value: homeInstallPrompt($.props.search, $.props.componentName),
+          generation,
+        }).pipe(
           Command.map((result) =>
             result._tag === 'Completed'
               ? Message.Completed({ ok: result.ok, generation: result.generation })
@@ -73,12 +80,12 @@ export const InstallPromptButton = Html.component({
       )
     return h.span.class('contents').children(
       Button(h, {
-        buttonSize: 'compact',
+        buttonSize: h.props.componentName === undefined ? 'compact' : (search.size ?? 'default'),
         shape: search.shape ?? 'sharp',
         leadingIcon: glyph,
         className: h.props.className ?? '',
         onPress: Message.Copy(),
-        children: ['Copy install prompt'],
+        children: [h.props.componentName === undefined ? 'Copy install prompt' : 'Copy prompt'],
       }),
       h.span
         .attr('role', 'status')

@@ -1,99 +1,195 @@
 import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { BarChart, ComposedChart } from '@effect-ui-visuals/charts/bar-composed'
+import { BarLoadingSkeleton } from '@effect-ui-visuals/charts/bar-skeleton'
 import { CandlestickChart } from '@effect-ui-visuals/charts/candlestick'
 import { ScatterChart } from '@effect-ui-visuals/charts/scatter'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { Schema } from 'effect'
 import '@effect-ui-visuals/charts/renderer.css'
+import {
+  barChartDocsData,
+  candlestickChartDocsData,
+  composedDocsData,
+  scatterChartDocsData,
+} from './chart-docs-data'
 
 const Message = UiSchema.TaggedEnum({ Updated: {} })
-const day = (index: number) => Date.UTC(2026, 10, 1 + index)
 
 export const CartesianDemo = Html.component({
   name: 'Showcase.CartesianDemo',
-  props: Schema.Struct({ kind: Schema.Literals(['bar', 'composed', 'candlestick', 'scatter']) }),
-  model: Schema.Finite,
+  props: Schema.Struct({
+    kind: Schema.Literals(['bar', 'composed', 'candlestick', 'scatter']),
+    variant: Schema.optionalKey(Schema.String),
+  }),
+  model: Schema.Boolean,
   message: Message,
 }).make({
-  init: () => 40,
-  update: { Updated: ($) => $.set($.model === 40 ? 60 : 40) },
-  view: (h, value) => {
-    const data = [25, 50, value, 30, value + 16].map((revenue, index) => ({
-      date: day(index),
-      name: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][index] ?? String(index),
-      revenue,
-      profit: Math.round(revenue * 0.6),
-    }))
+  init: () => false,
+  update: { Updated: ($) => $.set(!$.model) },
+  view: (h, updated) => {
+    const { kind, variant = 'overview' } = h.props
+    const loading = variant === 'loading' && !updated
+    const id = kind + '-' + variant
     const chart = (() => {
-      switch (h.props.kind) {
+      switch (kind) {
         case 'scatter':
           return ScatterChart(h, {
-            key: 'activity-scatter',
+            key: id,
             props: {
-              id: 'activity-scatter',
-              ariaLabel: 'Revenue and profit observations',
-              width: 600,
-              height: 300,
-              data: data.map(({ name: _name, ...row }) => row),
+              id,
+              ariaLabel: 'Sessions and conversions by month',
+              responsive: true,
+              aspectRatio: 2,
+              yAxis: false,
+              tooltip: true,
+              data: updated
+                ? scatterChartDocsData.map((row, index) =>
+                    index === 0 ? { ...row, sessions: row.sessions + 25 } : row,
+                  )
+                : scatterChartDocsData,
               series: [
-                { dataKey: 'revenue', fill: 'var(--chart-1)', radius: 5 },
-                { dataKey: 'profit', fill: 'var(--chart-2)', radius: 4, ringGap: 2 },
+                { dataKey: 'sessions', label: 'Sessions', fill: 'var(--chart-line-primary)' },
+                {
+                  dataKey: 'conversions',
+                  label: 'Conversions',
+                  fill: 'var(--chart-line-secondary)',
+                },
               ],
             },
           })
         case 'candlestick':
           return CandlestickChart(h, {
-            key: 'prices',
+            key: id,
             props: {
-              id: 'prices',
-              ariaLabel: 'Daily prices',
-              width: 600,
-              height: 300,
-              data: [
-                { date: day(0), open: 40, high: 55, low: 30, close: 47 },
-                { date: day(1), open: 47, high: 62, low: 38, close: value },
-                { date: day(2), open: value, high: 70, low: 35, close: 60 },
-              ],
+              id,
+              ariaLabel: 'Daily open, high, low, and close prices',
+              responsive: true,
+              height: 320,
+              margin: { top: 16, right: 16, bottom: 40, left: 16 },
+              yAxis: false,
+              grid: false,
+              tooltip: true,
+              fadedOpacity: 0.25,
+              data: updated
+                ? candlestickChartDocsData.map((row, index) =>
+                    index === 0 ? { ...row, close: 106 } : row,
+                  )
+                : candlestickChartDocsData,
             },
           })
         case 'bar':
+          if (variant === 'placeholder')
+            return h.svg
+              .attrs({ role: 'status', 'aria-label': 'Loading', viewBox: '0 0 640 320' })
+              .class('block aspect-[2/1] w-full')
+              .children(
+                h.g.attrs({ transform: 'translate(40 40)' }).children(
+                  BarLoadingSkeleton(h, {
+                    key: id,
+                    props: { id, innerWidth: 560, innerHeight: 240 },
+                  }),
+                ),
+              )
           return BarChart(h, {
-            key: 'daily-bar',
+            key: id,
             props: {
-              id: 'daily-bar',
-              ariaLabel: 'Revenue by day',
-              width: 600,
-              height: 300,
-              data,
+              id,
+              ariaLabel: 'Revenue and profit by month',
+              responsive: true,
+              aspectRatio: 2,
+              xDataKey: 'month',
+              status: loading ? 'loading' : 'ready',
+              data:
+                variant === 'overview' && updated
+                  ? barChartDocsData.map((row, index) =>
+                      index === 0 ? { ...row, revenue: row.revenue + 2200 } : row,
+                    )
+                  : barChartDocsData,
               layers: [
-                { kind: 'bar', props: { dataKey: 'revenue', fill: 'var(--chart-1)' } },
-                { kind: 'bar', props: { dataKey: 'profit', fill: 'var(--chart-2)' } },
+                { kind: 'grid', props: { horizontal: true } },
+                {
+                  kind: 'bar',
+                  props: {
+                    dataKey: 'revenue',
+                    label: 'Revenue',
+                    fill: 'var(--chart-line-primary)',
+                    lineCap: 'round',
+                  },
+                },
+                {
+                  kind: 'bar',
+                  props: {
+                    dataKey: 'profit',
+                    label: 'Profit',
+                    fill: 'var(--chart-line-secondary)',
+                    lineCap: 'round',
+                  },
+                },
+                { kind: 'barXAxis', props: {} },
+                { kind: 'tooltip', props: {} },
               ],
             },
           })
         case 'composed':
           return ComposedChart(h, {
-            key: 'daily-mixed',
+            key: id,
             props: {
-              id: 'daily-mixed',
-              ariaLabel: 'Revenue and profit',
-              width: 600,
-              height: 300,
-              data,
+              id,
+              ariaLabel: 'Revenue, units, and run rate by day',
+              responsive: true,
+              aspectRatio: 2,
+              barGap: 0,
+              maxBarSize: 32,
+              data: updated
+                ? composedDocsData.map((row, index) =>
+                    index === 0 ? { ...row, revenue: row.revenue + 14 } : row,
+                  )
+                : composedDocsData,
               layers: [
-                { kind: 'seriesBar', props: { dataKey: 'revenue', fill: 'var(--chart-1)' } },
-                { kind: 'line', props: { dataKey: 'profit', stroke: 'var(--chart-2)' } },
+                { kind: 'grid', props: { horizontal: true } },
+                {
+                  kind: 'area',
+                  props: {
+                    dataKey: 'runRate',
+                    label: 'Run rate',
+                    catmullRomAlpha: 0.42,
+                    fill: 'var(--chart-4)',
+                    fillOpacity: 0.32,
+                  },
+                },
+                {
+                  kind: 'seriesBar',
+                  props: { dataKey: 'units', label: 'Units', fill: 'var(--chart-3)', radius: 4 },
+                },
+                {
+                  kind: 'line',
+                  props: {
+                    dataKey: 'revenue',
+                    label: 'Revenue',
+                    catmullRomAlpha: 0.42,
+                    stroke: 'var(--chart-1)',
+                    strokeWidth: 2.5,
+                  },
+                },
+                { kind: 'tooltip', props: { showCrosshair: false } },
+                { kind: 'xAxis', props: { numTicks: 8 } },
               ],
             },
           })
       }
     })()
-    return h.div
-      .class('space-y-5')
-      .children(
-        Button(h, { shape: 'sharp', children: ['Update data'], onPress: Message.Updated() }),
-        chart,
-      )
+    return h.div.class('w-full min-w-0 space-y-3 px-3 py-4 sm:px-4').children(
+      variant !== 'placeholder' &&
+        Button(h, {
+          variant: 'secondary',
+          buttonSize: 'compact',
+          children: [
+            variant === 'overview' ? 'Update data' : loading ? 'Load data' : 'Show loading',
+          ],
+          onPress: Message.Updated(),
+        }),
+      chart,
+    )
   },
 })

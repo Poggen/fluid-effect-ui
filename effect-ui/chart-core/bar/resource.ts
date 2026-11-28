@@ -1,3 +1,5 @@
+import { guideMotionResource } from '../cartesian/guide-motion-resource'
+import { guidePaintResource } from '../cartesian/guide-resources'
 import { pillFontMeasurement } from '../cartesian/pill-font-measurement'
 import { cartesianCssScope, mountCartesianCssScope } from '../cartesian/css-scope'
 import { mountBarCategoryXAxis } from './category-x-axis-runtime'
@@ -16,6 +18,7 @@ import { barLoading } from './loading'
 import type { BarChartProps } from './options'
 import type { BarDatum } from './model'
 import type { BarSnapshot, BarValue } from './definition'
+import { mountBarHoverIndicator } from './hover-indicator'
 import { hasSquarePaints } from './square-paints-runtime'
 
 export const mountBarResource: <Row extends Readonly<Record<string, unknown>>>(
@@ -38,6 +41,7 @@ export const mountBarResource: <Row extends Readonly<Record<string, unknown>>>(
   id: string,
   clock: () => number,
 ) {
+  const guideMotion = guideMotionResource(element)
   const releaseCssScope = mountCartesianCssScope(element, id)
   let props = initialProps
   const entrance = barEntranceResource(element, () => props)
@@ -50,6 +54,12 @@ export const mountBarResource: <Row extends Readonly<Record<string, unknown>>>(
   const categoryYAxis = mountBarCategoryYAxis(element)
   const categoryXAxis = mountBarCategoryXAxis(element)
   const pulseClips = pulseClipResource(element)
+  const guideSvg = element.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  guideSvg.setAttribute('width', '0')
+  guideSvg.setAttribute('height', '0')
+  guideSvg.style.position = 'absolute'
+  const drawGuides = guidePaintResource(guideSvg)
+  element.append(guideSvg)
   const stylesheet = document.createElement('style')
   const scope = cartesianCssScope(id).selector
   const viewportClip = ''
@@ -61,6 +71,8 @@ export const mountBarResource: <Row extends Readonly<Record<string, unknown>>>(
 
   let snapshot: BarSnapshot<Row> | undefined
   let domainKey = ''
+  const indicator = mountBarHoverIndicator<Row>(element)
+
   let generation = -1
   let timer = 0
   let cancelled = false
@@ -86,10 +98,12 @@ export const mountBarResource: <Row extends Readonly<Record<string, unknown>>>(
     draw: (next) => {
       pillFonts.begin()
       snapshot = next
+      drawGuides(next.guideResources)
       entrance.draw(next)
       categoryYAxis.draw(next, props)
       categoryXAxis.draw(next, props)
       pulseClips.draw(next.pulseClips)
+      indicator.configure(next, props)
 
       if (props.renderContext !== undefined || hasSquarePaints(props)) {
         const key = JSON.stringify([
@@ -170,6 +184,7 @@ export const mountBarResource: <Row extends Readonly<Record<string, unknown>>>(
     },
     update: (state, data, focusedIndex) => {
       entrance.update(state)
+      guideMotion.update(state, true)
       loading.update(state)
 
       if (state.revealReady && state.configuration.status === 'ready') {
@@ -210,6 +225,7 @@ export const mountBarResource: <Row extends Readonly<Record<string, unknown>>>(
       overlay.focus(active ? focusedIndex : null, active ? row : null)
       categoryYAxis.focus(active ? focusedIndex : null)
       categoryXAxis.focus(active ? focusedIndex : null)
+      indicator.focus(active ? focusedIndex : null)
 
       if (generation === state.generation) {
         return
@@ -243,11 +259,14 @@ export const mountBarResource: <Row extends Readonly<Record<string, unknown>>>(
       entrance.destroy()
       window.clearTimeout(timer)
       loading.destroy()
+      guideMotion.destroy()
       overlay.destroy()
       categoryYAxis.destroy()
       categoryXAxis.destroy()
+      indicator.destroy()
       pulseClips.destroy()
       stylesheet.remove()
+      guideSvg.remove()
       releaseCssScope()
       delete element.dataset.hover
       delete element.dataset.bkmBar

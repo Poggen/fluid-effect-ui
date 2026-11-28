@@ -1,7 +1,7 @@
 import { Mount, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
-import { HeatmapChartProps } from './heatmap-props'
+import { HeatmapChartProps, HeatmapLevel } from './heatmap-props'
 import { mountHeatmap, heatmapScene } from './heatmap-engine.js'
 import { serverScene } from './server-scene'
 export const HeatmapEvents = UiSchema.TaggedEnum({
@@ -83,9 +83,41 @@ export const HeatmapChart = Html.component({
 })
 export {
   HeatmapChartProps,
+  HeatmapLevel,
   HeatmapCell,
   HeatmapCells,
   HeatmapYAxis,
   HeatmapTooltip,
   HeatmapSeparator,
 } from './heatmap-props'
+
+interface LegendOptions<Msg> {
+  readonly highlightedLevel: typeof HeatmapLevel.Type | null
+  readonly onHighlight: (level: typeof HeatmapLevel.Type | null) => Msg
+}
+
+export function HeatmapLegend<Msg>(h: Html.H<Msg>, options: LegendOptions<Msg>) {
+  return h.div
+    .attrs({ role: 'group', 'aria-label': 'Contribution levels' })
+    .class('flex items-center justify-end gap-2 text-xs text-muted-foreground')
+    .children(
+      h.span.children('Less'),
+      h.span.class('flex items-center gap-0.5').children(
+        HeatmapLevel.literals.map((level) =>
+          h.button
+            .key(String(level))
+            .attrs({ type: 'button', 'aria-label': 'Contribution level ' + level })
+            .class(
+              'size-3 rounded-xs outline-offset-2 focus-visible:outline-2 transition-transform motion-reduce:transition-none',
+              options.highlightedLevel === level ? 'scale-125' : '',
+            )
+            .style({ backgroundColor: `var(--chart-scale-0${level + 1})` })
+            .on('mouseenter', options.onHighlight(level))
+            .on('mouseleave', options.onHighlight(null))
+            .on('focus', options.onHighlight(level))
+            .on('blur', options.onHighlight(null)),
+        ),
+      ),
+      h.span.children('More'),
+    )
+}

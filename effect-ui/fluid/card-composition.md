@@ -1,6 +1,6 @@
 # Native composition contract
 
-Local cohort: `@effect/ui` / `@effect/ui-kit` at `22128c656d2aa86ced33a2d28abe1e226de52bad`, Effect `4.1.6`. Import each `.ts` file directly until the registry entry is generated. Include `styles.css` and Tailwind-scan the installed files.
+See the Effect UI installation instructions for the matching runtime and UI Kit versions. Include `styles.css` and Tailwind-scan the installed files.
 
 All composition calls are `Component(h, options)`. Children are native `View.Children`; icon slots are native `View.Content`, not Foldkit icon callbacks. Density and shape are explicit on each part; spreading the Card callback context retains these settings. No implicit presentation service or Foldkit Block/Layer is required.
 
@@ -8,7 +8,7 @@ All composition calls are `Component(h, options)`. Children are native `View.Chi
 
 `Card(h, {label, onPress, children: context => [...], image?: context => ...})`. `onPress` replaces `onClick`. The label names its overlay button/link. Native Space/Enter activation uses the button; independent actions/footer and dismiss buttons remain separate focus targets above the overlay. `selected`, `disabled`, `href`, `external`, `dismissible`, `dismissOnHover`, custom `dismissLabel`, inline/image layouts and all card parts are retained. Disabled cards remove their overlay from keyboard navigation.
 
-`CardGroup` is **layout/selection composition**, with explicit `activeIndex` and `selectedIndex`; its callback supplies context to `Card`. Shared hover-highlight tracking/motion is not ported in this cohort. Do not treat this group as parity with the Foldkit CardGroup Block. `CardMedia` uses `size` for image pixels, `density` for control density, and native `icon` content.
+`CardGroup` supports grid and row layouts with explicit `activeIndex` and `selectedIndex`. Spread its callback context into each `Card`. By default, the group moves one shared highlight between actual hover and focus targets in both axes, including between grid rows. Set `fluidHover: false` for caller-controlled highlighting. `reducedMotion` accepts `user`, `always`, or `never`. `CardMedia` uses `size` for image pixels, `density` for control density, and native `icon` content.
 
 ## Semantic Table
 
@@ -27,6 +27,8 @@ All composition calls are `Component(h, options)`. Children are native `View.Chi
 `Banner(h, {key, props: {open, status?, contrast?, variant?, reducedMotion?}, onEmit: {DismissRequested, Exited}, described?, dismissible?, children})`. Parent owns `open`; controlled refusal leaves content visible. Set `described: true` when composing BannerDescription: native composition never inspects private child/VNode representations. Title, description, action ordering, five status tones, both contrasts, fixed/inline layout, dense padding, glyphs and live roles remain explicit. Action icon content uses the native Button contract.
 
 The original Motion engine and spring constants run inside a native `Mount.makeStream`. Each committed banner owns its Motion values, frame callbacks, animation completion fibers and media listener. Exit retains content until completion, moves focus to its outside neighbour, collapses flex gaps, and guards stale completions when reopened. Reduced motion preserves the original short fade and skips scale/slide/collapse. The old `animate`, `createBannerMotionScope`, Foldkit layer and local/uncontrolled open contract are removed. Custom per-instance spring overrides are not currently exposed; `bannerMotion` documents this cohort's defaults. External-link BannerAction shares Button variant/background styling; loading or disabled links become disabled native Buttons.
+
+`Confirmation(h, { key, id, state, title, description?, approveLabel?, denyLabel?, onApprove, onDeny })` composes the Banner parts for an approval prompt. Keep `state` in the parent and map the action callbacks to your own messages. The labelled group and polite live result remain present when a choice is accepted; the actions give way to the result in the same space.
 
 ## Verification
 

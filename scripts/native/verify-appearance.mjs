@@ -36,7 +36,7 @@ for (const [name, launcher, options] of [
         return [styles.backgroundColor, styles.color]
       })
       assert.deepEqual(initial, ['rgb(250, 250, 250)', 'rgb(23, 23, 23)'])
-      const input = page.getByRole('textbox', { name: 'Name', exact: true })
+      const input = page.getByRole('region', { name: 'Basic', exact: true }).getByRole('textbox')
       await input.fill('Keep this input')
       await input.evaluate((element) => {
         window.originalInput = element
@@ -99,7 +99,9 @@ for (const [name, launcher, options] of [
       await page.waitForFunction(() => document.querySelector('#app > .dark') !== null)
       assert.equal(
         await page
-          .getByRole('button', { name: 'Primary' })
+          .getByRole('region', { name: 'Variants', exact: true })
+          .getByRole('button', { name: 'Primary', exact: true })
+          .first()
           .evaluate((element) => getComputedStyle(element).height),
         '28px',
       )
@@ -113,13 +115,20 @@ for (const [name, launcher, options] of [
         transition.starts,
         transition.supported && reducedMotion === 'no-preference' ? 1 : 0,
       )
-      await choose('Accent', 'Green')
+      const accent = page.getByRole('button', { name: 'Accent', exact: true })
+      await accent.click()
+      await page
+        .getByRole('group', { name: 'Accent presets' })
+        .getByRole('button', { name: 'Green', exact: true })
+        .click()
       await page.waitForURL((url) => url.searchParams.get('accent') === 'green')
       await page.waitForFunction(() =>
         getComputedStyle(document.querySelector('[data-showcase]'))
           .getPropertyValue('--fluid-accent')
           .includes('#00A63E'),
       )
+      await page.keyboard.press('Escape')
+      await expect(accent).toBeFocused()
       await choose('Heading font', 'Geist Serif')
       await page.waitForURL((url) => url.searchParams.get('font') === 'geist-serif')
       const heading = page.getByRole('heading', { name: 'Button', exact: true })
@@ -128,6 +137,22 @@ for (const [name, launcher, options] of [
       await page.waitForFunction(
         () => document.querySelector('[data-showcase]')?.getAttribute('data-font') === 'inter',
       )
+      await page.keyboard.press('r')
+      await page.waitForURL((url) => url.searchParams.get('shape') === 'rounded')
+      await page.keyboard.press('s')
+      await page.waitForURL((url) => url.searchParams.get('size') === 'compact')
+      await page.keyboard.press('f')
+      await page.waitForURL((url) => url.searchParams.get('font') === 'geist-serif')
+      await page.keyboard.press('a')
+      await page.waitForURL((url) => url.searchParams.get('accent') === 'indigo')
+      await page.keyboard.press('t')
+      await page.waitForURL((url) => url.searchParams.get('theme') === 'light')
+      const preview = page
+        .getByRole('region', { name: 'Variants', exact: true })
+        .getByRole('button', { name: 'Primary', exact: true })
+        .first()
+      await preview.press('r')
+      assert.equal(new URL(page.url()).searchParams.get('shape'), 'rounded')
       assert.deepEqual(errors, [])
       console.log(
         JSON.stringify({ name, reducedMotion, retained, transition, radiusTransitions, errors }),

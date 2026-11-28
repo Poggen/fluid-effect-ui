@@ -56,7 +56,7 @@ Lightbox(h, {
 
 `root`, `portal`, `content`, `backdrop`, `stage`, `slides`, controls, caption,
 counter and thumbnail strip are native parts. Indexed parts are functions:
-`trigger(index, id?, crossfade?)`, `slide(index)`, `item(index, label?)`,
+`trigger(index, id?, crossfade?, overflowItemIds?)`, `openAt(index)`, `slide(index)`, `item(index, label?)`,
 `media(index)`, `zoom(index)`, `transform(index)`, `thumbnail(index, label?)`.
 Call `itemVisible(index, preload?)` before creating media children. Keep stable
 item keys; retain every Slide snap box even when its Item is outside preload.
@@ -78,6 +78,14 @@ An optional `environmentLayer(id => hostOptions)` configures morph/image decode
 and browser physics; every acquired engine, observer, animation and listener is
 released with the native Mount scope. `restore:false` prevents stale persisted
 physical phases from reviving on route remount.
+
+For a single viewer shared between groups, `resolveTriggerItems(itemId)` returns
+the group’s ordered item definitions. Mark each trigger with its stable
+`data-ramka-item-id`. A successful grouped open emits `Changed.itemId` so an
+address or record owner can follow the selection without guessing its group.
+An optional `revealTrigger(root, itemId)` can scroll a virtual window to a
+missing close destination. Return `true` when the target is expected to mount
+within the next two frames. The gallery otherwise falls back to normal close.
 
 ## Native preview differences
 

@@ -106,6 +106,26 @@ export function formattedCartesianRows(
         ? formatTimeSeriesValue(row[item.label], unitFor(item.label))
         : defaultFormat.format(item.value),
     })),
+    ...props.layers.flatMap((layer) => {
+      if (layer.kind !== 'band' || layer.props.showInTooltip === false) return []
+      const band = layer.props,
+        low = row[band.lowerKey],
+        high = row[band.upperKey]
+      if (
+        typeof low !== 'number' ||
+        !Number.isFinite(low) ||
+        typeof high !== 'number' ||
+        !Number.isFinite(high)
+      )
+        return []
+      return [
+        {
+          label: band.label ?? `${band.lowerKey} – ${band.upperKey}`,
+          color: band.fill ?? 'var(--chart-line-primary)',
+          value: `${formatTimeSeriesValue(low, props.unit)} – ${formatTimeSeriesValue(high, props.unit)}`,
+        },
+      ]
+    }),
     ...(tooltip.includeDetail !== false && typeof detail === 'string'
       ? [{ label: detail, color: '', value: '' }]
       : []),

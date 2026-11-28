@@ -1,3 +1,6 @@
+import { bandFocusMarks, bandOverlayDots } from './guide-band-interaction'
+import type { GuideResources } from './guide-resources'
+import { guideMarks, guideBandValues } from './guide-marks'
 import { cartesianCssScope } from './css-scope'
 import type { SpringConfig } from './series-options'
 import type { TimeSeriesDomainFrame } from './time-series-domain-frame'
@@ -98,6 +101,9 @@ export const buildTimeSeriesDefinition: <
       : seriesValueOf(item.kind)(row[item.dataKey])
 
   const values = seriesYValues(rows, emptySkeleton, series, valueOf)
+  for (const [axis, bandValues] of guideBandValues(options.children, rows)) {
+    values.set(axis, [...(values.get(axis) ?? []), ...bandValues])
+  }
 
   const references = options.children.flatMap((child, position) =>
     child.kind === 'referenceArea' ? [{ props: child.props, position }] : [],
@@ -161,6 +167,8 @@ export const buildTimeSeriesDefinition: <
     | ReturnType<typeof terminalMarks<Row>>[number]
     | ReturnType<typeof eventMarkerMarks>[number]
     | ReturnType<typeof segmentMarks>[number]
+    | ReturnType<typeof guideMarks<Row>>[number]
+    | ReturnType<typeof bandFocusMarks<Row>>[number]
   >
 
   const chart: (argument0: ChartBuildContext) => ChartSpec<Marks> = ({
@@ -267,11 +275,28 @@ export const buildTimeSeriesDefinition: <
       }),
     }))
 
+    const guideResources: GuideResources = { nodes: [], css: [] }
+    const guides = {
+      id: options.id,
+      data,
+      x: options.x,
+      xDomain,
+      yDomains,
+      hasColumns: options.hasColumns,
+      left: margin.left,
+      top: margin.top,
+      width: plotSize.innerWidth,
+      height: plotSize.innerHeight,
+      gradients: state.gradients,
+      resources: guideResources,
+    }
     const marks: Marks = [
       ...backgroundMarks<Row>(options.children, options.id),
       ...rowGuides.marks,
       ...gridColumnGuides(grid, scaleTime().domain(xDomain)),
       ...referenceMarks.filter((entry) => entry.before).flatMap((entry) => entry.marks),
+      ...guideMarks(options.children, guides, 'under'),
+      ...bandFocusMarks(options.children, data, options.x),
       ...state.marks,
       ...referenceMarks.filter((entry) => !entry.before).flatMap((entry) => entry.marks),
       ...projectionMarks(options.children, {
@@ -282,6 +307,7 @@ export const buildTimeSeriesDefinition: <
         wrap,
       }),
       ...terminalMarks(options.children, data, options.x),
+      ...guideMarks(options.children, guides, 'over'),
       ...eventMarkerMarks(options.children),
       ...(options
         .extraMarks?.({
@@ -323,17 +349,21 @@ export const buildTimeSeriesDefinition: <
 
     if (options.onBuilt !== undefined) {
       const extra =
-        options.extraDots === undefined
+        options.extraDots === undefined && !options.children.some((child) => child.kind === 'band')
           ? undefined
           : {
-              extraDots: options.extraDots({
-                ...plotSize,
-                xDomain,
-                yDomain: yDomains.get(DEFAULT_Y_AXIS_ID) ?? [0, 100],
-              }),
+              extraDots: [
+                ...bandOverlayDots(options.children),
+                ...(options.extraDots?.({
+                  ...plotSize,
+                  xDomain,
+                  yDomain: yDomains.get(DEFAULT_Y_AXIS_ID) ?? [0, 100],
+                }) ?? []),
+              ],
             }
 
       const snapshot: CartesianSnapshot<Row> = {
+        guideResources,
         resourceCss: backgroundCss(cartesianCssScope(options.id).selector, options.children),
         width,
         height,
@@ -434,6 +464,7 @@ export interface CartesianSnapshot<Row> {
   readonly sourceGrid?: ReadonlyArray<SourceGridMask>
   readonly extraDots?: ReadonlyArray<OverlayDot<Row>>
   readonly overlayModel?: HoverOverlayModel<Row> | null
+  readonly guideResources?: GuideResources
   readonly resourceCss?: string
   readonly resourceAttrs?: Readonly<Record<string, string>>
   readonly resourceStyle?: Readonly<Record<string, string>>
@@ -460,6 +491,7 @@ export interface CartesianCompilationOptions<Row, ExtraDatum = never> {
   readonly extraYValues?: ReadonlyArray<number>
   readonly wipePadding?: (innerWidth: number) => number
   readonly wipeArmedAt?: number | null
+  readonly hasColumns?: boolean
   readonly extraDots?: (plot: {
     readonly innerWidth: number
     readonly innerHeight: number

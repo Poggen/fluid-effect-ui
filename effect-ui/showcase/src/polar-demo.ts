@@ -4,48 +4,59 @@ import { PieChart, RingChart } from '@effect-ui-visuals/charts/pie-ring'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { Schema } from 'effect'
 import '@effect-ui-visuals/charts/renderer.css'
+import { pieDocsData, ringDocsData } from './chart-docs-data'
 
 const Message = UiSchema.TaggedEnum({ Updated: {} })
 
 export const PolarDemo = Html.component({
   name: 'Showcase.PolarDemo',
   props: Schema.Struct({ kind: Schema.Literals(['pie', 'ring']) }),
-  model: Schema.Struct({ value: Schema.Number }),
+  model: Schema.Boolean,
   message: Message,
 }).make({
-  init: () => ({ value: 40 }),
-  update: { Updated: ($) => $.evolve({ value: (value) => (value === 40 ? 55 : 40) }) },
-  view: (h, { value }) => {
-    const data = [
-      { label: 'Product', value, color: 'var(--chart-1)' },
-      { label: 'Engineering', value: 30, color: 'var(--chart-2)' },
-      { label: 'Operations', value: 100 - value - 30, color: 'var(--chart-3)' },
-    ]
-    return h.div.class('space-y-5').children(
-      Button(h, { shape: 'sharp', children: ['Update data'], onPress: Message.Updated() }),
-      h.props.kind === 'pie'
-        ? PieChart(h, {
-            key: 'budget',
-            props: {
-              id: 'budget',
-              size: 280,
-              data,
-              innerRadius: 54,
-              padAngle: 0.02,
-              centers: [{ defaultLabel: 'Budget', suffix: '%' }],
-              ariaLabel: 'Budget by department',
-            },
-          })
-        : RingChart(h, {
-            key: 'progress',
-            props: {
-              id: 'progress',
-              size: 280,
-              data: data.map((row) => ({ ...row, maxValue: 100 })),
-              centers: [{ defaultLabel: 'Progress' }],
-              ariaLabel: 'Progress by department',
-            },
-          }),
+  init: () => false,
+  update: { Updated: ($) => $.set(!$.model) },
+  view: (h, updated) => {
+    const kind = h.props.kind
+    return h.div.class('w-full min-w-0 space-y-3 px-3 py-4 sm:px-4').children(
+      Button(h, {
+        variant: 'secondary',
+        buttonSize: 'compact',
+        children: ['Update data'],
+        onPress: Message.Updated(),
+      }),
+      h.div.class('flex w-full justify-center').children(
+        kind === 'pie'
+          ? PieChart(h, {
+              key: 'sales',
+              props: {
+                id: 'sales',
+                size: 280,
+                data: updated
+                  ? pieDocsData.map((point, index) =>
+                      index === 0 ? { ...point, value: 4720 } : point,
+                    )
+                  : pieDocsData,
+                slices: pieDocsData.map((_, index) => ({ index })),
+                ariaLabel: 'Sales by category',
+              },
+            })
+          : RingChart(h, {
+              key: 'sessions',
+              props: {
+                id: 'sessions',
+                size: 320,
+                data: updated
+                  ? ringDocsData.map((point, index) =>
+                      index === 0 ? { ...point, value: 4520 } : point,
+                    )
+                  : ringDocsData,
+                rings: ringDocsData.map((_, index) => ({ index })),
+                centers: [{ defaultLabel: 'Total Sessions' }],
+                ariaLabel: 'Sessions by source',
+              },
+            }),
+      ),
     )
   },
 })

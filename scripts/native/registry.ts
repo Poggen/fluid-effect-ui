@@ -6,7 +6,7 @@ import { Schema } from 'effect'
 import { moduleReferences, resolveSource } from '../source-graph'
 
 const project = fileURLToPath(new URL('../..', import.meta.url))
-export const preview = '0.1.0-effect-ui-preview.12'
+export const preview = '0.1.0-effect-ui-preview.16'
 export const installDirectory = 'src/vendor/effect-ui'
 export const registryPath = '/r/effect-ui/' + preview
 export const effectVersion = '4.1.6'
@@ -26,6 +26,7 @@ const entries = {
     'badge.ts',
     'input.ts',
     'color-picker.ts',
+    'color-picker-popover.ts',
     'textarea.ts',
     'tabs.ts',
     'popup-dialog.ts',
@@ -40,6 +41,7 @@ const entries = {
     'card.ts',
     'elevated.ts',
     'banner.ts',
+    'confirmation.ts',
     'field.ts',
     'tooltip.ts',
     'table.ts',
@@ -82,6 +84,7 @@ const entries = {
 const externalFramework = new Set(['effect', '@effect/ui', '@effect/ui-kit', 'tailwindcss'])
 const manifestSchema = Schema.Struct({
   dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  devDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
 })
 
 const packageName = (specifier: string) =>
@@ -97,10 +100,10 @@ export const buildEffectUiRegistry = (output: string) => {
     writeFileSync(join(directory, name + '.json'), JSON.stringify(value, null, 2) + '\n')
   const families = Object.entries(entries).map(([family, roots]) => {
     const source = resolve(project, 'effect-ui', family)
-    const { dependencies = {} } = Schema.decodeUnknownSync(manifestSchema)(
+    const { dependencies = {}, devDependencies = {} } = Schema.decodeUnknownSync(manifestSchema)(
       JSON.parse(readFileSync(join(source, 'package.json'), 'utf8')),
     )
-    return { family, roots, source, pins: dependencies }
+    return { family, roots, source, pins: dependencies, devDependencies }
   })
   const isolated = new Set<string>()
   const versions = new Map<string, string>()
@@ -111,7 +114,7 @@ export const buildEffectUiRegistry = (output: string) => {
       versions.set(name, version)
     }
 
-  const packages = families.map(({ family, roots, source, pins }) => {
+  const packages = families.map(({ family, roots, source, pins, devDependencies }) => {
     const files = new Map<string, string>()
     const dependencies = new Set<string>()
     const remaining = roots.map((root) => resolve(source, root))
@@ -146,6 +149,9 @@ export const buildEffectUiRegistry = (output: string) => {
             installed.slice(0, start) + alias + value.slice(name.length) + installed.slice(end)
         } else {
           dependencies.add(name + '@' + pin)
+          const typesName = '@types/' + name.replace(/^@/u, '').replace('/', '__')
+          const typesPin = devDependencies[typesName]
+          if (typesPin !== undefined) dependencies.add(typesName + '@' + typesPin)
         }
       }
       files.set(file, installed)
@@ -182,7 +188,7 @@ export const buildEffectUiRegistry = (output: string) => {
   write('registry', {
     $schema: 'https://ui.shadcn.com/schema/registry.json',
     name: 'effect-ui-visuals',
-    homepage: 'https://github.com/Poggen/fluid-foldkit',
+    homepage: 'https://github.com/Poggen/fluid-effect-ui',
     items: packages.map(({ files, ...item }) => ({
       ...item,
       files: files.map(({ content: _content, ...file }) => file),
@@ -198,7 +204,6 @@ export const buildEffectUiRegistry = (output: string) => {
 }
 
 if (import.meta.main) {
-  const output = process.argv[2]
-  if (output === undefined) throw new Error('Usage: bun scripts/native/registry.ts OUTPUT')
+  const output = process.argv[2] ?? process.env.SHOWCASE_OUT_DIR ?? 'effect-ui/showcase/dist'
   console.log(JSON.stringify(buildEffectUiRegistry(resolve(output)), null, 2))
 }

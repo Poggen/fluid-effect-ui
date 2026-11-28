@@ -1,133 +1,512 @@
-import { UiSchema } from '@effect/ui'
+import { Command, Mount, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { DataTable, DataTableProps, Filters, Sorting } from '@effect-ui-visuals/fluid/data-table'
-import { ScrollArea } from '@effect-ui-visuals/fluid/scroll-area'
+import {
+  DataTable,
+  DataTableValue,
+  Filters,
+  Sorting,
+  TableColumns,
+  TableRows,
+} from '@effect-ui-visuals/fluid/data-table'
+import { Button } from '@effect-ui-visuals/fluid/button'
+import { Dropdown } from '@effect-ui-visuals/fluid/dropdown'
+import { InputCopyWrite } from '@effect-ui-visuals/fluid/input-copy'
+import { Switch } from '@effect-ui-visuals/fluid/switch'
 import { Schema } from 'effect'
 import { Appearance } from './preferences'
+import { dataTableFixtures, keyboardGroupsExpanded, type DataTableVariant } from './table-demo-data'
+import { PlayTableSpecimen, tableDemoCursor } from './table-demo-playback'
+import {
+  everyone,
+  initialViews,
+  SavedView,
+  savedViewControls,
+  viewKey,
+  type ViewState,
+} from './table-saved-views'
 import '@effect-ui-visuals/fluid/data-table.css'
-
-const columns = [
-  { id: 'component', header: 'Component', width: 200, pin: 'left', filter: 'text' },
-  {
-    id: 'primitives',
-    header: 'Primitives',
-    width: 220,
-    filter: 'options',
-    options: [
-      { value: 'Native', label: 'Native' },
-      { value: 'None', label: 'None' },
-    ],
-  },
-  { id: 'fluid', header: 'Fluid hover', width: 160, filter: 'text' },
-] satisfies typeof DataTableProps.Type.columns
-const rows = ['Accordion', 'Badge', 'Banner', 'Breadcrumb', 'Button', 'Calendar', 'Card'].map(
-  (component, index) => ({
-    id: component,
-    values: {
-      component,
-      primitives: index === 1 ? 'None' : 'Native',
-      fluid: index % 2 === 0 ? 'Yes' : 'No',
-    },
-  }),
-)
+import {
+  TablePlaygroundControls,
+  TablePlaygroundFlag as Flag,
+  tablePlaygroundLabels as flagLabels,
+  tablePlaygroundConfig,
+  tablePlaygroundPreset,
+} from './table-playground'
 
 const Message = UiSchema.TaggedEnum({
+  Restored: { config: TablePlaygroundControls },
   Filtered: { filters: Filters },
   Sorted: { sorting: Sorting },
   Selected: { selectedIds: Schema.Array(Schema.String) },
   Searched: { search: Schema.String },
   Paged: { pageIndex: Schema.Natural },
   Acted: { rowId: Schema.String, action: Schema.String },
+  Copied: { ok: Schema.Boolean },
+  Edited: { rowId: Schema.String, columnId: Schema.String, value: DataTableValue },
+  LaidOut: { columns: TableColumns },
+  Reordered: { rows: TableRows },
+  Expanded: { expandedIds: Schema.Array(Schema.String) },
+  Flag: { flag: Flag, enabled: Schema.Boolean },
+  Loaded: {},
+  Undo: {},
+  Redo: {},
+  OpenView: { id: Schema.String },
+  NewView: {},
+  DeleteView: {},
+  RestoreView: {},
+  ReorderView: { id: Schema.String, target: Schema.String },
+  StartRename: {},
+  Named: { value: Schema.String },
+  RenameDone: {},
+  RenameCancelled: {},
+  BatchOpen: { open: Schema.Boolean },
+  Batch: { action: Schema.String },
 })
+const Model = Schema.Struct({
+  rows: TableRows,
+  columns: TableColumns,
+  filters: Filters,
+  sorting: Sorting,
+  selectedIds: Schema.Array(Schema.String),
+  expandedIds: Schema.Array(Schema.String),
+  search: Schema.String,
+  pageIndex: Schema.Natural,
+  lastAction: Schema.String,
+  loading: Schema.Boolean,
+  past: Schema.Array(TableRows),
+  future: Schema.Array(TableRows),
+  views: Schema.Array(SavedView),
+  active: Schema.String,
+  viewDraft: Schema.NullOr(Schema.String),
+  deletedView: Schema.NullOr(Schema.Struct({ view: SavedView, index: Schema.Natural })),
+  nextId: Schema.Natural,
+  selectable: Schema.Boolean,
+  resizable: Schema.Boolean,
+  reorderRows: Schema.Boolean,
+  reorderColumns: Schema.Boolean,
+  columnVisibility: Schema.Boolean,
+  editable: Schema.Boolean,
+  expandable: Schema.Boolean,
+  showRowActions: Schema.Boolean,
+  batchOpen: Schema.Boolean,
+})
+type Model = typeof Model.Type
+const Variant = Schema.Literals(
+  Object.keys(dataTableFixtures).filter((value): value is DataTableVariant =>
+    Object.hasOwn(dataTableFixtures, value),
+  ),
+)
+const variantOf = (variant: string | undefined) =>
+  Schema.is(Variant)(variant) ? variant : 'playground'
+const optionFilter = (id: string, values: readonly string[]): (typeof Filters.Type)[number] => ({
+  id,
+  value: { kind: 'options', op: 'is', values },
+})
+const stateOf = (model: Model): ViewState => ({
+  filters: model.filters,
+  sorting: model.sorting,
+  search: model.search,
+  hidden: model.columns.filter(({ hidden }) => hidden).map(({ id }) => id),
+})
+const applyView = (model: Model, state: ViewState) => ({
+  filters: state.filters,
+  sorting: state.sorting,
+  search: state.search,
+  pageIndex: 0,
+  viewDraft: null,
+  columns: model.columns.map((column) => ({ ...column, hidden: state.hidden.includes(column.id) })),
+})
+const changeRows = (model: Model, rows: typeof TableRows.Type) => ({
+  rows,
+  past: [...model.past.slice(-99), model.rows],
+  future: [],
+})
+const actions = [
+  { value: 'admin', label: 'Make admin' },
+  { value: 'suspend', label: 'Suspend' },
+  { value: 'remove', label: 'Remove from team' },
+]
+function memberAction(action: string, rows: Model['rows'], ids: readonly string[]) {
+  const targets = new Set(ids)
+  if (action === 'remove') return rows.filter(({ id }) => !targets.has(id))
+  if (action !== 'admin' && action !== 'suspend') return rows
+  return rows.map((row) =>
+    targets.has(row.id)
+      ? {
+          ...row,
+          values: {
+            ...row.values,
+            ...(action === 'admin' ? { role: 'Admin' } : { status: 'Suspended' }),
+          },
+        }
+      : row,
+  )
+}
 export const DataTableDemos = Html.component({
   name: 'Showcase.DataTableDemos',
-  props: Schema.Struct({ appearance: Appearance }),
-  model: Schema.Struct({
-    filters: Filters,
-    sorting: Sorting,
-    selectedIds: Schema.Array(Schema.String),
-    search: Schema.String,
-    pageIndex: Schema.Natural,
-    lastAction: Schema.String,
-  }),
+  props: Schema.Struct({ appearance: Appearance, variant: Schema.optionalKey(Schema.String) }),
+  model: Model,
   message: Message,
+  restore: false,
 }).make({
-  init: () => ({
-    filters: [],
-    sorting: [],
-    selectedIds: [],
-    search: '',
-    pageIndex: 0,
-    lastAction: '',
-  }),
+  init: ({ props }) => {
+    const variant = variantOf(props.variant)
+    const fixture = dataTableFixtures[variant]
+    const saved = variant === 'saved-views'
+    const playground = variant === 'playground'
+    const active = saved ? initialViews.find(({ id }) => id === 'admins') : undefined
+    return {
+      rows: fixture.rows,
+      columns: fixture.columns,
+      filters:
+        active?.state.filters ??
+        (variant === 'filters' ? [optionFilter('status', ['Overdue'])] : []),
+      sorting:
+        active?.state.sorting ??
+        (playground
+          ? [{ id: 'added', desc: true }]
+          : variant === 'sorting'
+            ? [{ id: 'amount', desc: true }]
+            : []),
+      selectedIds:
+        variant === 'selection' ? ['2', '3', '5'] : variant === 'reordering-rows' ? ['3', '4'] : [],
+      expandedIds:
+        variant === 'sub-rows'
+          ? ['brand', 'brand/type']
+          : variant === 'keyboard'
+            ? keyboardGroupsExpanded
+            : [],
+      search: '',
+      pageIndex: 0,
+      lastAction: '',
+      loading: variant === 'loading',
+      past: [],
+      future: [],
+      views: saved ? initialViews : [],
+      active: active?.id ?? 'everyone',
+      viewDraft: null,
+      deletedView: null,
+      nextId: 1,
+      selectable:
+        variant === 'playground' ||
+        variant === 'selection' ||
+        variant === 'editable' ||
+        variant === 'reordering-rows' ||
+        variant === 'frozen' ||
+        variant === 'sub-rows',
+      resizable: playground || variant === 'columns' || variant === 'wrapped-text',
+      reorderRows: variant === 'reordering-rows',
+      reorderColumns: playground || variant === 'columns',
+      columnVisibility: saved || variant === 'columns' || variant === 'playground',
+      editable: variant === 'editable' || variant === 'selection',
+      expandable: !playground,
+      showRowActions: playground,
+      batchOpen: false,
+    }
+  },
   update: {
+    Restored: ($, { config }) =>
+      $.evolve({ ...config, batchOpen: false, selectedIds: [], pageIndex: 0 }),
     Filtered: ($, { filters }) => $.evolve({ filters, pageIndex: 0 }),
     Sorted: ($, { sorting }) => $.evolve({ sorting }),
     Selected: ($, { selectedIds }) => $.evolve({ selectedIds }),
     Searched: ($, { search }) => $.evolve({ search, pageIndex: 0 }),
     Paged: ($, { pageIndex }) => $.evolve({ pageIndex }),
-    Acted: ($, { rowId, action }) => $.evolve({ lastAction: rowId + ': ' + action }),
+    Acted: ($, { rowId, action }) => {
+      if (action === 'delete-component')
+        return $.evolve(
+          changeRows(
+            $.model,
+            $.model.rows.filter(({ id, parentId }) => id !== rowId && parentId !== rowId),
+          ),
+        )
+      if (action === 'contact' || action === 'company') {
+        const value = $.model.rows.find((row) => row.id === rowId)?.values[
+          action === 'contact' ? 'email' : 'company'
+        ]
+        if (typeof value !== 'string') return $.model
+        return $.evolve({}).run(
+          InputCopyWrite.make({ value, generation: 0 }).pipe(
+            Command.map((message) =>
+              Message.Copied({ ok: message._tag === 'Completed' && message.ok }),
+            ),
+          ),
+        )
+      }
+      const rows = memberAction(action, $.model.rows, [rowId])
+      return $.evolve(
+        rows === $.model.rows ? { lastAction: rowId + ': ' + action } : changeRows($.model, rows),
+      )
+    },
+    Copied: ($, { ok }) => $.evolve({ lastAction: ok ? 'Copied to clipboard' : 'Could not copy' }),
+    Edited: ($, { rowId, columnId, value }) =>
+      $.evolve(
+        changeRows(
+          $.model,
+          $.model.rows.map((row) =>
+            row.id === rowId ? { ...row, values: { ...row.values, [columnId]: value } } : row,
+          ),
+        ),
+      ),
+    LaidOut: ($, { columns }) => $.evolve({ columns }),
+    Reordered: ($, { rows }) => $.evolve(changeRows($.model, rows)),
+    Expanded: ($, { expandedIds }) => $.evolve({ expandedIds }),
+    Flag: ($, { flag, enabled }) => $.evolve({ [flag]: enabled }),
+    Loaded: ($) => $.evolve({ loading: false }),
+    Undo: ($) => {
+      const rows = $.model.past.at(-1)
+      return rows
+        ? $.evolve({
+            rows,
+            past: $.model.past.slice(0, -1),
+            future: [$.model.rows, ...$.model.future],
+          })
+        : $.model
+    },
+    Redo: ($) => {
+      const rows = $.model.future[0]
+      return rows
+        ? $.evolve({ rows, past: [...$.model.past, $.model.rows], future: $.model.future.slice(1) })
+        : $.model
+    },
+    OpenView: ($, { id }) => {
+      const state =
+        id === 'everyone' ? everyone : $.model.views.find((view) => view.id === id)?.state
+      return state ? $.evolve({ ...applyView($.model, state), active: id }) : $.model
+    },
+    NewView: ($) => {
+      const id = 'view-' + $.model.nextId
+      const name = 'View ' + $.model.nextId
+      return $.evolve({
+        views: [...$.model.views, { id, name, state: stateOf($.model) }],
+        active: id,
+        viewDraft: name,
+        nextId: $.model.nextId + 1,
+      })
+    },
+    DeleteView: ($) => {
+      const index = $.model.views.findIndex((view) => view.id === $.model.active)
+      const view = $.model.views[index]
+      if (!view) return $.model
+      return $.evolve({
+        ...applyView($.model, everyone),
+        active: 'everyone',
+        views: $.model.views.filter((item) => item.id !== view.id),
+        deletedView: { view, index },
+      })
+    },
+    RestoreView: ($) => {
+      const removed = $.model.deletedView
+      if (!removed) return $.model
+      const { view, index } = removed
+      return $.evolve({
+        ...applyView($.model, view.state),
+        active: view.id,
+        deletedView: null,
+        views: [...$.model.views.slice(0, index), view, ...$.model.views.slice(index)],
+      })
+    },
+    ReorderView: ($, { id, target }) => {
+      const from = $.model.views.findIndex((view) => view.id === id)
+      const to = $.model.views.findIndex((view) => view.id === target)
+      const item = $.model.views[from]
+      if (!item || to < 0 || from === to) return $.model
+      const views = $.model.views.filter((view) => view.id !== id)
+      return $.evolve({ views: [...views.slice(0, to), item, ...views.slice(to)] })
+    },
+    StartRename: ($) =>
+      $.evolve({
+        viewDraft: $.model.views.find((view) => view.id === $.model.active)?.name ?? null,
+      }),
+    Named: ($, { value }) => $.evolve({ viewDraft: value }),
+    RenameDone: ($) => {
+      const name = $.model.viewDraft?.trim()
+      return $.evolve({
+        viewDraft: null,
+        views: name
+          ? $.model.views.map((view) => (view.id === $.model.active ? { ...view, name } : view))
+          : $.model.views,
+      })
+    },
+    RenameCancelled: ($) => $.evolve({ viewDraft: null }),
+    BatchOpen: ($, { open }) => $.evolve({ batchOpen: open }),
+    Batch: ($, { action }) => {
+      const rows = memberAction(action, $.model.rows, $.model.selectedIds)
+      return $.evolve({
+        ...changeRows($.model, rows),
+        batchOpen: false,
+        selectedIds: action === 'remove' ? [] : $.model.selectedIds,
+      })
+    },
   },
-  view: (h, model) =>
-    h.div.class('space-y-3').children(
+  view: (h, model) => {
+    const variant = variantOf(h.props.variant)
+    const fixture = dataTableFixtures[variant]
+    const appearance = h.props.appearance
+    const { size, shape } = appearance
+    const saved = variant === 'saved-views'
+    const selected =
+      model.active === 'everyone'
+        ? everyone
+        : model.views.find(({ id }) => id === model.active)?.state
+    const team = variant === 'selection'
+    const playground = variant === 'playground'
+    const playback = variant === 'sorting' || variant === 'search' ? variant : undefined
+    const root = h.div.class('relative w-full min-w-0 max-w-full space-y-3')
+    return (
+      playground
+        ? root.onMount(
+            tablePlaygroundPreset
+              .mount({ config: tablePlaygroundConfig(model) })
+              .pipe(Mount.map((config) => Message.Restored({ config }))),
+          )
+        : playback
+          ? root.onMount(PlayTableSpecimen({ kind: playback }))
+          : root
+    ).children(
+      playback && tableDemoCursor(h),
+      saved &&
+        savedViewControls(h, {
+          appearance,
+          views: model.views,
+          active: model.active,
+          draft: model.viewDraft,
+          dirty: !selected || viewKey(selected) !== viewKey(stateOf(model)),
+          deleted: model.deletedView !== null,
+          select: (id) => Message.OpenView({ id }),
+          added: Message.NewView(),
+          removed: Message.DeleteView(),
+          restored: Message.RestoreView(),
+          rename: Message.StartRename(),
+          named: (value) => Message.Named({ value }),
+          renameDone: Message.RenameDone(),
+          renameCancelled: Message.RenameCancelled(),
+          reorder: (id, target) => Message.ReorderView({ id, target }),
+        }),
+      playground &&
+        h.div.class('flex flex-wrap items-center gap-x-3 gap-y-2').children(
+          Flag.literals.map((flag) =>
+            Switch(h, {
+              key: flag,
+              props: {
+                id: 'data-table-playground-' + flag,
+                label: flagLabels[flag],
+                checked: model[flag],
+                size,
+                shape,
+              },
+              onEmit: ({ checked }) => Message.Flag({ flag, enabled: checked }),
+            }),
+          ),
+        ),
       DataTable(h, {
-        key: 'components-table',
+        key: 'table',
         props: {
-          id: 'components-table',
-          label: 'Component data',
-          columns,
-          rows,
+          id: 'showcase-table-' + variant,
+          label: fixture.label,
+          showTitle: variant !== 'keyboard',
+          rowHover: variant !== 'keyboard',
+          history: playground || team || variant === 'editable' || variant === 'reordering-rows',
+          batchShortcut: team,
+          showFilters:
+            variant !== 'sorting' &&
+            variant !== 'search' &&
+            variant !== 'loading' &&
+            variant !== 'sub-rows' &&
+            variant !== 'keyboard' &&
+            variant !== 'reordering-rows',
+          showSearch:
+            variant !== 'sorting' &&
+            variant !== 'loading' &&
+            variant !== 'reordering-rows' &&
+            variant !== 'wrapped-text',
+          ...(variant === 'keyboard' ? { searchPlaceholder: 'Search shortcuts…' } : {}),
+          ...(variant === 'search' ? { searchPlaceholder: 'Search payments…' } : {}),
+          ...(team || variant === 'sub-rows'
+            ? { searchColumn: 'name', searchPlaceholder: team ? 'Search people…' : 'Search files…' }
+            : {}),
+          columns: model.columns,
+          rows: model.expandable ? model.rows : model.rows.filter(({ parentId }) => !parentId),
           filters: model.filters,
           sorting: model.sorting,
           selectedIds: model.selectedIds,
+          expandedIds: model.expandedIds,
           search: model.search,
           pageIndex: model.pageIndex,
-          selectable: true,
-          size: h.props.appearance.size,
-          shape: h.props.appearance.shape,
-          rowActions: [
-            { value: 'details', label: 'Details' },
-            { value: 'copy', label: 'Copy name' },
-          ],
+          selectable: model.selectable,
+          loading: model.loading,
+          resizable: model.resizable,
+          reorderColumns: model.reorderColumns,
+          reorderRows: model.reorderRows,
+          columnVisibility: model.columnVisibility,
+          editable: model.editable,
+          ...(playground ? { pageSize: 10 } : team || saved ? { pageSize: 6 } : {}),
+          ...(team
+            ? { rowActions: actions }
+            : variant === 'frozen'
+              ? {
+                  rowActions: [
+                    { value: 'contact', label: 'Copy email' },
+                    { value: 'company', label: 'Copy company' },
+                  ],
+                }
+              : model.showRowActions
+                ? { rowActions: [{ value: 'delete-component', label: 'Delete' }] }
+                : {}),
+          size,
+          shape,
         },
         onEmit: {
-          FiltersRequested: ({ filters }) => Message.Filtered({ filters }),
-          SortingRequested: ({ sorting }) => Message.Sorted({ sorting }),
-          SelectionRequested: ({ selectedIds }) => Message.Selected({ selectedIds }),
-          SearchRequested: ({ search }) => Message.Searched({ search }),
-          PageRequested: ({ pageIndex }) => Message.Paged({ pageIndex }),
-          RowActionRequested: ({ rowId, action }) => Message.Acted({ rowId, action }),
+          FiltersRequested: Message.Filtered,
+          SortingRequested: Message.Sorted,
+          SelectionRequested: Message.Selected,
+          SearchRequested: Message.Searched,
+          PageRequested: Message.Paged,
+          RowActionRequested: Message.Acted,
+          CellEditRequested: Message.Edited,
+          ColumnsRequested: Message.LaidOut,
+          RowsRequested: Message.Reordered,
+          ExpandedRequested: Message.Expanded,
+          UndoRequested: () => Message.Undo(),
+          RedoRequested: () => Message.Redo(),
+          BatchActionRequested: () => Message.BatchOpen({ open: true }),
         },
       }),
-      h.output.class('block text-sm').children(model.lastAction),
-    ),
+      playground && tablePlaygroundPreset.tools(h, tablePlaygroundConfig(model), appearance),
+      team &&
+        model.selectedIds.length > 0 &&
+        Dropdown(h, {
+          key: 'team-actions',
+          trigger: 'Actions for ' + model.selectedIds.length + ' selected',
+          ariaLabel: 'Selection actions',
+          size,
+          shape,
+          props: { open: model.batchOpen, items: actions },
+          onEmit: {
+            RequestedOpen: () => Message.BatchOpen({ open: true }),
+            RequestedClose: () => Message.BatchOpen({ open: false }),
+            Picked: ({ value }) => Message.Batch({ action: value }),
+            Highlighted: () => undefined,
+            RequestedQuery: () => undefined,
+            Settled: () => undefined,
+          },
+        }),
+      variant === 'loading' &&
+        Button(h, {
+          variant: 'secondary',
+          shape,
+          buttonSize: size,
+          disabled: !model.loading,
+          onPress: Message.Loaded(),
+          children: ['Finish loading'],
+        }),
+      variant === 'keyboard' &&
+        h.p
+          .class('text-site-caption text-muted-foreground')
+          .children('⌘ is Ctrl on Windows and Linux. A row under the pointer counts as focused.'),
+      model.lastAction && h.output.class('block text-sm').children(model.lastAction),
+    )
+  },
 })
 
-export const ScrollAreaDemos = Html.component({
-  name: 'Showcase.ScrollAreaDemos',
-  props: Schema.Struct({ appearance: Appearance }),
-  model: Schema.Void,
-  message: Schema.Never,
-}).make({
-  init: () => undefined,
-  update: ($) => $.model,
-  view: (h) =>
-    ScrollArea(h, {
-      key: 'scrolling-projects',
-      ariaLabel: 'Projects',
-      shape: h.props.appearance.shape,
-      fade: true,
-      dividers: true,
-      className: 'h-64 max-w-sm border border-border',
-      children: [
-        h.ul.class('divide-y divide-border').children(
-          Array.from({ length: 25 }, (_, index) =>
-            h.li
-              .key(String(index))
-              .class('px-4 py-3 text-sm')
-              .children('Project ' + (index + 1)),
-          ),
-        ),
-      ],
-    }),
-})
+export { ScrollAreaDemos } from './table-scroll-demo'

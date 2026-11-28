@@ -18,7 +18,7 @@ bun run dev
 
 The native showcase opens at http://127.0.0.1:5399. `bun run build` builds all
 chart engines, prerenders the showcase and writes its native source registry to
-`effect-ui/showcase/dist/r/effect-ui/0.1.0-effect-ui-preview.12/`.
+`effect-ui/showcase/dist/r/effect-ui/0.1.0-effect-ui-preview.16/`.
 `bun run start` serves that production output. Vercel uses the same static build,
 with clean URLs for prerendered deep links. Nothing in these commands publishes
 or deploys the result.

@@ -67,6 +67,7 @@ export const FunnelChart = Html.component({
     h.div
       .key(h.props.id)
       .attr('data-effect-funnel', h.props.id)
+      .class('w-full min-w-0')
       .onMount(MountFunnel({ configuration: h.props }).pipe(Mount.map(Message.FocusObserved)))
       .children(h.div.attr('data-funnel-fallback', '').children(funnelServer(h, h.props))),
 })

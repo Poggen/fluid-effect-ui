@@ -1,3 +1,5 @@
+import { guideResourceView } from './guide-resource-view'
+import { plotStyle, squarePatternId } from './plot-viewport'
 import { Html } from '@effect/ui/html'
 import { cartesianFrame, cartesianSquareGradients } from './bar-composed-engine.js'
 import { serverScene } from './server-scene'
@@ -33,13 +35,9 @@ export function cartesianServer<M>(
     .class(kind === 'bar' ? 'bkm-bar-server' : '', frame.scope)
     .attr('data-bkm-kit', props.id)
     .attr('data-bkm-bar', kind === 'bar' ? '' : undefined)
-    .style({
-      position: 'relative',
-      width: `${props.width ?? 640}px`,
-      height: `${props.height ?? 320}px`,
-      maxWidth: '100%',
-    })
+    .style({ position: 'relative', ...plotStyle(props, 320) })
     .children(
+      guideResourceView(h, frame.guideResources),
       serverScene(h, frame.scene, props.id, props.ariaLabel).attr(
         'aria-description',
         props.ariaDescription ?? '',
@@ -123,13 +121,36 @@ export function cartesianServer<M>(
 }
 export function squareGradientResources<M>(h: Html.H<M>, props: BarChartProps) {
   const gradients = cartesianSquareGradients(props)
-  return gradients.length === 0
+  const patterns = props.layers.flatMap((layer, index) =>
+    layer.kind === 'barSquares' && layer.props.patternPreset === 'diagonal'
+      ? [{ id: squarePatternId(props.id, index), color: layer.props.fill ?? 'var(--chart-1)' }]
+      : [],
+  )
+  return gradients.length === 0 && patterns.length === 0
     ? []
     : h.svg
         .class('absolute w-0 h-0 overflow-hidden')
         .attrs({ width: '0', height: '0', 'aria-hidden': 'true' })
         .children(
           h.defs.children(
+            patterns.map(({ id, color }) =>
+              h
+                .el('pattern')
+                .key(id)
+                .attrs({
+                  id,
+                  patternUnits: 'userSpaceOnUse',
+                  width: '6',
+                  height: '6',
+                })
+                .children(
+                  h.path.attrs({
+                    d: 'M-1,1l2,-2M0,6L6,0M5,7l2,-2',
+                    stroke: color,
+                    'stroke-width': '1',
+                  }),
+                ),
+            ),
             gradients.map((gradient) =>
               h.linearGradient
                 .key(gradient.id)

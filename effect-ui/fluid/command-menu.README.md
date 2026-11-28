@@ -16,7 +16,7 @@ selection. Ignore `RequestedOpen`/`RequestedClose` for the inline list. Parent
 owns query acceptance, clearing after close, and close after selection.
 
 `CommandMenuDialog` takes controlled native Dialog `props` and `onEmit`, plus
-`title`, optional description/trigger and `menu` containing the above options.
+`title`, optional description, `trigger` or Fluid `triggerButton` options, and `menu` containing the above options.
 Accept/refuse Dialog RequestedOpen/RequestedClose explicitly. Optional
 `onShortcut(open)` maps a request into the parent; this enables default `mod+k`.
 `shortcut: null` disables it; `shortcutScopeId` limits closed instances by focused
@@ -26,7 +26,7 @@ No global singleton Layer or app-local copy is required.
 
 Menus expose renderIcon/renderItemLabel, custom filter, header/footer, compact
 and default density, shape, and reduced motion. `footer` can be a function of
-the active item. `CommandMenuFooter` preserves action/hint/keycap anatomy;
+the active item. Pass controlled `tabs: { value, items, onSelected }` to render native Tabs with Left/Right arrows in the search field. Derive the command items from the active tab in the parent. `CommandMenuFilters` arranges shared Fluid Select or Button controls below the input, or at the end of the tab row with `inTabs: true`. `CommandMenuFooter` supports `withTabs` and preserves action/hint/keycap anatomy;
 shortcuts support the checked source aliases and Mac/non-Mac display. Keyboard
 shortcut labels are descriptive: item-specific shortcuts do not run commands.
 
@@ -44,10 +44,7 @@ guard, description filtering, groups, empty state, outside/Escape dismissal,
 focus restoration/trapping, controlled refusal, global shortcut toggle and
 forced reduced motion. No upstream screenshot/pixel parity or WebKit claim.
 
-This is a qualified core cohort, not full legacy CommandMenu parity. Original
-virtualized lists, tabs/filter playground state, custom renderItem replacement,
-fluid nearest-pointer/gap-click behavior, shared hover spring, and animated
-result-height spring are not ported here. Native Combobox permits arrow-key
+The showcase exercises controlled tabs and filters, customized item labels, action-aware footer hints, and keyboard and pointer access to dialog triggers. Full row virtualization, replacement of a complete native option, shared hover motion, and animated result height remain absent. Native Combobox permits arrow-key
 highlighting of disabled options (Enter cannot activate); legacy skipped them.
 Initial empty-query highlight/Enter behavior follows native Combobox rather than
 legacy first-item fallback. Do not expose this as a drop-in migration for those

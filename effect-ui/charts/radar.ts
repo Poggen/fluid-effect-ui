@@ -64,25 +64,20 @@ export const RadarChart = Html.component({
   update: { FocusObserved: ($, { index }) => $.emit(RadarEvents.HoverChanged({ index })) },
   view: (h) => {
     const props = h.props
-    const size = props.size === undefined || props.size === 0 ? 400 : props.size
+    const fixed = props.size !== undefined && props.size !== 0
+    const size = fixed ? props.size : 400
     return h.div
       .key(props.id)
       .attr('data-effect-radar', props.id)
+      .style({ width: fixed ? `${size}px` : '100%', maxWidth: '100%' })
       .onMount(MountRadar({ configuration: props }).pipe(Mount.map(Message.FocusObserved)))
       .children(
         h.div
           .attr('data-radar-fallback', '')
-          .style({ width: `${size}px`, height: `${size}px`, maxWidth: '100%' })
+          .style({ width: '100%', aspectRatio: '1' })
           .children(serverScene(h, radarScene(props), `${props.id}-ssr`, props.ariaLabel)),
-        h.table
-          .style({
-            position: 'absolute',
-            width: '1px',
-            height: '1px',
-            overflow: 'hidden',
-            clipPath: 'inset(50%)',
-          })
-          .children(
+        h.div.class('sr-only').children(
+          h.table.children(
             h.caption.children(props.ariaLabel),
             h.thead.children(
               h.tr.children(
@@ -99,6 +94,7 @@ export const RadarChart = Html.component({
               ),
             ),
           ),
+        ),
       )
   },
 })

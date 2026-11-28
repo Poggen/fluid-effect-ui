@@ -1,3 +1,5 @@
+import { guideMotionResource } from './guide-motion-resource'
+import { guidePaintResource } from './guide-resources'
 import type { FamilyResourceElements } from './family-root'
 import { pillFontMeasurement } from './pill-font-measurement'
 import { mountCartesianCssScope } from './css-scope'
@@ -68,6 +70,7 @@ export const mountTimeSeriesResource: <
   },
 ) {
   const { drawingHost: element, visualRoot } = target
+  const guideMotion = guideMotionResource(element)
   const releaseCssScope = mountCartesianCssScope(element, id)
   let props = initialProps
   const releaseMarkers = mountEventMarkerResource(element, () => props.children, clock)
@@ -88,6 +91,7 @@ export const mountTimeSeriesResource: <
   const overlay = new HoverOverlay<Row>(id, clock)
   const stylesheet = document.createElement('style')
   const bandSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  const drawGuides = guidePaintResource(bandSvg)
   const gridMasks = gridMaskResource(bandSvg)
   const drawScatterPaint = scatterPaintResource(bandSvg)
   bandSvg.setAttribute('width', '0')
@@ -225,6 +229,7 @@ export const mountTimeSeriesResource: <
     snapshot = next
     gridMasks.draw(next.sourceGrid)
     drawScatterPaint(next.scatterPaint)
+    drawGuides(next.guideResources)
     domain?.draw()
     sweeps.draw(next)
     pulses?.draw(next)
@@ -428,6 +433,7 @@ export const mountTimeSeriesResource: <
     reportPhase(state)
     paintTimeSeriesStatus(element, state, props.children, flags)
     beginGeneration(state)
+    guideMotion.update(state)
     markers?.update(state, markerEpoch)
     candles?.update(state)
     scatter?.update(state)
@@ -510,6 +516,7 @@ export const mountTimeSeriesResource: <
       band.destroy()
       gridMasks.draw()
       drawScatterPaint()
+      guideMotion.destroy()
       element.removeEventListener('animationstart', animate)
       element.removeEventListener('animationiteration', animate)
       element.removeEventListener('animationend', animate)

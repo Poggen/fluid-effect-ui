@@ -6,6 +6,7 @@ import type { Html } from '@effect/ui/html'
 import { sizeMap, type SizeVariant } from './lib/size.js'
 import { popupShape, type ShapeVariant } from './lib/shape.js'
 import { cn } from './lib/utils.js'
+import { Tabs } from './tabs.js'
 import { CommandMenuShortcut } from './command-menu-parts.js'
 export { CommandMenuShortcut, CommandMenuFooter } from './command-menu-parts.js'
 
@@ -77,6 +78,11 @@ export type CommandMenuOptions<Msg, R = never> = View.Child.Options<
   readonly reducedMotion?: 'user' | 'always' | 'never'
   readonly filter?: (item: CommandMenuItem, query: string) => boolean
   readonly header?: View.Input<Msg, R>
+  readonly tabs?: {
+    readonly value: string
+    readonly items: ReadonlyArray<{ readonly value: string; readonly label: string }>
+    readonly onSelected: (value: string) => NoInfer<Msg>
+  }
   readonly mac?: boolean
   readonly footer?:
     | View.Input<Msg, R>
@@ -88,6 +94,7 @@ export type CommandMenuOptions<Msg, R = never> = View.Child.Options<
 /** Controlled query; Picked is an action request, never a retained selection. */
 export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenuOptions<Msg, R>) {
   const size = sizeMap[options.size ?? 'default']
+  const tabs = options.tabs
   const rows = commandMenuRows(
     options.props.items,
     options.props.query,
@@ -153,6 +160,30 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
                   autocorrect: 'off',
                   spellcheck: 'false',
                 })
+                .on(
+                  'keydown',
+                  ({ key, composing, shift, alt, meta, ctrl }) => {
+                    if (
+                      !tabs ||
+                      tabs.items.length === 0 ||
+                      composing ||
+                      shift ||
+                      alt ||
+                      meta ||
+                      ctrl ||
+                      (key !== 'ArrowLeft' && key !== 'ArrowRight')
+                    )
+                      return undefined
+                    const active = Math.max(
+                      0,
+                      tabs.items.findIndex((item) => item.value === tabs.value),
+                    )
+                    const step = key === 'ArrowRight' ? 1 : -1
+                    const next = tabs.items.at((active + step) % tabs.items.length)
+                    return next === undefined ? undefined : tabs.onSelected(next.value)
+                  },
+                  { preventDefault: true },
+                )
                 .class(
                   cn(
                     'min-w-0 flex-1 rounded-none bg-transparent text-foreground placeholder:text-muted-foreground outline-none font-[inherit]',
@@ -162,7 +193,29 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
                   ),
                 ),
             ),
-          options.header,
+          tabs === undefined
+            ? options.header
+            : h.div
+                .attr('data-slot', 'command-menu-tabs')
+                .class('flex shrink-0 flex-wrap items-center gap-2 px-2.5 pb-2')
+                .children(
+                  h.div
+                    .class('flex min-w-0 flex-1 items-center')
+                    .on('mousedown', () => undefined, { preventDefault: 'always' })
+                    .children(
+                      Tabs(h, {
+                        key: options.props.id + '-tabs',
+                        ariaLabel: 'Filter results',
+                        size: 'compact',
+                        value: tabs.value,
+                        activateOnFocus: true,
+                        shape: options.shape ?? 'rounded',
+                        items: tabs.items,
+                        onSelected: tabs.onSelected,
+                      }),
+                    ),
+                  options.header,
+                ),
           h.div
             .attr('data-command-scroll', '')
             .class('min-h-0 flex-1 overflow-y-auto border-t border-border/60')
@@ -251,4 +304,19 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
             : options.footer,
         ),
   })
+}
+
+export function CommandMenuFilters<Msg, R = never>(
+  h: Html.H<Msg>,
+  options: { readonly children: View.Children<Msg, R>; readonly inTabs?: boolean },
+) {
+  return h.div
+    .attr('data-slot', 'command-menu-filters')
+    .class(
+      cn(
+        'flex shrink-0 flex-wrap items-center gap-1 [&_[role=combobox]]:w-auto [&_[role=combobox]]:min-w-0',
+        !options.inTabs && 'px-2.5 pb-2',
+      ),
+    )
+    .children(options.children)
 }

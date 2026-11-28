@@ -15,9 +15,6 @@
     grid-template-columns 180ms ease,
     margin-left 180ms ease;
 }
-.fluid-tabs-item:hover:not([aria-disabled='true']) {
-  background: color-mix(in oklab, var(--foreground) 5%, transparent);
-}
 [data-reduced-motion='always'] .fluid-tabs-indicator,
 [data-reduced-motion='always'] .fluid-tabs-label {
   transition: none;

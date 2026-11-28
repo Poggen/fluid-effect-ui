@@ -1,10 +1,9 @@
 import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { Accordion } from '@effect-ui-visuals/fluid/accordion'
+import { AccordionDemos } from './display-accordion-demos'
 import { CheckboxGroup } from '@effect-ui-visuals/fluid/checkbox-group'
 import { Dropdown } from '@effect-ui-visuals/fluid/dropdown'
 import { Select } from '@effect-ui-visuals/fluid/select'
-import { Slider } from '@effect-ui-visuals/fluid/slider'
 import { Schema } from 'effect'
 import { Appearance } from './preferences'
 
@@ -90,12 +89,13 @@ export const GroupDemos = Html.component({
   name: 'Showcase.GroupDemos',
   props: Schema.Struct({
     kind: Schema.Literals(['accordion', 'checkbox-group']),
+    variant: Schema.optionalKey(Schema.String),
     appearance: Appearance,
   }),
   model: Schema.Array(Schema.String),
   message: GroupMessage,
 }).make({
-  init: () => [],
+  init: ({ props }) => (props.kind === 'checkbox-group' ? ['apples'] : []),
   update: { Changed: ($, { value }) => $.set(value) },
   view: (h, value) => {
     const {
@@ -104,68 +104,28 @@ export const GroupDemos = Html.component({
     } = h.props
     const changed = (value: ReadonlyArray<string>) => GroupMessage.Changed({ value })
     return kind === 'accordion'
-      ? Accordion(h, {
-          key: 'faq',
-          value,
-          shape,
-          size,
-          onToggled: changed,
-          keepMounted: true,
-          items: [
-            {
-              value: 'shipping',
-              label: 'How does shipping work?',
-              content: 'Orders are shipped in two business days.',
-            },
-            {
-              value: 'returns',
-              label: 'What is the return policy?',
-              content: 'Returns are accepted within thirty days.',
-            },
-            {
-              value: 'payments',
-              label: 'What payment methods are available?',
-              content: 'Pay by card or bank transfer.',
-            },
-          ],
+      ? AccordionDemos(h, {
+          props: {
+            appearance: h.props.appearance,
+            ...(h.props.variant === undefined ? {} : { variant: h.props.variant }),
+          },
         })
       : CheckboxGroup(h, {
           key: 'notifications',
           id: 'notification-channels',
-          label: 'Notification channels',
+          label: 'Fruit',
           value,
           shape,
           size,
           onChangeRequested: changed,
           items: [
-            { value: 'email', label: 'Email' },
-            { value: 'in-app', label: 'In-app' },
-            { value: 'sms', label: 'SMS', disabled: true },
+            { value: 'apples', label: 'Apples' },
+            { value: 'bananas', label: 'Bananas' },
+            { value: 'cherries', label: 'Cherries' },
+            { value: 'dates', label: 'Dates' },
           ],
         })
   },
 })
 
-const SliderMessage = UiSchema.TaggedEnum({ Changed: { value: Schema.Finite } })
-export const SliderDemos = Html.component({
-  name: 'Showcase.SliderDemos',
-  props: Schema.Struct({ appearance: Appearance }),
-  model: Schema.Finite,
-  message: SliderMessage,
-}).make({
-  init: () => 40,
-  update: { Changed: ($, { value }) => $.set(value) },
-  view: (h, value) =>
-    h.div.class('max-w-sm space-y-8').children(
-      Slider(h, {
-        key: 'volume',
-        label: 'Volume',
-        value,
-        shape: h.props.appearance.shape,
-        variant: h.props.appearance.size === 'compact' ? 'compact' : 'comfortable',
-        showValue: true,
-        onMoved: (value) =>
-          SliderMessage.Changed({ value: typeof value === 'number' ? value : (value[0] ?? 0) }),
-      }),
-    ),
-})
+export { SliderDemos } from './slider-demos'

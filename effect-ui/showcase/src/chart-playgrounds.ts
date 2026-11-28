@@ -1,120 +1,165 @@
-import { UiSchema } from '@effect/ui'
+import { Subscription, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { BrushRange, ChartBrush } from '@effect-ui-visuals/charts/brush'
-import { LiveLineChart } from '@effect-ui-visuals/charts/live-line'
+import { LiveLineChart, LiveLinePoint } from '@effect-ui-visuals/charts/live-line'
 import { SunburstChart } from '@effect-ui-visuals/charts/sunburst'
 import { TimeSeriesChart } from '@effect-ui-visuals/charts/time-series'
 import { Button } from '@effect-ui-visuals/fluid/button'
-import { Schema } from 'effect'
+import { Clock, Duration, Schema, Stream } from 'effect'
 import '@effect-ui-visuals/charts/renderer.css'
+import { lineChartDocsData, sunburstDocsData } from './chart-docs-data'
+import { liveIntervalMs, liveSeed, liveTick, LiveWalk } from './stream-chart-data'
+
+const LiveMessage = UiSchema.TaggedEnum({ Ticked: { time: Schema.Finite }, Toggled: {} })
+const ObserveTrade = Subscription.make(
+  'Showcase.LiveLineTick',
+  Stream.tick(Duration.millis(liveIntervalMs)).pipe(
+    Stream.mapEffect(() => Clock.currentTimeMillis),
+    Stream.map((millis) => LiveMessage.Ticked({ time: millis / 1000 })),
+  ),
+)
+
+const LivePriceDemo = Html.component({
+  name: 'Showcase.LivePriceDemo',
+  model: Schema.Struct({
+    started: Schema.Boolean,
+    paused: Schema.Boolean,
+    data: Schema.Array(LiveLinePoint),
+    walk: LiveWalk,
+  }),
+  message: LiveMessage,
+}).make({
+  init: () => ({
+    started: false,
+    paused: false,
+    ...liveSeed(Date.UTC(2026, 10, 28, 12) / 1000),
+  }),
+  subscriptions: ({ model }) => (model.paused ? [] : [ObserveTrade]),
+  update: {
+    Toggled: ($) => $.evolve({ paused: (value) => !value }),
+    Ticked: ($, { time }) => {
+      if (!$.model.started) return $.evolve({ started: true, ...liveSeed(time) })
+      const tick = liveTick($.model.walk, time)
+      return $.evolve({
+        walk: tick.walk,
+        data: [...$.model.data.filter((row) => row.time >= time - 60), tick.point],
+      })
+    },
+  },
+  view: (h, { data, paused }) =>
+    h.div.class('w-full min-w-0 space-y-3 px-3 py-4 sm:px-4').children(
+      Button(h, {
+        variant: 'secondary',
+        buttonSize: 'compact',
+        children: [paused ? 'Resume live data' : 'Pause live data'],
+        onPress: LiveMessage.Toggled(),
+      }),
+      LiveLineChart(h, {
+        key: 'live-price',
+        props: {
+          id: 'live-price',
+          ariaLabel: 'Live price',
+          height: 260,
+          margin: { top: 16, right: 16, bottom: 40, left: 56 },
+          window: 30,
+          value: data.at(-1)?.value ?? 142.5,
+          stroke: 'var(--chart-line-primary)',
+          axisLabel: 'Price',
+          valuePrefix: '$',
+          yAxisPosition: 'left',
+          paused,
+          tooltip: true,
+          data,
+        },
+      }),
+    ),
+})
 
 const Message = UiSchema.TaggedEnum({
   Updated: {},
   Selected: { range: BrushRange },
 })
-const second = Date.UTC(2026, 10, 27, 12) / 1000
-const pointDate = (index: number) => Date.UTC(2026, 10, index + 1)
-const brushSeries = [12, 25, 15, 32, 17, 36, 43, 70, 62, 50, 58, 74].map((value, index) => ({
-  date: pointDate(index),
-  value,
-}))
-
 export const ChartPlaygrounds = Html.component({
   name: 'Showcase.ChartPlaygrounds',
   props: Schema.Struct({ kind: Schema.Literals(['live-line', 'brush', 'sunburst']) }),
-  model: Schema.Struct({ step: Schema.Natural, range: BrushRange }),
+  model: Schema.Struct({ playKey: Schema.Natural, range: Schema.NullOr(BrushRange) }),
   message: Message,
 }).make({
-  init: () => ({ step: 0, range: { start: pointDate(2), end: pointDate(8) } }),
+  init: () => ({ playKey: 0, range: null }),
   update: {
-    Updated: ($) => $.evolve({ step: $.model.step + 1 }),
+    Updated: ($) => $.evolve({ playKey: $.model.playKey + 1 }),
     Selected: ($, { range }) => $.evolve({ range }),
   },
-  view: (h, { step, range }) => {
+  view: (h, { playKey, range }) => {
     switch (h.props.kind) {
       case 'brush':
-        return h.div.class('space-y-3').children(
+        return h.div.class('w-full min-w-0 px-3 py-4 sm:px-4').children(
           TimeSeriesChart(h, {
-            key: 'revenue',
+            key: 'users',
             props: {
-              id: 'revenue-with-brush',
-              ariaLabel: 'Revenue by day',
-              kind: 'area',
-              width: 600,
-              height: 240,
-              data: brushSeries,
-              xDomain: [range.start, range.end],
+              id: 'users-with-brush',
+              ariaLabel: 'Users by day',
+              kind: 'line',
+              responsive: true,
+              height: 288,
+              data: lineChartDocsData,
+              series: [
+                {
+                  dataKey: 'users',
+                  label: 'Users',
+                  kind: 'line',
+                  color: 'var(--chart-line-primary)',
+                  strokeWidth: 2,
+                  fadeEdges: true,
+                },
+              ],
+              xAxis: { tickMode: 'data' },
+              yAxes: [],
+              yDomainTween: true,
+              tooltip: {},
+              ...(range === null ? {} : { xDomain: [range.start, range.end] }),
             },
           }),
           ChartBrush(h, {
-            key: 'revenue-brush',
+            key: 'users-brush',
             props: {
-              id: 'revenue-brush',
+              id: 'users-brush',
               ariaLabel: 'Visible dates',
-              data: brushSeries,
-              dataKey: 'value',
+              data: lineChartDocsData,
+              dataKey: 'users',
               selection: range,
-              width: 600,
+              responsive: true,
               height: 72,
+              color: 'var(--chart-line-primary)',
+              line: { horizontalInset: 40 },
             },
             onEmit: { SelectionObserved: ({ range }) => Message.Selected({ range }) },
           }),
         )
       case 'live-line':
-        return h.div.class('space-y-4').children(
-          Button(h, { shape: 'sharp', children: ['Update data'], onPress: Message.Updated() }),
-          LiveLineChart(h, {
-            key: 'live-requests',
-            props: {
-              id: 'live-requests',
-              ariaLabel: 'Live requests',
-              width: 600,
-              height: 280,
-              window: 30,
-              value: 42 + (step % 6) * 3,
-              badge: true,
-              tooltip: true,
-              pulse: true,
-              data: Array.from({ length: 35 }, (_, index) => ({
-                time: second + step * 2 + index,
-                value: 40 + ((index + step) % 9) * 2,
-              })),
-            },
-          }),
-        )
+        return LivePriceDemo(h, { key: 'live-price-demo' })
       case 'sunburst':
-        return h.div.class('space-y-4').children(
-          Button(h, { shape: 'sharp', children: ['Update data'], onPress: Message.Updated() }),
-          SunburstChart(h, {
-            key: 'subscriptions',
-            props: {
-              id: 'subscriptions',
-              ariaLabel: 'Subscriptions by market',
-              size: 280,
-              labels: {},
-              data: {
-                name: 'Subscriptions',
-                children: [
-                  {
-                    name: 'Europe',
-                    color: 'var(--chart-1)',
-                    children: [
-                      { name: 'North', value: 40 + step },
-                      { name: 'South', value: 20 },
-                    ],
-                  },
-                  {
-                    name: 'Americas',
-                    color: 'var(--chart-2)',
-                    children: [
-                      { name: 'North', value: 35 },
-                      { name: 'South', value: 20 + step },
-                    ],
-                  },
-                ],
-              },
-            },
+        return h.div.class('w-full min-w-0 space-y-3 px-3 py-4 sm:px-4').children(
+          Button(h, {
+            variant: 'secondary',
+            buttonSize: 'compact',
+            children: ['Replay reveal'],
+            onPress: Message.Updated(),
           }),
+          h.div.class('flex w-full justify-center').children(
+            SunburstChart(h, {
+              key: 'revenue',
+              props: {
+                id: 'revenue',
+                ariaLabel: 'Revenue by product, services, and partner channels',
+                size: 440,
+                labels: {},
+                hint: true,
+                playKey,
+                data: sunburstDocsData,
+              },
+            }),
+          ),
         )
     }
   },

@@ -7,6 +7,7 @@ import type { Html } from '@effect/ui/html'
 import { CommandMenu, type CommandMenuOptions } from './command-menu.js'
 import { shapeMap } from './lib/shape.js'
 import { cn } from './lib/utils.js'
+import { Button, type ButtonProps } from './button.js'
 
 export type CommandMenuDialogOptions<Msg, R = never> = View.Child.Options<
   DialogProps,
@@ -19,6 +20,7 @@ export type CommandMenuDialogOptions<Msg, R = never> = View.Child.Options<
   readonly title: string
   readonly description?: string
   readonly trigger?: View.Input<Msg, R>
+  readonly triggerButton?: Omit<ButtonProps<Msg, R>, 'onPress'>
   readonly menu: CommandMenuOptions<Msg, R>
   readonly panelClassName?: string
 }
@@ -50,8 +52,16 @@ export function CommandMenuDialog<Msg, R = never>(
           ),
         )
         .children(
-          options.trigger !== undefined &&
-            parts.trigger(h.button).attr('type', 'button').children(options.trigger),
+          (options.trigger !== undefined || options.triggerButton !== undefined) &&
+            parts.trigger(
+              Button(h, {
+                variant: 'secondary',
+                buttonSize: options.menu.size ?? 'default',
+                shape: options.menu.shape ?? 'rounded',
+                children: [h.span.children(options.trigger)],
+                ...options.triggerButton,
+              }),
+            ),
           parts.portal(h.dialog)?.children(
             parts
               .backdrop(h.div)

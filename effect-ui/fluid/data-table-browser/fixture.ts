@@ -1,7 +1,10 @@
-import { UiSchema } from '@effect/ui'
-import { BrowserHost, Html } from '@effect/ui/html'
-import { Effect, Schema } from 'effect'
+import { Route, UiSchema } from '@effect/ui'
+import { BrowserHost, BrowserRouter, Html } from '@effect/ui/html'
+import { Effect, Layer, Schema } from 'effect'
 import { DataTable, Filters, Sorting } from '../data-table.js'
+import { createInputCopyLayer } from '../input-copy.js'
+import { DataTableDemos } from '../../showcase/src/table-demos.js'
+import { defaults } from '../../showcase/src/preferences.js'
 import './styles.css'
 const Message = UiSchema.TaggedEnum({
   Filters: { filters: Filters },
@@ -156,9 +159,44 @@ const App = Html.component({
       h.output.id('result').children(JSON.stringify(m)),
     ),
 })
+const Advanced = Html.component({
+  name: 'DataTableCapabilities',
+  props: Schema.Struct({ variant: Schema.String }),
+  model: Schema.Void,
+  message: Schema.Never,
+}).make({
+  init: () => undefined,
+  update: ($) => $.model,
+  view: (h) =>
+    h.main
+      .class('mx-auto w-full min-w-0 max-w-[680px] px-6 py-6')
+      .children(DataTableDemos(h, { props: { appearance: defaults, variant: h.props.variant } })),
+})
+
+const FixtureRoutes = Route.union({
+  Index: Route.make('/', {
+    search: {
+      variant: Schema.optionalKey(Schema.String),
+      preset: Schema.optionalKey(Schema.String),
+    },
+  }),
+})
+
 const target = document.querySelector('#app')
 if (!target) throw new Error('Missing root')
 Effect.gen(function* () {
-  yield* BrowserHost.mountEffect(App, {}, target)
+  const variant = new URL(location.href).searchParams.get('variant')
+  if (variant) yield* BrowserHost.mountEffect(Advanced, { variant }, target)
+  else yield* BrowserHost.mountEffect(App, {}, target)
+  target.setAttribute('data-ready', '')
   return yield* Effect.never
-}).pipe(Effect.scoped, Effect.runFork)
+}).pipe(
+  Effect.provide(
+    Layer.merge(
+      createInputCopyLayer(document, navigator),
+      BrowserRouter.layer({ routes: FixtureRoutes }),
+    ),
+  ),
+  Effect.scoped,
+  Effect.runFork,
+)

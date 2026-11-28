@@ -11,7 +11,7 @@
   opacity: 1;
 }
 .fluid-data-table tr.is-active .fluid-data-table-hover,
-.fluid-data-table tr:hover .fluid-data-table-hover {
+.fluid-data-table:not([data-grid-no-hover]) tr:hover .fluid-data-table-hover {
   opacity: 1;
 }
 .fluid-data-table [data-grid-row]:focus-visible {

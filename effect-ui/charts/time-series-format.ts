@@ -56,7 +56,10 @@ export function timeSeriesTooltipRows(props: TimeSeriesProps, row: ChartPoint) {
       return [
         {
           label,
-          color: item.color ?? series?.color ?? '',
+          color:
+            item.colorDataKey === undefined
+              ? (item.color ?? series?.color ?? '')
+              : String(row[item.colorDataKey] ?? ''),
           value:
             typeof raw === 'string'
               ? raw
@@ -74,6 +77,33 @@ export function timeSeriesTooltipRows(props: TimeSeriesProps, row: ChartPoint) {
       color: item.color ?? props.color ?? 'var(--chart-1, #6366f1)',
       value: formatTimeSeriesValue(row[item.dataKey], seriesUnit(props, item)),
     })),
+    ...(props.bands ?? []).flatMap((band) => {
+      if (band.showInTooltip === false) return []
+      const low = row[band.lowerKey],
+        high = row[band.upperKey]
+      if (
+        typeof low !== 'number' ||
+        !Number.isFinite(low) ||
+        typeof high !== 'number' ||
+        !Number.isFinite(high)
+      )
+        return []
+      const unit =
+        props.yAxes?.find(
+          (axis) => String(axis.yAxisId ?? 'left') === String(band.yAxisId ?? 'left'),
+        )?.unit ?? props.unit
+      return [
+        {
+          label:
+            band.label ??
+            (band.upperKey === band.lowerKey
+              ? band.upperKey
+              : `${band.lowerKey} – ${band.upperKey}`),
+          color: band.fill ?? 'var(--chart-line-primary)',
+          value: `${formatTimeSeriesValue(low, unit)} – ${formatTimeSeriesValue(high, unit)}`,
+        },
+      ]
+    }),
     ...(props.tooltip?.includeDetail !== false && typeof detail === 'string'
       ? [{ label: detail, color: '', value: '' }]
       : []),

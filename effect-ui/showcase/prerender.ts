@@ -4,18 +4,21 @@ import { InputCopyWrite } from '@effect-ui-visuals/fluid/input-copy'
 import { Effect, Layer, Schema } from 'effect'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { albums } from '../ramka/examples/shareable-albums-data'
 import { App } from './src/app'
 import { pages, Routes } from './src/routes'
 
+const outDir = process.env.SHOWCASE_OUT_DIR ?? 'dist'
 const manifest = Schema.decodeUnknownSync(
   Schema.Record(
     Schema.String,
     Schema.Struct({
+      file: Schema.optionalKey(Schema.String),
       css: Schema.optionalKey(Schema.Array(Schema.String)),
       imports: Schema.optionalKey(Schema.Array(Schema.String)),
     }),
   ),
-)(JSON.parse(await readFile('dist/.vite/manifest.json', 'utf8')))
+)(JSON.parse(await readFile(join(outDir, '.vite/manifest.json'), 'utf8')))
 const styleMarkup = (module: string) => {
   const visited = new Set(['index.html'])
   const styles = new Set<string>()
@@ -30,22 +33,84 @@ const styleMarkup = (module: string) => {
 }
 const polarStyles = styleMarkup('src/polar-demo.ts')
 const cartesianStyles = styleMarkup('src/cartesian-demo.ts')
+const lineStyles = styleMarkup('src/line-demo.ts')
 const timeSeriesStyles = styleMarkup('src/chart-demos.ts')
 const specialtyStyles = styleMarkup('src/specialty-demos.ts')
 const tableStyles = styleMarkup('src/table-demos.ts')
 const playgroundStyles = styleMarkup('src/chart-playgrounds.ts')
 const atomStyles = styleMarkup('src/chart-atom-demos.ts')
 const mapStyles = styleMarkup('src/choropleth-demo.ts')
-const template = await readFile('dist/index.html', 'utf8')
-await mkdir('dist/install/patches', { recursive: true })
+const utilityStyles = styleMarkup('src/chart-utilities-demo.ts')
+const chartDeltaStyles = styleMarkup('src/chart-delta-demo.ts')
+const particleLineStyles = styleMarkup('src/particle-line-demo.ts')
+const radialStyles = styleMarkup('src/radial-demo.ts')
+const guideStyles = styleMarkup('src/chart-guides-demo.ts')
+const guideRoutes = new Set(['Band', 'Weekends', 'Deadline', 'TrendLine'])
+const entryModules: Partial<Record<(typeof Routes.Type)['_tag'], readonly string[]>> = {
+  Home: ['landing-gallery'],
+  Gallery: ['ramka-demos'],
+  Button: ['button-demos'],
+  Breadcrumb: ['breadcrumb-playground'],
+  Calendar: ['calendar-playground', 'date-demos'],
+  DatePicker: ['date-picker-playground', 'date-demos'],
+  Dropdown: ['dropdown-playground'],
+  Combobox: ['combobox-playground', 'combobox-demos'],
+  Accordion: ['accordion-playground'],
+  Banner: ['banner-playground'],
+  Card: ['card-playground'],
+  CommandMenu: ['command-specimens'],
+  FluidHover: ['system-docs'],
+  Motion: ['system-docs'],
+  Reveal: ['system-docs'],
+  Scrollbars: ['system-docs'],
+  Sizes: ['system-docs'],
+  Skill: ['system-docs'],
+  Surfaces: ['system-docs'],
+  Typography: ['system-docs'],
+}
+const preloadMarkup = (route: typeof Routes.Type) => {
+  const files = (entryModules[route._tag] ?? []).flatMap((module) => {
+    const file = manifest[`src/${module}.ts`]?.file
+    return file?.endsWith('.js') ? [file] : []
+  })
+  return [...new Set(files)]
+    .map((asset) => '<link rel="modulepreload" crossorigin href="/' + asset + '">')
+    .join('')
+}
+const utilityRoutes = [
+  'PatternArea',
+  'BarDepth',
+  'BarSquares',
+  'ReferenceArea',
+  'Projection',
+  'Segment',
+  'Markers',
+  'ChartComposition',
+]
+const template = await readFile(join(outDir, 'index.html'), 'utf8')
+await mkdir(join(outDir, 'install/patches'), { recursive: true })
 await Promise.all([
-  copyFile('../../tests/effect-ui-consumer/package.json', 'dist/install/package.json'),
+  copyFile('../../tests/effect-ui-consumer/package.json', join(outDir, 'install/package.json')),
   copyFile(
     '../sdk/ui-kit-22128c6-dialog-keyboard.patch',
-    'dist/install/patches/ui-kit-22128c6-dialog-keyboard.patch',
+    join(outDir, 'install/patches/ui-kit-22128c6-dialog-keyboard.patch'),
   ),
 ])
-for (const { route } of [...pages, { route: Routes.NotFound({ params: { '*': '404' } }) }]) {
+const regularDocuments = [...pages, { route: Routes.NotFound({ params: { '*': '404' } }) }]
+const photoDocuments = albums.flatMap(({ photos }) =>
+  photos.map(({ id }) => ({
+    route: Routes.Gallery({ search: { photo: id } }),
+    file: `/ramka/album-share/${id}.html`,
+  })),
+)
+const documents = [
+  ...regularDocuments.map(({ route }) => {
+    const url = Routes.print(route)
+    return { route, file: url === '/' ? 'index.html' : url + '.html' }
+  }),
+  ...photoDocuments,
+]
+for (const { route, file } of documents) {
   const url = Routes.print(route)
   const rendered = await Effect.runPromise(
     HtmlServer.renderToHtml(App, Router.props(Routes), { static: true }).pipe(
@@ -57,33 +122,46 @@ for (const { route } of [...pages, { route: Routes.NotFound({ params: { '*': '40
       ),
     ),
   )
-  const path = join('dist', url === '/' ? 'index.html' : url + '.html')
+  const path = join(outDir, file)
   const payload = JSON.stringify(rendered.state).replaceAll('<', '\\u003c')
   await mkdir(dirname(path), { recursive: true })
   await writeFile(
     path,
     template
       .replace('<!--title-->', () => rendered.head)
+      .replace('<!--route-preload-->', () => preloadMarkup(route))
       .replace('<!--route-css-->', () =>
         route._tag === 'Pie' || route._tag === 'Ring'
           ? polarStyles
-          : ['Bar', 'Composed', 'Candlestick', 'Scatter'].includes(route._tag)
-            ? cartesianStyles
-            : ['Funnel', 'Heatmap', 'Sankey', 'Radar'].includes(route._tag)
-              ? specialtyStyles
-              : ['Home', 'Gauge', 'Line', 'Area', 'StatFlow', 'Maximize'].includes(route._tag)
-                ? timeSeriesStyles
-                : route._tag === 'DataTable'
-                  ? tableStyles
-                  : ['LiveLine', 'Brush', 'Sunburst'].includes(route._tag)
-                    ? playgroundStyles
-                    : ['Legend', 'TooltipBox', 'SeriesPointMarker', 'BarSkeleton'].includes(
-                          route._tag,
-                        )
-                      ? atomStyles
-                      : route._tag === 'Choropleth'
-                        ? mapStyles
-                        : '',
+          : route._tag === 'Line'
+            ? lineStyles
+            : ['Bar', 'Composed', 'Candlestick', 'Scatter'].includes(route._tag)
+              ? cartesianStyles
+              : ['Funnel', 'Heatmap', 'Sankey', 'Radar'].includes(route._tag)
+                ? specialtyStyles
+                : ['Home', 'Gauge', 'Area', 'StatFlow', 'Maximize'].includes(route._tag)
+                  ? timeSeriesStyles
+                  : route._tag === 'DataTable'
+                    ? tableStyles
+                    : ['LiveLine', 'Brush', 'Sunburst'].includes(route._tag)
+                      ? playgroundStyles
+                      : ['Legend', 'TooltipBox', 'SeriesPointMarker', 'BarSkeleton'].includes(
+                            route._tag,
+                          )
+                        ? atomStyles
+                        : route._tag === 'Choropleth'
+                          ? mapStyles
+                          : utilityRoutes.includes(route._tag)
+                            ? utilityStyles
+                            : route._tag === 'ProfitLossLine' || route._tag === 'Sparkline'
+                              ? chartDeltaStyles
+                              : route._tag === 'ParticleLine'
+                                ? particleLineStyles
+                                : route._tag === 'RadialChart'
+                                  ? radialStyles
+                                  : guideRoutes.has(route._tag)
+                                    ? guideStyles
+                                    : '',
       )
       .replace('<!--app-html-->', () => rendered.html)
       .replace('<!--app-state-->', () => payload),

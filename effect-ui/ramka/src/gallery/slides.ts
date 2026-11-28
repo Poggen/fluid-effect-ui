@@ -180,16 +180,16 @@ export function attachSlides(
       refit()
   }
   const settle = () => {
-    if (disposed || !read().open) return
+    if (disposed || !read().open || programmatic) return
+    const userScroll = locked
     if (scrollFrame !== 0) {
       window.cancelAnimationFrame(scrollFrame)
       frames.delete(scrollFrame)
       scrollFrame = 0
     }
     releaseLock()
-    programmatic = false
     refitIfResized()
-    if (!resizing) publishIndex()
+    if (userScroll && !resizing) publishIndex()
     options.onScroll?.()
   }
   const armIdleFallback = () => {

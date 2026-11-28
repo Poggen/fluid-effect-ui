@@ -44,6 +44,7 @@ export const InputMessageEvents = UiSchema.TaggedEnum({
 export const InputMessageProps = Schema.Struct({
   id: Schema.String,
   value: Schema.String,
+  actionSlots: Schema.optionalKey(Schema.Boolean),
   files: Schema.optionalKey(Schema.Array(MessageFile)),
   queue: Schema.optionalKey(Schema.Array(QueuedMessage)),
   disabled: Schema.optionalKey(Schema.Boolean),
@@ -57,6 +58,8 @@ export const InputMessageProps = Schema.Struct({
   size: Schema.optionalKey(Schema.Literals(['compact', 'default'])),
   shape: Schema.optionalKey(Schema.Literals(['pill', 'rounded', 'sharp'])),
   placeholder: Schema.optionalKey(Schema.String),
+  placeholderSuggestion: Schema.optionalKey(Schema.String),
+  suggestions: Schema.optionalKey(Schema.Array(Schema.String)),
   textareaLabel: Schema.optionalKey(Schema.String),
   textareaDescribedBy: Schema.optionalKey(Schema.String),
   textareaClassName: Schema.optionalKey(Schema.String),

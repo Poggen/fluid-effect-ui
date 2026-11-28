@@ -1,3 +1,4 @@
+import type { Band, Weekends, Deadline, TrendLine } from './guide-options'
 import type { ReferenceAreaProps } from './reference-area-options'
 import type { PatternLayer } from '../kit/pattern/types'
 import type { GradientLayer } from '../kit/gradients'
@@ -93,6 +94,10 @@ export const LineSeriesTerminalMarker = (props: Readonly<LineSeriesTerminalMarke
   layer('terminalMarker', props)
 
 export type CartesianLayer<Row = unknown> =
+  | ConfigurationLayer<'band', Band>
+  | ConfigurationLayer<'weekends', Weekends>
+  | ConfigurationLayer<'deadline', Deadline>
+  | ConfigurationLayer<'trendLine', TrendLine>
   | ConfigurationLayer<'tooltip', Readonly<ChartTooltipProps<Row>>>
   | PatternLayer
   | GradientLayer

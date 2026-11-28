@@ -85,6 +85,9 @@ interface EventMarkerGroup {
   readonly items: ReadonlyArray<Readonly<ChartMarker>>
 }
 
+const hasMarkerAction = (item: Readonly<ChartMarker>) =>
+  item.onClick !== undefined || (item.href !== undefined && item.href !== '')
+
 const SHADOW_FILL = 'black'
 
 const MARKER_BORDER = 'var(--chart-marker-border)'
@@ -180,7 +183,7 @@ function eventMarker({ id, mi, groups, set }: EventMarkerOptions) {
       { ...icon(0, ICON_DY, it.icon), key: `${itemKey}:icon` },
     ]
 
-    const hasAction = it.onClick !== undefined || (it.href !== undefined && it.href !== '')
+    const hasAction = hasMarkerAction(it)
 
     const press: SceneNode = {
       kind: 'group',
@@ -299,7 +302,10 @@ function eventMarker({ id, mi, groups, set }: EventMarkerOptions) {
     children.push(restBody, {
       kind: 'rect',
       key: `${key}:hit`,
-      className: 'bkm-evt-hit',
+      className:
+        n === 1 && first !== undefined && hasMarkerAction(first)
+          ? `bkm-evt-hit bkm-evt-act bkm-evt-act-${mi}-${gi}-0`
+          : 'bkm-evt-hit',
       x: -size * 0.75,
       y: -size,
       width: size * 1.5,

@@ -41,21 +41,48 @@ for (const [name, launch, options] of [
     }
 
     const switchButton = page.getByRole('switch', { name: 'Notifications' })
-    assert.equal(await switchButton.getAttribute('aria-checked'), 'true')
+    await expect(switchButton).not.toBeChecked()
     await switchButton.press('Space')
-    await page.locator('[role="switch"][aria-checked="false"]').first().waitFor()
-    assert.equal(await switchButton.getAttribute('aria-checked'), 'false')
+    await expect(switchButton).toBeChecked()
 
-    const tablist = page.getByRole('tablist', { name: 'Preview mode' })
-    await tablist.getByRole('tab', { name: 'Preview' }).press('ArrowRight')
-    await page.getByRole('tabpanel', { name: 'Code' }).waitFor()
-    assert.equal(
-      await tablist.getByRole('tab', { name: 'Code' }).getAttribute('aria-selected'),
-      'true',
+    const basic = page.getByRole('region', { name: 'Basic', exact: true })
+    const inspect = basic.getByRole('switch', { name: 'Inspect' })
+    await inspect.press('Space')
+    const bounds = await switchButton.boundingBox()
+    assert.ok(bounds)
+    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+    await expect(basic.locator('output[aria-label="Element measurements"]')).toHaveText(
+      /\d+ × \d+ · padding/u,
     )
+    await inspect.press('Space')
+    await expect(basic.locator('output[aria-label="Element measurements"]')).toHaveCount(0)
+
+    const tablist = basic.getByRole('tablist', { name: 'Preview mode' })
+    const hasSelectionBackground = (tab) =>
+      tab.evaluate((element) => {
+        const indicator = element.parentElement?.querySelector('[data-tabs-selected-pill]')
+        return (
+          indicator instanceof HTMLElement &&
+          (indicator.getBoundingClientRect().width > 0 ||
+            getComputedStyle(element).backgroundColor ===
+              getComputedStyle(indicator).backgroundColor)
+        )
+      })
+    const previewTab = tablist.getByRole('tab', { name: 'Preview' })
+    assert.equal(await hasSelectionBackground(previewTab), true)
+    await previewTab.press('ArrowRight')
+    await page.getByRole('tabpanel', { name: 'Code' }).waitFor()
+    const codeTab = tablist.getByRole('tab', { name: 'Code' })
+    await expect(codeTab).toHaveAttribute('aria-selected', 'true')
+    assert.equal(await hasSelectionBackground(codeTab), true)
+    await expect(
+      page
+        .getByRole('region', { name: 'Disabled', exact: true })
+        .getByRole('tab', { name: 'Preview' }),
+    ).toHaveAttribute('aria-selected', 'true')
     await tablist.getByRole('tab', { name: 'Preview' }).click()
     await switchButton.waitFor()
-    assert.equal(await switchButton.getAttribute('aria-checked'), 'false')
+    await expect(switchButton).toBeChecked()
 
     await page.evaluate(() => {
       window.__showcaseRouterProbe = 'same root'
@@ -63,7 +90,7 @@ for (const [name, launch, options] of [
     await page.getByRole('link', { name: 'Input', exact: true }).click()
     await page.getByRole('heading', { name: 'Input', exact: true }).waitFor()
     assert.equal(await page.evaluate(() => window.__showcaseRouterProbe), 'same root')
-    const input = page.getByRole('textbox', { name: 'Name' })
+    const input = page.getByRole('region', { name: 'Basic', exact: true }).getByRole('textbox')
     await input.fill('A native controlled input')
     assert.equal(await input.inputValue(), 'A native controlled input')
     await page.goBack()
@@ -71,15 +98,15 @@ for (const [name, launch, options] of [
     assert.equal(await page.evaluate(() => window.__showcaseRouterProbe), 'same root')
 
     await page.getByRole('link', { name: 'Dialog', exact: true }).click()
-    const trigger = page.getByRole('button', { name: 'Edit profile', exact: true })
+    const trigger = page.getByRole('button', { name: 'Open dialog', exact: true })
     await trigger.click()
     await page
-      .getByRole('dialog', { name: 'Edit profile' })
+      .getByRole('dialog', { name: 'Create teamspace' })
       .locator('[data-fluid-dialog-panel]')
       .waitFor()
     await page.keyboard.press('Escape')
     await page.locator('[data-fluid-dialog-panel]').waitFor({ state: 'hidden' })
-    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Edit profile')
+    await expect(trigger).toBeFocused()
     const liveCharts = {
       '/charts/area': '[data-chart-surface] svg',
       '/charts/bar': '[data-cartesian-surface] svg',
@@ -102,6 +129,13 @@ for (const [name, launch, options] of [
       const url = new URL(href, origin)
       await page.goto(url.href)
       await page.locator('#app[data-adopted]').waitFor()
+      if (url.pathname.startsWith('/components/') || url.pathname.startsWith('/charts/')) {
+        assert.equal(
+          (await page.locator('main section[aria-labelledby^="specimen-"]').count()) > 0,
+          true,
+          url.pathname + ' keeps documentation visible through adoption',
+        )
+      }
       await page.waitForFunction((title) => document.title === title, name + ' · Effect UI Visuals')
       if (url.pathname !== '/') await page.locator('main h1').first().waitFor()
       hydrated.push(url.pathname)
@@ -127,9 +161,10 @@ for (const [name, launch, options] of [
         assert.equal(await notifications.getAttribute('aria-checked'), 'false')
       }
       if (url.pathname === '/surfaces') {
-        const outer = page.locator('[data-slot="elevated"]').first()
-        const inner = outer.locator('[data-slot="elevated"]')
-        assert.match(await outer.getAttribute('class'), /bg-surface-3 shadow-surface-1/)
+        const specimen = page.locator('[data-surface-specimen="elevated"]')
+        const outer = specimen.locator('[data-slot="elevated"].bg-surface-3')
+        const inner = outer.locator('[data-slot="elevated"].bg-surface-5')
+        assert.match(await outer.getAttribute('class'), /bg-surface-3 shadow-surface-3/)
         assert.match(await inner.getAttribute('class'), /bg-surface-5 shadow-surface-5/)
         for (const layer of [outer, inner]) {
           const paint = await layer.evaluate((node) => {

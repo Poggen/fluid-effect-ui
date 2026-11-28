@@ -1,3 +1,4 @@
+import { Band, Weekends, Deadline, TrendLine } from './guide-props'
 import { Schema } from 'effect'
 import { TimeSeriesReferenceArea, TimeSeriesTooltipRow, TimeSeriesUnit } from './time-series-props'
 
@@ -33,6 +34,9 @@ const Spring = Schema.Struct({
   mass: optionalNumber,
 })
 const commonLayers = [
+  Schema.Struct({ kind: Schema.Literal('weekends'), props: Weekends }),
+  Schema.Struct({ kind: Schema.Literal('deadline'), props: Deadline }),
+  Schema.Struct({ kind: Schema.Literal('trendLine'), props: TrendLine }),
   layer('grid', {
     horizontal: optionalBoolean,
     vertical: optionalBoolean,
@@ -112,6 +116,9 @@ const commonLayers = [
 ] as const
 const lineFields = {
   ...seriesFields,
+  catmullRomAlpha: Schema.optionalKey(
+    Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 1 })),
+  ),
   strokeWidth: optionalNumber,
   fillOpacity: optionalNumber,
   showMarkers: optionalBoolean,
@@ -174,6 +181,7 @@ export const BarLayer = Schema.Union([
     squareRadius: optionalNumber,
     squareFit: optionalBoolean,
     useGradient: optionalBoolean,
+    patternPreset: Schema.optionalKey(Schema.Literal('diagonal')),
     gradientStops: Schema.optionalKey(
       Schema.Array(Schema.Struct({ offset: Schema.Finite, color: Schema.String })),
     ),
@@ -207,6 +215,7 @@ export const BarLayer = Schema.Union([
   }),
 ])
 export const ComposedLayer = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal('band'), props: Band }),
   ...commonLayers,
   layer('referenceArea', { ...TimeSeriesReferenceArea.fields, axisLabelColor: optionalString }),
   layer('line', lineFields),
@@ -221,6 +230,8 @@ const base = {
   ariaLabel: Schema.String,
   ariaDescription: optionalString,
   width: optionalNumber,
+  responsive: Schema.optionalKey(Schema.Boolean),
+  aspectRatio: Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThan(0))),
   height: optionalNumber,
   xDataKey: optionalString,
   unit,
@@ -242,10 +253,12 @@ const base = {
   stacked: optionalBoolean,
   stackGap: optionalNumber,
   barGap: optionalNumber,
+  legendHoveredIndex: Schema.optionalKey(Schema.NullOr(Schema.Natural)),
 }
 export const BarChartProps = Schema.Struct({
   ...base,
   layers: Schema.Array(BarLayer),
+  hoverIndicator: optionalBoolean,
   orientation: Schema.optionalKey(Schema.Literals(['vertical', 'horizontal'])),
   barWidth: optionalNumber,
   missingValues: Schema.optionalKey(Schema.Literal('gap')),

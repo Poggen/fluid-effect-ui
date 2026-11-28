@@ -1,4 +1,286 @@
 // Built from shared Bklit TypeScript geometry, drawing and scoped lifecycles. MIT; see NOTICE.
+// effect-ui/chart-core/cartesian/native-tooltip.ts
+import { orderChartTooltipPoints, resolveChartTooltipAnchor } from "@tanstack/charts/tooltip/model";
+
+// effect-ui/chart-core/cartesian/tooltip-box-resource.ts
+import { attachSpring, cancelFrame, frame, motionValue } from "motion-dom";
+
+// effect-ui/chart-core/kit/html-motion.ts
+import { HTMLVisualElement, createAnimationState } from "motion-dom";
+function mountHtmlMotion(element, initial, props, reducedMotion) {
+  let visual = new HTMLVisualElement({
+    visualState: {
+      latestValues: initial,
+      renderState: { style: {}, transform: {}, transformOrigin: {}, vars: {} }
+    },
+    props,
+    presenceContext: null,
+    reducedMotionConfig: reducedMotion
+  }), animation = createAnimationState(visual);
+  return visual.animationState = animation, visual.mount(element), visual.render(), animation.animateChanges(), {
+    render: () => {
+      visual.render();
+    },
+    update(next) {
+      visual.update(next, null), visual.render(), animation.animateChanges();
+    },
+    destroy() {
+      for (let value of visual.values.values())
+        value.stop();
+      visual.unmount();
+    }
+  };
+}
+
+// effect-ui/chart-core/cartesian/tooltip-box-geometry.ts
+function tooltipBoxTarget(props, size) {
+  let offset = props.offset ?? 16, flipped = props.x + size.width + offset > props.containerWidth;
+  return {
+    left: Math.max(0, Math.min(flipped ? props.x - offset - size.width : props.x + offset, props.containerWidth - size.width)),
+    top: Math.max(offset, Math.min(props.y - size.height / 2, props.containerHeight - size.height - offset)),
+    flipped
+  };
+}
+
+// effect-ui/chart-core/cartesian/tooltip-box-resource.ts
+function measurementChanged(previous, next) {
+  return !Object.is(previous.x, next.x) || !Object.is(previous.y, next.y) || !Object.is(previous.containerWidth, next.containerWidth) || !Object.is(previous.containerHeight, next.containerHeight) || !Object.is(previous.offset ?? 16, next.offset ?? 16) || !Object.is(previous.left, next.left) || !Object.is(previous.top, next.top) || previous.animate !== !1 !== (next.animate !== !1);
+}
+function mountOccurrence(element, body, first, capabilities) {
+  let reducedMotion = capabilities.reducedMotion ?? "never", size = { width: 180, height: 80 }, measured = !1, disposed = !1, pendingFlipReconciliation = !0, observesSize = typeof ResizeObserver < "u", props = first, target = tooltipBoxTarget(props, size), flip = target.flipped, left = motionValue(target.left), top = motionValue(target.top), spring = props.springConfig ?? { stiffness: 100, damping: 20 }, releaseLeft = attachSpring(left, target.left, spring), releaseTop = attachSpring(top, target.top, spring), staticPosition = { left: props.x, top: props.y }, position = () => {
+    if (props.entrance === !1)
+      return staticPosition;
+    return props.animate === !1 ? staticPosition : {
+      left: props.left ?? capabilities.left?.get() ?? left.get(),
+      top: props.top ?? capabilities.top?.get() ?? top.get()
+    };
+  }, paintPosition = () => {
+    let current = position();
+    element.style.left = `${current.left}px`, element.style.top = `${current.top}px`;
+  }, schedulePosition = () => {
+    if (props.entrance !== !1 && props.animate !== !1)
+      frame.render(paintPosition);
+  }, releaseLeftPaint = left.on("change", () => {
+    if (props.left === void 0 && capabilities.left === void 0)
+      schedulePosition();
+  }), releaseTopPaint = top.on("change", () => {
+    if (props.top === void 0 && capabilities.top === void 0)
+      schedulePosition();
+  }), releaseSourceLeft = capabilities.left?.on("change", () => {
+    if (props.left === void 0)
+      schedulePosition();
+  }), releaseSourceTop = capabilities.top?.on("change", () => {
+    if (props.top === void 0)
+      schedulePosition();
+  });
+  paintPosition();
+  let outerProps = () => ({
+    initial: props.entrance === !1 ? !1 : { opacity: 0 },
+    animate: { opacity: 1 },
+    transition: { duration: 0.1 }
+  }), enterOuter = () => {
+    if (props.entrance === !1)
+      return element.style.removeProperty("opacity"), null;
+    return mountHtmlMotion(element, { opacity: 0 }, outerProps(), reducedMotion);
+  }, outer = enterOuter(), paintOrigin = () => {
+    body.style.transformOrigin = body.dataset.bkmTooltipTransformOrigin ?? (props.flipped ?? flip ? "right top" : "left top");
+  }, paintPlainPanel = () => {
+    body.style.opacity = body.dataset.bkmTooltipOpacity ?? "", body.style.transform = body.dataset.bkmTooltipTransform ?? "";
+  }, enterBody = () => {
+    let flipped = props.flipped ?? flip;
+    if (paintOrigin(), props.entrance === !1)
+      return paintPlainPanel(), null;
+    let initial = { opacity: 0, scale: 0.85, x: flipped ? 20 : -20 };
+    return mountHtmlMotion(body, initial, {
+      initial,
+      animate: { opacity: 1, scale: 1, x: 0 },
+      transition: { type: "spring", stiffness: 300, damping: 25 }
+    }, reducedMotion);
+  }, inner = enterBody(), updatePosition = () => {
+    if (props.animate === !1)
+      staticPosition = target;
+    else {
+      if (props.left === void 0 && capabilities.left === void 0)
+        left.set(target.left);
+      if (props.top === void 0 && capabilities.top === void 0)
+        top.set(target.top);
+    }
+  }, retarget = () => {
+    target = tooltipBoxTarget(props, size), updatePosition(), paintPosition();
+  }, reconcileFlip = (nextFlip, entranceChanged = !1) => {
+    if (paintOrigin(), nextFlip !== flip || entranceChanged)
+      flip = nextFlip, inner?.destroy(), inner = enterBody();
+    element.dataset.placement = props.flipped ?? flip ? "left" : "right";
+  }, readPositiveSize = () => ({
+    width: element.offsetWidth || size.width,
+    height: element.offsetHeight || size.height
+  }), acceptObservedSize = () => {
+    if (disposed)
+      return;
+    let nextSize = readPositiveSize();
+    if (nextSize.width === size.width && nextSize.height === size.height && !pendingFlipReconciliation)
+      return;
+    size = nextSize, pendingFlipReconciliation = !1, retarget(), reconcileFlip(target.flipped);
+  }, update = (next) => {
+    let entranceChanged = props.entrance !== !1 !== (next.entrance !== !1), measure = !measured || !observesSize && measurementChanged(props, next);
+    props = next;
+    let nextFlip = tooltipBoxTarget(props, size).flipped, nextSpring = props.springConfig ?? { stiffness: 100, damping: 20 };
+    if (spring.stiffness !== nextSpring.stiffness || spring.damping !== nextSpring.damping)
+      releaseLeft(), releaseTop(), spring = nextSpring, releaseLeft = attachSpring(left, left.get(), spring), releaseTop = attachSpring(top, top.get(), spring);
+    if (measure)
+      size = readPositiveSize(), measured = !0;
+    if (retarget(), entranceChanged)
+      outer?.destroy(), outer = enterOuter();
+    else
+      outer?.update(outerProps());
+    reconcileFlip(nextFlip, entranceChanged);
+  };
+  update(first);
+  let sizeObserver = observesSize ? new ResizeObserver(acceptObservedSize) : void 0;
+  if (sizeObserver)
+    sizeObserver.observe(element, { box: "border-box" });
+  else
+    frame.read(acceptObservedSize, !0);
+  return {
+    update,
+    restartEntrance() {
+      outer?.destroy(), inner?.destroy(), outer = enterOuter(), inner = enterBody();
+    },
+    refreshPresentation() {
+      if (paintOrigin(), props.entrance === !1)
+        paintPlainPanel();
+      else
+        inner?.render();
+    },
+    destroy() {
+      disposed = !0, sizeObserver?.disconnect(), cancelFrame(acceptObservedSize), releaseSourceLeft?.(), releaseSourceTop?.(), releaseLeftPaint(), releaseTopPaint(), cancelFrame(paintPosition), releaseLeft(), releaseTop(), outer?.destroy(), inner?.destroy(), left.destroy(), top.destroy();
+    }
+  };
+}
+function createTooltipBoxResource(element, capabilities = {}) {
+  let body = element.querySelector(".ts-chart-tooltip__body");
+  if (!body)
+    throw TypeError("TooltipBox requires its view-owned panel");
+  if (body.classList.add(..."min-w-[140px] overflow-hidden rounded-lg text-chart-tooltip-foreground shadow-lg".split(" ")), body.style.backgroundColor === "")
+    body.classList.add("bg-chart-tooltip-background");
+  if (body.style.backdropFilter === "")
+    body.classList.add("backdrop-blur-md");
+  element.dataset.bkmTooltipMotion = "", element.classList.add(..."pointer-events-none absolute z-50".split(" "));
+  let occurrence, observer = new MutationObserver(() => {
+    occurrence?.refreshPresentation();
+  });
+  return observer.observe(body, {
+    attributes: !0,
+    attributeFilter: [
+      "data-bkm-tooltip-transform-origin",
+      "data-bkm-tooltip-opacity",
+      "data-bkm-tooltip-transform"
+    ]
+  }), {
+    show(props, containerChanged = !1) {
+      if (element.hidden = !1, occurrence) {
+        if (occurrence.update(props), containerChanged)
+          occurrence.restartEntrance();
+      } else
+        occurrence = mountOccurrence(element, body, props, capabilities);
+    },
+    hide() {
+      occurrence?.destroy(), occurrence = void 0, element.hidden = !0;
+    },
+    destroy() {
+      observer.disconnect(), occurrence?.destroy(), occurrence = void 0, element.hidden = !0, delete element.dataset.bkmTooltipMotion;
+    }
+  };
+}
+
+// effect-ui/chart-core/cartesian/native-tooltip.ts
+var nativeTooltip = function(element, horizontalBars = () => !1, park = () => {}) {
+  return {
+    id: "bklit-native-tooltip",
+    __chartExtensionType: "tooltip",
+    __chartTooltipHost: "dom",
+    create(context) {
+      context.container.append(element);
+      let options = {}, resource = createTooltipBoxResource(element);
+      return element.classList.add(...nativeTooltipClasses.split(" ")), element.setAttribute("role", "status"), element.setAttribute("aria-live", "polite"), element.hidden = !0, {
+        update: (next) => {
+          options = next;
+        },
+        paint: (next) => {
+          element.hidden = !1;
+          let points = orderChartTooltipPoints(next.points, next.scene, options.sort), anchor = resolveChartTooltipAnchor(next.point, points, next.scene, next.pointer, options, next.focus);
+          if (horizontalBars())
+            anchor = { x: Math.max(0, ...points.map((point) => point.x)), y: next.point.y };
+          element.dataset.sticky = String(next.pinned);
+          let { motion } = options, geometry = {
+            x: anchor.x,
+            y: anchor.y,
+            containerWidth: next.scene.width,
+            containerHeight: next.scene.height,
+            offset: options.offset ?? 16,
+            animate: motion !== !1 && !(motion?.type === "tween" && motion.duration === 0),
+            springConfig: motion !== !1 && motion !== void 0 && motion.type === "spring" ? { stiffness: motion.stiffness ?? 100, damping: motion.damping ?? 20 } : { stiffness: 100, damping: 20 }
+          };
+          resource.show(horizontalBars() ? geometry : { ...geometry, top: anchor.y });
+        },
+        hide: () => {
+          resource.hide();
+        },
+        contains: (target) => target instanceof Node && element.contains(target),
+        destroy: () => {
+          resource.destroy(), park();
+        }
+      };
+    }
+  };
+}, nativeTooltipClasses = "absolute z-[50] max-w-none p-0 border-none rounded-none bg-transparent text-inherit shadow-none [font:inherit] pointer-events-none [overflow-wrap:anywhere] select-none data-[sticky=true]:pointer-events-auto data-[sticky=true]:select-text";
+
+// effect-ui/chart-core/cartesian/tooltip-attachment.ts
+function acquireTooltipAttachment(surface, element) {
+  let origin = element.ownerDocument.createComment("Chart tooltip origin");
+  element.before(origin);
+  let released = !1, attach = () => {
+    if (!released && element.parentElement !== surface)
+      surface.append(element);
+  };
+  return attach(), {
+    attach,
+    park: () => {
+      if (!released)
+        origin.after(element);
+    },
+    release: () => {
+      if (released)
+        return;
+      released = !0, origin.replaceWith(element);
+    }
+  };
+}
+
+// effect-ui/charts/plot-viewport.ts
+var responsive = (props) => props.responsive === !0 && props.width === void 0, ratio = (props) => props.height === void 0 ? props.aspectRatio : void 0;
+function plotServerSize(props, defaultHeight) {
+  let width = props.width ?? 640, aspect = ratio(props), height = props.height ?? (aspect === void 0 ? defaultHeight : width / aspect);
+  return { width, height };
+}
+function plotHostSize(props, defaultHeight) {
+  let aspect = ratio(props);
+  return {
+    ...responsive(props) ? {} : { width: props.width ?? 640 },
+    ...aspect === void 0 ? { height: props.height ?? defaultHeight } : { aspectRatio: aspect }
+  };
+}
+function plotStyle(props, defaultHeight) {
+  let aspect = ratio(props);
+  return {
+    width: responsive(props) ? "100%" : `${props.width ?? 640}px`,
+    height: aspect === void 0 ? `${props.height ?? defaultHeight}px` : "",
+    aspectRatio: aspect === void 0 ? "" : String(aspect),
+    maxWidth: "100%"
+  };
+}
+var squarePatternId = (id, index) => `square-pattern-${Array.from(id, (character) => character.codePointAt(0)?.toString(16)).join("-")}-${index}`;
+
 // effect-ui/charts/candlestick-engine-entry.ts
 import { Option as Option3 } from "effect";
 
@@ -110,7 +392,7 @@ var resolveMarker = function(style, seriesStroke, animate = !0) {
         stroke: positive,
         strokeWidth: p.strokeWidth,
         curve: p.curve,
-        fadeEdges: !1,
+        fadeEdges: p.fadeEdges ?? !1,
         showHighlight: !1
       }, curveLinear),
       profitLoss: { positive, negative }
@@ -197,6 +479,7 @@ var sourceYAxisControl = function({
 // effect-ui/chart-core/cartesian/reference-area.ts
 import { DateTime as DateTime2, Predicate } from "effect";
 import { createMark, lineY, rect } from "@tanstack/charts";
+import { text } from "@tanstack/charts/text";
 import { decorative as decorative2 } from "@tanstack/charts/mark/decorative";
 
 // effect-ui/chart-core/cartesian/build-state.ts
@@ -323,11 +606,24 @@ function referenceAreaMarks(props, { index, uid, xDomain, yDomain }) {
       };
       return decorative2(lineY([x1, x2], dash === void 0 ? options : { ...options, strokeDasharray: dash }));
     })
+  ], label = props.label === void 0 ? [] : [
+    decorative2(text([props.label], {
+      id: `refarea-label:${index}`,
+      ...axis,
+      x: () => x2,
+      y: () => top,
+      dy: -6,
+      fontSize: 11,
+      anchor: "end",
+      fill: props.axisLabelColor ?? "var(--chart-label)",
+      text: (label) => label
+    }))
   ];
   if (props.showMarkers !== !0)
-    return marks;
+    return [...marks, ...label];
   return [
     ...marks,
+    ...label,
     referenceMarkers({
       id: `refarea-marker:${index}`,
       mid: DateTime2.toDateUtc(DateTime2.makeUnsafe((x1.getTime() + x2.getTime()) / 2)),
@@ -1399,6 +1695,7 @@ var interaction = (props, revealReady) => ({
   hoveredLegend: Option3.none(),
   hoveredProfitLossLegend: Option3.none()
 }), presentation = (props) => ({
+  ...props.margin === void 0 ? {} : { margin: props.margin },
   ...props.candleWidth === void 0 ? {} : { candleWidth: props.candleWidth },
   ...props.candleGap === void 0 ? {} : { candleGap: props.candleGap },
   ...props.xDomainSlotCount === void 0 ? {} : { xDomainSlotCount: props.xDomainSlotCount },
@@ -1407,6 +1704,7 @@ var interaction = (props, revealReady) => ({
     {
       kind: "candlestick",
       props: {
+        ...props.fadedOpacity === void 0 ? {} : { fadedOpacity: props.fadedOpacity },
         ...props.animate === void 0 ? {} : { animate: props.animate },
         ...props.positiveFill === void 0 ? {} : { positiveFill: props.positiveFill },
         ...props.negativeFill === void 0 ? {} : { negativeFill: props.negativeFill },
@@ -1414,11 +1712,13 @@ var interaction = (props, revealReady) => ({
       }
     },
     { kind: "xAxis", props: {} },
-    { kind: "yAxis", props: {} },
+    ...props.tooltip === !0 ? [{ kind: "tooltip", props: {} }] : [],
+    ...props.yAxis === !1 ? [] : [{ kind: "yAxis", props: {} }],
     ...props.grid === !1 ? [] : [{ kind: "grid", props: {} }]
   ]
-}), definition = (props, state, onBuilt) => buildCandlestickDefinition(props.data, {
+}), definition = (props, state, onBuilt, tooltipExtension) => buildCandlestickDefinition(props.data, {
   id: props.id,
+  ...tooltipExtension === void 0 ? {} : { tooltipExtension },
   props: presentation(props),
   state,
   onBuilt,
@@ -1426,12 +1726,14 @@ var interaction = (props, revealReady) => ({
 }), candlestickScene = (props) => {
   let runtime = createChartRuntime();
   try {
-    return runtime.render(definition(props, interaction(props, !0), () => {}), { width: props.width ?? 640, height: props.height ?? 300 });
+    return runtime.render(definition(props, interaction(props, !0), () => {}), plotServerSize(props, 300));
   } finally {
     runtime.destroy();
   }
-}, mountCandlestick = (surface, initial) => {
-  let props = initial, reduced = surface.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)"), state = interaction(props, props.animate === !1 || reduced?.matches === !0), renderer = new CartesianMotionRenderer, entrance = candleEntranceResource(surface, () => presentation(props)), style = surface.ownerDocument.createElement("style"), options = () => ({
+}, mountCandlestick = (surface, initial, panel, observe) => {
+  let attachment = panel === void 0 ? void 0 : acquireTooltipAttachment(surface, panel);
+  attachment?.park();
+  let tooltip = panel === void 0 ? void 0 : nativeTooltip(panel, void 0, attachment?.park), props = initial, reduced = surface.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)"), state = interaction(props, props.animate === !1 || reduced?.matches === !0), renderer = new CartesianMotionRenderer, entrance = candleEntranceResource(surface, () => presentation(props)), style = surface.ownerDocument.createElement("style"), options = () => ({
     renderer: renderer.get(void 0, 500),
     definition: definition(props, state, (snapshot) => {
       style.textContent = snapshot.resourceCss ?? "";
@@ -1439,17 +1741,20 @@ var interaction = (props, revealReady) => ({
         surface.setAttribute(name, value);
       for (let [name, value] of Object.entries(snapshot.resourceStyle ?? {}))
         surface.style.setProperty(name, String(value));
-      entrance.draw(snapshot);
-    }),
+      entrance.draw(snapshot), surface.toggleAttribute("data-bkm-ready", state.revealReady);
+    }, tooltip),
     idPrefix: `${props.id}-live`,
     ariaLabel: props.ariaLabel,
-    width: props.width ?? 640,
-    height: props.height ?? 300
+    ...plotHostSize(props, 300),
+    onFocusChange: (focus) => {
+      let index = focus === null ? -1 : props.data.indexOf(focus.datum);
+      observe?.(index < 0 ? null : index);
+    }
   }), host;
   try {
     host = mountChartRenderer(surface, options()), surface.append(style), entrance.update(state);
   } catch (error) {
-    throw entrance.destroy(), style.remove(), error;
+    throw entrance.destroy(), style.remove(), attachment?.release(), error;
   }
   let settle = () => {
     state = { ...state, revealReady: !0 }, host.update(options()), entrance.update(state);
@@ -1462,7 +1767,13 @@ var interaction = (props, revealReady) => ({
       props = next, host.update(options()), entrance.update(state);
     },
     destroy() {
-      clearTimeout(timer), reduced?.removeEventListener("change", reduce), entrance.destroy(), host.destroy(), style.remove();
+      clearTimeout(timer), reduced?.removeEventListener("change", reduce), entrance.destroy();
+      try {
+        host.destroy();
+      } finally {
+        attachment?.release();
+      }
+      style.remove();
     }
   };
 };

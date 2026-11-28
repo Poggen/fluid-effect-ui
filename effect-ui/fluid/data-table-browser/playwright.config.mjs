@@ -4,7 +4,7 @@ const { defineConfig } = createRequire(new URL('../../../package.json', import.m
 )
 export default defineConfig({
   testDir: '.',
-  testMatch: 'parity.spec.mjs',
+  testMatch: '*.spec.mjs',
   workers: 1,
   outputDir: '../../../.audit/effect-ui-migration/data-table/playwright',
   use: { baseURL: 'http://127.0.0.1:4189', headless: true, viewport: { width: 1280, height: 900 } },

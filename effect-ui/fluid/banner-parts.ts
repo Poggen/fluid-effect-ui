@@ -11,10 +11,11 @@ import { Button, type ButtonProps } from './button.js'
 export interface BannerPartProps<Msg, R = never> extends Presentation {
   readonly children: View.Children<Msg, R>
   readonly className?: string
+  readonly id?: string
 }
 export function BannerTitle<Msg, R = never>(h: Html.H<Msg>, props: BannerPartProps<Msg, R>) {
   return h.p
-    .attr('data-slot', 'banner-title')
+    .attrs({ 'data-slot': 'banner-title', id: props.id })
     .class(
       cn(
         'col-start-2 row-start-1 min-w-0 text-foreground',
@@ -27,7 +28,7 @@ export function BannerTitle<Msg, R = never>(h: Html.H<Msg>, props: BannerPartPro
 }
 export function BannerDescription<Msg, R = never>(h: Html.H<Msg>, props: BannerPartProps<Msg, R>) {
   return h.p
-    .attr('data-slot', 'banner-description')
+    .attrs({ 'data-slot': 'banner-description', id: props.id })
     .class(
       cn(
         'col-start-2 row-start-2 mt-0.5 min-w-0 text-foreground',

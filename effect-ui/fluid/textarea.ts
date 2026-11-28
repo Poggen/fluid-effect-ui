@@ -4,7 +4,13 @@ import { shapeMap } from './lib/shape.js'
 import { sizeMap } from './lib/size.js'
 import { fontWeights } from './lib/font-weight.js'
 import { cn } from './lib/utils.js'
-import { formControlClasses, type FormControlProps } from './form-control.js'
+import {
+  formControlClasses,
+  InitializeTextareaDefault,
+  type FormControlProps,
+} from './form-control.js'
+
+export { InitializeTextareaDefault } from './form-control.js'
 
 export interface TextareaProps<Msg> extends FormControlProps<Msg> {
   readonly appearance?: 'default' | 'editor'
@@ -19,6 +25,7 @@ export function Textarea<Msg>(h: Html.H<Msg>, props: TextareaProps<Msg>) {
     .id(props.id)
     .value(props.value)
     .prop('defaultValue', props.value)
+    .onMount(InitializeTextareaDefault({ value: props.value }))
     .disabled(props.disabled === true)
     .attrs({
       readonly: props.readOnly ? '' : undefined,

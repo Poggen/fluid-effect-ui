@@ -7,14 +7,15 @@ import { Button } from '@effect-ui-visuals/fluid/button'
 import { Maximize } from '@effect-ui-visuals/ramka'
 import { Schema } from 'effect'
 import '@effect-ui-visuals/charts/renderer.css'
+import { areaChartDocsData, gaugeDocsProps } from './chart-docs-data'
 
 const UpdateMessage = UiSchema.TaggedEnum({ Updated: {} })
-const useChart = <Msg>(h: Html.H<Msg>, type: 'line' | 'area', value: number) =>
+const useChart = <Msg>(h: Html.H<Msg>, value: number) =>
   TimeSeriesChart(h, {
     key: 'traffic-chart',
     props: {
       id: 'traffic-chart',
-      kind: type,
+      kind: 'area',
       ariaLabel: 'Daily requests',
       width: 600,
       height: 280,
@@ -27,14 +28,81 @@ const useChart = <Msg>(h: Html.H<Msg>, type: 'line' | 'area', value: number) =>
 
 export const ChartDemo = Html.component({
   name: 'ChartDemo',
-  props: Schema.Struct({ example: Schema.Literals(['line', 'area', 'stat-flow', 'maximize']) }),
+  props: Schema.Struct({
+    example: Schema.Literals(['area', 'stat-flow', 'maximize']),
+    variant: Schema.optionalKey(Schema.String),
+  }),
   model: Schema.Struct({ value: Schema.Number }),
   message: UpdateMessage,
 }).make({
   init: () => ({ value: 42 }),
   update: { Updated: ($) => $.evolve({ value: (value) => value + 15 }) },
   view: (h, { value }) => {
-    const example = h.props.example
+    const { example, variant = 'overview' } = h.props
+    if (example === 'area') {
+      const overview = variant === 'overview'
+      const placeholder = variant === 'placeholder'
+      const loading = placeholder || (!overview && (value - 42) % 30 === 0)
+      const loadingStyle = variant === 'sweep-loading' ? 'sweep' : 'pulse'
+      return h.div.class('w-full min-w-0 space-y-3 px-3 py-4 sm:px-4').children(
+        !placeholder &&
+          Button(h, {
+            variant: 'secondary',
+            buttonSize: 'compact',
+            children: [overview ? 'Update data' : loading ? 'Load data' : 'Show loading'],
+            onPress: UpdateMessage.Updated(),
+          }),
+        TimeSeriesChart(h, {
+          key: variant,
+          props: {
+            id: 'area-' + variant,
+            ariaLabel: 'Revenue and costs by day',
+            kind: 'area',
+            responsive: true,
+            aspectRatio: 2,
+            animationDuration: placeholder ? 0 : 1100,
+            status: loading ? 'loading' : 'ready',
+            loadingLabel: placeholder ? 'Loading' : '',
+            data: placeholder
+              ? []
+              : overview && value !== 42
+                ? areaChartDocsData.map((point, index) =>
+                    index === areaChartDocsData.length - 1
+                      ? { ...point, revenue: point.revenue + (value - 42) * 40 }
+                      : point,
+                  )
+                : areaChartDocsData,
+            yAxes: [],
+            xAxis: { tickMode: 'data' },
+            series: placeholder
+              ? [{ kind: 'area', dataKey: 'skeleton' }]
+              : [
+                  {
+                    kind: 'area',
+                    dataKey: 'revenue',
+                    label: 'Revenue',
+                    fill: 'var(--chart-line-primary)',
+                    color: 'var(--chart-line-primary)',
+                    fillOpacity: 0.3,
+                    fadeEdges: true,
+                    loadingStyle,
+                  },
+                  {
+                    kind: 'area',
+                    dataKey: 'costs',
+                    label: 'Costs',
+                    fill: 'var(--chart-line-secondary)',
+                    color: 'var(--chart-line-secondary)',
+                    fillOpacity: 0.3,
+                    fadeEdges: true,
+                    loadingStyle,
+                  },
+                ],
+            ...(placeholder ? {} : { tooltip: {} }),
+          },
+        }),
+      )
+    }
     return h.div.class('space-y-4').children(
       h.div
         .class('flex flex-wrap items-center gap-4')
@@ -42,65 +110,99 @@ export const ChartDemo = Html.component({
           Button(h, { children: ['Update data'], onPress: UpdateMessage.Updated() }),
           ChartStatFlow(h, { key: 'stat-flow', props: { value, label: 'Requests' } }),
         ),
-      example === 'maximize'
-        ? Maximize(h, {
-            key: 'maximize',
-            props: { id: 'maximize-traffic', label: 'Traffic chart' },
-            view: (parts) =>
-              parts
-                .root(h.div)
-                .children(
-                  parts.trigger(h.button).class('mb-3 border px-3 py-1').children('Maximize'),
-                  parts
-                    .content(h.dialog)
-                    .children(
-                      parts.close(h.button).class('mb-3 border px-3 py-1').children('Close'),
-                      parts.stage(h.div).children(useChart(h, 'area', value)),
-                    ),
-                ),
-          })
-        : example !== 'stat-flow' && useChart(h, example, value),
+      example === 'maximize' &&
+        Maximize(h, {
+          key: 'maximize',
+          props: { id: 'maximize-traffic', label: 'Traffic chart' },
+          view: (parts) =>
+            parts
+              .root(h.div)
+              .children(
+                parts.trigger(h.button).class('mb-3 border px-3 py-1').children('Maximize'),
+                parts
+                  .content(h.dialog)
+                  .children(
+                    parts.close(h.button).class('mb-3 border px-3 py-1').children('Close'),
+                    parts.stage(h.div).children(useChart(h, value)),
+                  ),
+              ),
+        }),
     )
   },
 })
 
 export const GaugeDemo = Html.component({
   name: 'GaugeDemo',
-  model: Schema.Struct({ value: Schema.Number }),
+  model: Schema.Struct({ value: Schema.Finite }),
   message: UpdateMessage,
 }).make({
-  init: () => ({ value: 50 }),
-  update: { Updated: ($) => $.evolve({ value: (value) => (value < 80 ? value + 25 : 25) }) },
+  init: () => ({ value: gaugeDocsProps.value }),
+  update: {
+    Updated: ($) =>
+      $.evolve({ value: (value) => (value === gaugeDocsProps.value ? 84 : gaugeDocsProps.value) }),
+  },
   view: (h, { value }) =>
-    h.div.class('space-y-5').children(
-      Button(h, { shape: 'sharp', children: ['Update gauge'], onPress: UpdateMessage.Updated() }),
-      h.section.class('grid gap-6 sm:grid-cols-2').children(
+    h.div.class('w-full min-w-0 px-3 py-4 sm:px-4').children(
+      Button(h, {
+        variant: 'secondary',
+        buttonSize: 'compact',
+        children: ['Update gauge'],
+        onPress: UpdateMessage.Updated(),
+      }),
+      h.div.class('mx-auto w-full min-w-0 max-w-lg py-4').children(
         Gauge(h, {
-          key: 'arc',
+          key: 'arr-arc',
           props: {
-            id: 'arc',
-            ariaLabel: 'Queue progress',
-            orientation: 'arc',
+            ...gaugeDocsProps,
+            id: 'arr-arc',
+            ariaLabel: 'ARR run rate',
             value,
-            width: 240,
-            totalNotches: 60,
-            defaultLabel: 'Queue progress',
-            suffix: '%',
+            minWidth: 0,
           },
         }),
-        Gauge(h, {
-          key: 'linear',
-          props: {
-            id: 'linear',
-            ariaLabel: 'Capacity',
-            orientation: 'linear',
-            value,
-            width: 240,
-            totalNotches: 40,
-            defaultLabel: 'Capacity',
-            suffix: '%',
-          },
-        }),
+        h.div
+          .class('mt-6 flex w-full items-center py-6')
+          .attr('data-gauge-linear', 'track')
+          .children(
+            Gauge(h, {
+              key: 'arr-track',
+              props: {
+                id: 'arr-track',
+                ariaLabel: 'Linear progress',
+                inactiveFillOpacity: 0.4,
+                notchCornerRadius: 3,
+                notchLengthPercent: 38,
+                orientation: 'linear',
+                spacing: 0,
+                totalNotches: 72,
+                useGradient: true,
+                value: value === gaugeDocsProps.value ? 72 : value,
+                minWidth: 0,
+              },
+            }),
+          ),
+        h.div
+          .class('flex w-full items-center py-6')
+          .attr('data-gauge-linear', 'label')
+          .children(
+            Gauge(h, {
+              key: 'arr-linear',
+              props: {
+                ...gaugeDocsProps,
+                id: 'arr-linear',
+                ariaLabel: 'Linear ARR run rate',
+                labelAlign: 'center',
+                labelPlacement: 'bottom',
+                notchCornerRadius: 3,
+                orientation: 'linear',
+                spacing: 0,
+                totalNotches: 72,
+                useGradient: true,
+                value: value === gaugeDocsProps.value ? 72 : value,
+                minWidth: 0,
+              },
+            }),
+          ),
       ),
     ),
 })

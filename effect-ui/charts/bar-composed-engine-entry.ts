@@ -1,3 +1,5 @@
+import { curveCatmullRom } from 'd3-shape'
+import { plotHostSize, plotServerSize, plotStyle, squarePatternId } from './plot-viewport'
 import { createChartRuntime } from '@tanstack/charts'
 import { CartesianMotionRenderer } from '../chart-core/cartesian/motion-renderer'
 import { mountCartesianRenderer } from '../chart-core/cartesian/font-renderer'
@@ -31,9 +33,23 @@ import { pulseClipCss } from '../chart-core/bar/pulse-clips-runtime'
 import { formatTimeSeriesValue } from './time-series-format'
 import { barReferenceAreas } from './bar-composed-reference'
 
-const options = (props) => ({
+const options = (props, resourceId = props.id) => ({
   ...props,
-  children: props.layers.map((layer) => {
+  children: props.layers.map((layer, index) => {
+    if (layer.kind === 'barSquares' && layer.props.patternPreset === 'diagonal') {
+      const fill = `url(#${squarePatternId(resourceId, index)})`
+      return {
+        ...layer,
+        props: { ...layer.props, fill, stroke: layer.props.fill },
+      }
+    }
+    if (
+      (layer.kind === 'area' || layer.kind === 'line') &&
+      layer.props.catmullRomAlpha !== undefined
+    ) {
+      const { catmullRomAlpha, ...presentation } = layer.props
+      return { ...layer, props: { ...presentation, curve: curveCatmullRom.alpha(catmullRomAlpha) } }
+    }
     if (layer.kind === 'tooltip') {
       const {
         rows: _rows,
@@ -68,7 +84,7 @@ const interaction = (kind, props, server = false) => ({
   ...initialInteraction(configuration(kind, props, server)),
   ...(server ? { phaseClockReady: true, revealReady: props.status !== 'loading' } : {}),
 })
-const compile = (kind, props, state, draw, clock, tooltipExtension) => {
+const compile = (kind, props, state, draw, clock, tooltipExtension, resourceId) => {
   if (kind === 'composed')
     return composedDefinition(props.id, options(props))(
       props.data,
@@ -80,7 +96,7 @@ const compile = (kind, props, state, draw, clock, tooltipExtension) => {
 
   const definition = buildBarDefinition(props.data, {
     id: props.id,
-    props: options(props),
+    props: options(props, resourceId),
     state,
     onBuilt: draw,
     clock,
@@ -105,10 +121,11 @@ export function cartesianFrame(kind, props) {
         },
         () => 0,
       ),
-      { width: props.width ?? 640, height: props.height ?? 320 },
+      plotServerSize(props, 320),
     )
     return {
       scene,
+      guideResources: snapshot?.guideResources ?? { nodes: [], css: [] },
       scope: cartesianCssScope(props.id).className,
       frontCss: snapshot?.frontCss ?? '',
       pulseCss: pulseClipCss(props.id, snapshot?.pulseClips ?? []),
@@ -140,9 +157,11 @@ export function mountCartesian(kind, element, initial, panel, notify = () => {})
   surface.style.height = '100%'
   const size = () => {
     element.style.position = 'relative'
-    element.style.width = `${props.width ?? 640}px`
-    element.style.height = `${props.height ?? 320}px`
-    element.style.maxWidth = '100%'
+    Object.assign(element.style, plotStyle(props, 320))
+    const legend = props.legendHoveredIndex
+    const key = kind === 'bar' ? 'legend' : 'bkmLegend'
+    if (legend === null || legend === undefined) delete element.dataset[key]
+    else element.dataset[key] = String(legend)
   }
   size()
   element.append(surface)
@@ -258,6 +277,7 @@ export function mountCartesian(kind, element, initial, panel, notify = () => {})
       },
       clock,
       tooltipExtension,
+      props.id,
     )
   const hostOptions = () => ({
     definition: drawing(),
@@ -265,8 +285,7 @@ export function mountCartesian(kind, element, initial, panel, notify = () => {})
     idPrefix: `${props.id}-live`,
     ariaLabel: props.ariaLabel,
     ariaDescription: props.ariaDescription,
-    width: props.width ?? 640,
-    height: props.height ?? 320,
+    ...plotHostSize(props, 320),
     onFocusChange: (focus) => {
       const at = focus == null ? -1 : props.data.indexOf(focus.datum?.source ?? focus.datum)
       focused = at < 0 ? null : at
@@ -369,8 +388,9 @@ export function cartesianSquareGradients(props) {
   const domains = configuredBarDomains(datums, categories, series, config)
   const domain = domains.left ?? [0, 100]
   const margin = { top: 40, right: 40, bottom: 40, left: 40, ...props.margin }
-  const innerWidth = (props.width ?? 640) - margin.left - margin.right
-  const innerHeight = (props.height ?? 320) - margin.top - margin.bottom
+  const viewport = plotServerSize(props, 320)
+  const innerWidth = viewport.width - margin.left - margin.right
+  const innerHeight = viewport.height - margin.top - margin.bottom
   if (innerHeight <= 0) return []
   const valueScales = barValueScales(domains, innerWidth, innerHeight, false)
   const plot = barPlot(categories, domain, innerWidth, innerHeight, config)

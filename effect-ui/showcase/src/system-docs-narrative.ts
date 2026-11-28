@@ -23,7 +23,7 @@ export const narrative: Readonly<Record<SystemDoc, PageNarrative>> = {
       {
         title: 'Blink or glide',
         paragraphs: [
-          'Move your pointer through both lists. On the left, each gap switches the highlight off and on and pulls your eye back to the list. On the right, the highlight glides between items, so your eye stays on the task.',
+          'Watch both cursors. The plain list blinks through each gap. The fluid highlight glides between rows. Move your pointer into either list to take over.',
         ],
         headings: [],
         items: [],
@@ -55,7 +55,7 @@ export const narrative: Readonly<Record<SystemDoc, PageNarrative>> = {
       {
         title: 'What it costs',
         paragraphs: [
-          'The original implementation describes its cost as one highlight element, one transform, and one loop per move. The native example below shows 200 rows and reports the actual measured row count and active row.',
+          'One moving highlight and one pick per animation frame. Hover and scroll through the 200 rows to see the measured cost.',
         ],
         headings: [],
         items: [],
@@ -71,7 +71,7 @@ export const narrative: Readonly<Record<SystemDoc, PageNarrative>> = {
       {
         title: 'Reference',
         paragraphs: [
-          'HoverBlock picks; HoverHighlightBlock draws. Focus, roles, and focus rings stay with your rows.',
+          'Attach ObserveFluidHover to a root with one highlight layer and indexed items. Use nearest with x, y, or xy to choose the axis. Focus, roles, and focus rings stay with your rows.',
           'The highlight moves on a transform. Width and height only animate between items of different sizes.',
         ],
         headings: ['Options', 'Returns', 'FluidHoverHighlight'],
@@ -104,9 +104,8 @@ export const narrative: Readonly<Record<SystemDoc, PageNarrative>> = {
         title: 'All tokens',
         paragraphs: [
           'Click a track to see it. The ball enters right on the spring, then returns left on the exit tween. Everything lives in the spring tokens — duration values belong there, not scattered through component code.',
-          "All springs respect the OS setting. Use reducedMotion: 'user' on the native target animation. When reduced motion is enabled, position changes drop out and opacity fades remain.",
         ],
-        headings: ['Reduced motion'],
+        headings: [],
         items: [],
       },
     ],
@@ -128,11 +127,11 @@ export const narrative: Readonly<Record<SystemDoc, PageNarrative>> = {
         title: 'Product',
         paragraphs: [
           '2 modes, default and subtle, for the app people come back to: the screen settles in once and nothing moves on scroll, so the 10th visit stays as calm as the first. Add reveal-product or reveal-product-subtle to its main column.',
-          'Slow data shows RevealSkeleton. Wrap it and the real block in reveal-swap, and add reveal-items to both for rows one by one.',
         ],
         headings: [],
         items: [],
       },
+      { title: 'Setup and behavior', paragraphs: [], headings: [], items: [] },
       { title: 'Reference', paragraphs: [], headings: [], items: [] },
     ],
   },
@@ -168,11 +167,8 @@ export const narrative: Readonly<Record<SystemDoc, PageNarrative>> = {
       },
       {
         title: 'Examples',
-        paragraphs: [
-          'A row wider than its container, faded with the x variant.',
-          'A table taller and wider than its box. orientation="both" adds both scrollbars and the corner.',
-        ],
-        headings: ['Horizontal', 'Double overflow'],
+        paragraphs: [],
+        headings: [],
         items: [],
       },
       { title: 'API reference', paragraphs: [], headings: ['ScrollArea'], items: [] },
@@ -204,7 +200,7 @@ export const narrative: Readonly<Record<SystemDoc, PageNarrative>> = {
       {
         title: 'Compact regions',
         paragraphs: [
-          'Density is a region decision, not a per-control one. SizeProvider supplies one native presentation context to its region; pass that context to menus as well, including their portalled content.',
+          'Choose one density for the region. An Effect UI owner passes the same size through its controls and menus, including portalled content.',
         ],
         headings: [],
         items: [],
@@ -217,7 +213,7 @@ export const narrative: Readonly<Record<SystemDoc, PageNarrative>> = {
         headings: [],
         items: [],
       },
-      { title: 'SizeProvider props', paragraphs: [], headings: [], items: [] },
+      { title: 'Region presentation', paragraphs: [], headings: [], items: [] },
       { title: 'Component size prop', paragraphs: [], headings: [], items: [] },
     ],
   },
@@ -234,6 +230,27 @@ export const narrative: Readonly<Record<SystemDoc, PageNarrative>> = {
         ],
         headings: [],
         items: [],
+      },
+      {
+        title: 'Examples',
+        paragraphs: ['What your agent writes on its own, next to what it writes with the skill.'],
+        headings: [],
+        items: [],
+        subsections: [
+          {
+            title: 'Tabs',
+            paragraph: 'Active labels get heavier without shifting neighboring tabs.',
+          },
+          {
+            title: 'Menu',
+            paragraph: 'One highlight follows your pointer smoothly between menu items.',
+          },
+          { title: 'Copy field', paragraph: 'Hover and click anywhere on the text to copy.' },
+          {
+            title: 'Button press',
+            paragraph: 'Buttons scale down the same size no matter the width.',
+          },
+        ],
       },
     ],
   },
@@ -253,23 +270,43 @@ export const narrative: Readonly<Record<SystemDoc, PageNarrative>> = {
       },
       {
         title: 'The solution',
-        paragraphs: [
-          'Three pieces: tokens, substrate context, and the primitive.',
-          'Eight bg/shadow pairs. Light mode flattens to white after step 2 (shadow alone carries elevation). Dark mode keeps adding white-opacity plus a layered shadow recipe.',
-          'Each container knows its own level and tells whatever opens inside. A popover on the page and the same popover inside a dialog both end up at the right depth, by carrying the current native presentation context into nested content.',
-          "Wrap a panel and the background settles at the level it belongs to. The shadow doesn't change, so a popover still reads as a popover three layers down.",
-          'Drag both knobs to choose which slice of the ladder to nest. Each layer lifts a single step off the one it sits in — whether you span two levels or all eight.',
+        paragraphs: ['Three pieces: tokens, substrate context, and the primitive.'],
+        subsections: [
+          {
+            title: 'Tokens',
+            paragraph:
+              'Eight background and shadow pairs. Light mode flattens to white after step 2. Dark mode adds white opacity and layers the shadows.',
+          },
+          {
+            title: 'Substrate',
+            paragraph:
+              'Each container passes its own level to the controls it contains. The same role picker opens at a different level on the page, in a popover, and in a dialog.',
+          },
+          {
+            title: 'Elevated',
+            paragraph:
+              'Wrap a panel to raise it above its parent. Background and shadow can be set independently.',
+          },
+          {
+            title: 'Move through levels',
+            paragraph:
+              'Drag both knobs to choose which slice of the ladder to nest. Each layer lifts a single step off the one it sits in.',
+          },
         ],
-        headings: ['Tokens', 'Substrate', 'Elevated', 'Move through levels'],
+        headings: [],
         items: [],
       },
       {
         title: 'Examples',
-        paragraphs: [
-          'Dialog at surface 5, role picker at surface 7 — both derive their level from the current native presentation context.',
-          'The format dropdown sits one level above the picker panel.',
+        paragraphs: [],
+        subsections: [
+          {
+            title: 'Invite dialog',
+            paragraph: 'The dialog uses surface 5. Its role picker opens at surface 7.',
+          },
+          { title: 'Color picker', paragraph: 'The format dropdown sits above the picker panel.' },
         ],
-        headings: ['Invite dialog', 'Color picker'],
+        headings: [],
         items: [],
       },
     ],

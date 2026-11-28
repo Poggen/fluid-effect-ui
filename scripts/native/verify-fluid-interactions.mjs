@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
-const { chromium, webkit } = require('@playwright/test')
+const { chromium, webkit, expect } = require('@playwright/test')
 const origin = process.argv[2] ?? 'http://127.0.0.1:5399'
 
 for (const [name, launcher, options] of [
@@ -18,6 +18,7 @@ for (const [name, launcher, options] of [
     const page = await context.newPage()
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
+    const specimen = (name) => page.getByRole('region', { name, exact: true })
     const go = async (path) => {
       await page.goto(new URL(path, origin).href)
       await page.locator('#app[data-adopted]').waitFor()
@@ -25,33 +26,55 @@ for (const [name, launcher, options] of [
 
     for (const kind of ['input', 'textarea']) {
       await go(`/components/${kind}`)
-      const invalid = page.getByRole('textbox', { name: 'Invalid example', exact: true })
+      const frame = specimen('Invalid')
+      const invalid = frame.getByRole('textbox')
+      assert.equal(await invalid.inputValue(), kind === 'textarea' ? 'Hi' : 'ada@anthropic')
       await invalid.fill('Edited invalid example')
-      await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Workspace')
-      assert.equal(await invalid.inputValue(), 'Edited invalid example')
-      await page.getByRole('tab', { name: 'Code', exact: true }).click()
-      await page.getByRole('tab', { name: 'Preview', exact: true }).click()
-      assert.equal(await invalid.inputValue(), 'Edited invalid example')
+      await specimen('Basic').getByRole('textbox').fill('Workspace')
+      await expect(invalid).toHaveValue('Edited invalid example')
+      await frame.getByRole('tab', { name: 'Code', exact: true }).click()
+      await frame.getByRole('tab', { name: 'Preview', exact: true }).click()
+      await expect(invalid).toHaveValue('Edited invalid example')
+      await expect(specimen('Disabled').getByRole('textbox')).toBeDisabled()
     }
     await go('/components/input-group')
-    const invite = page.getByRole('textbox', { name: 'Invite code', exact: true })
-    await invite.fill('123456')
-    await page.getByRole('textbox', { name: 'Workspace name', exact: true }).fill('Studio')
-    assert.equal(await invite.inputValue(), '123456')
-    assert.equal(
-      await page
-        .getByRole('textbox', { name: 'Account email', exact: true })
-        .getAttribute('readonly'),
-      '',
-    )
+    const fields = specimen('Multiple Fields')
+    const email = fields.getByRole('textbox', { name: 'Email', exact: true })
+    await email.fill('studio@example.com')
+    await fields.getByRole('textbox', { name: 'Name', exact: true }).fill('Studio')
+    await expect(email).toHaveValue('studio@example.com')
 
     await go('/components/button')
-    const playground = page.getByRole('region', { name: 'Button playground' })
-    const liveButton = playground.locator('[data-button-playground-preview] button')
-    await playground.getByRole('textbox', { name: 'Label', exact: true }).fill('Launch')
+    const playground = page.getByRole('region', { name: 'Button playground controls' })
+    const preview = specimen('Playground')
+    const liveButton = preview.locator('[data-button-playground-preview] button')
+    const label = playground.getByRole('textbox', { name: 'Label', exact: true })
+    const previewAtDesktop = await preview.boundingBox()
+    const controlsAtDesktop = await playground.boundingBox()
+    assert.ok(previewAtDesktop && controlsAtDesktop)
+    assert.ok(controlsAtDesktop.x > previewAtDesktop.x + previewAtDesktop.width)
+    await label.fill('Launch')
+    await label.evaluate((input) => input.setSelectionRange(1, 4))
+    const retainedLabel = await label.elementHandle()
+    await page.setViewportSize({ width: 390, height: 844 })
+    const previewAtPhone = await preview.boundingBox()
+    const controlsAtPhone = await playground.boundingBox()
+    assert.ok(previewAtPhone && controlsAtPhone)
+    assert.ok(controlsAtPhone.y >= previewAtPhone.y + previewAtPhone.height)
+    assert.ok(
+      await retainedLabel.evaluate(
+        (input) =>
+          document.activeElement === input &&
+          input.selectionStart === 1 &&
+          input.selectionEnd === 4,
+      ),
+    )
+    await expect(label).toHaveValue('Launch')
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await expect(label).toBeFocused()
     assert.equal(await liveButton.textContent(), 'Launch')
     await liveButton.press('Enter')
-    await playground.getByText('Pressed 1 time', { exact: true }).waitFor()
+    await preview.getByText('Pressed 1 time', { exact: true }).waitFor()
     await playground.getByRole('combobox', { name: 'Button variant', exact: true }).click()
     await page.getByRole('option', { name: 'Secondary', exact: true }).click()
     await playground.getByRole('switch', { name: 'Leading icon', exact: true }).press('Space')
@@ -83,18 +106,18 @@ for (const [name, launcher, options] of [
     await searchInput.press('Enter')
     await page.waitForURL('**/components/thinking-indicator')
     await searchPanel.waitFor({ state: 'hidden' })
-    const indicator = page.locator('#thinking-busy')
+    const indicator = page.locator('#thinking-basic')
     const path = indicator.locator('svg path')
     assert.equal(await indicator.getAttribute('role'), 'status')
     const start = await path.getAttribute('d')
     await page.waitForFunction(
-      (d) => document.querySelector('#thinking-busy svg path')?.getAttribute('d') !== d,
+      (d) => document.querySelector('#thinking-basic svg path')?.getAttribute('d') !== d,
       start,
     )
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.waitForFunction(() =>
       document
-        .querySelector('#thinking-busy svg path')
+        .querySelector('#thinking-basic svg path')
         ?.getAttribute('d')
         ?.startsWith('M 12 12 C 14'),
     )
@@ -102,56 +125,95 @@ for (const [name, launcher, options] of [
 
     await go('/components/carousel-dots')
     const manual = page.getByRole('group', { name: 'Controlled slides' })
-    await manual.getByRole('button', { name: 'Go to slide 3' }).press('Enter')
+    await manual.getByRole('button', { name: 'Show Sent' }).press('Enter')
     assert.equal(
-      await manual.getByRole('button', { name: 'Go to slide 3' }).getAttribute('aria-current'),
+      await manual.getByRole('button', { name: 'Show Sent' }).getAttribute('aria-current'),
       'true',
     )
     const autoplay = page.getByRole('group', { name: 'Autoplay slides' })
-    await autoplay.locator('[aria-current="true"][aria-label="Go to slide 2"]').waitFor()
+    await autoplay.locator('[aria-current="true"][aria-label="Show Drafts"]').waitFor()
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const restingIndex = await autoplay.locator('[aria-current="true"]').getAttribute('aria-label')
-    await page.getByRole('tab', { name: 'Code', exact: true }).click()
-    await page.getByRole('tab', { name: 'Preview', exact: true }).click()
+    await specimen('Autoplay').getByRole('tab', { name: 'Code', exact: true }).click()
+    await specimen('Autoplay').getByRole('tab', { name: 'Preview', exact: true }).click()
     assert.equal(
       await autoplay.locator('[aria-current="true"]').getAttribute('aria-label'),
       restingIndex,
     )
 
+    await go('/components/dropdown')
+    const workspaceMenu = page.getByRole('button', { name: 'Workspace menu', exact: true })
+    await workspaceMenu.click()
+    await page.getByRole('menuitemcheckbox', { name: 'Favorites', exact: true }).click()
+    await expect(specimen('Triggered menu').locator('output')).toContainText('Favorites')
+    await expect(workspaceMenu).toBeFocused()
+
+    await go('/components/color-picker')
+    const fill = specimen('Popover').getByRole('button', { name: 'Fill', exact: true })
+    await fill.press('Enter')
+    await expect(fill).toHaveAttribute('aria-expanded', 'true')
+    const hex = page
+      .locator('#color-picker-popover')
+      .getByRole('textbox', { name: 'Hex value', exact: true })
+    await hex.fill('FF3B30')
+    await hex.press('Enter')
+    await expect(fill).toContainText('FF3B30')
+    await page.keyboard.press('Escape')
+    await expect(fill).toHaveAttribute('aria-expanded', 'false')
+    await expect(fill).toBeFocused()
+
     await go('/components/ask-user-questions')
-    const overview = page.getByRole('radio', { name: 'Overview' })
-    await overview.press('Space')
-    await page.getByRole('button', { name: 'Next', exact: true }).click()
-    await page.getByRole('heading', { name: 'What notifications do you want?' }).waitFor()
-    await page.getByRole('button', { name: 'Skip', exact: true }).click()
-    const nameField = page.getByRole('textbox', { name: 'What is the workspace name?' })
-    await nameField.fill('Studio')
-    await page.getByRole('button', { name: 'Submit', exact: true }).click()
-    await page.getByText('Answers saved', { exact: true }).waitFor()
+    const multiple = specimen('Multiple questions')
+    await multiple.getByRole('radio', { name: /Designer/u }).press('Space')
+    await multiple.getByRole('button', { name: 'Next', exact: true }).click()
+    await multiple.getByRole('heading', { name: 'Which tool do you use most?' }).waitFor()
+    const skippable = specimen('Skippable')
+    await skippable.getByRole('button', { name: 'Skip', exact: true }).click()
+    await skippable.getByRole('heading', { name: 'How often do you use it?' }).waitFor()
 
     await go('/components/thinking-steps')
-    const thinking = page.getByRole('button', { name: 'Thinking 3 steps' })
+    const thinking = specimen('Basic').getByRole('button', { name: 'Thinking 3 steps' })
+    await expect(specimen('Basic').getByText('Searched the web')).toBeVisible()
     await thinking.press('Enter')
-    await page.getByText('Read the component API and checked the browser interactions.').waitFor()
+    await expect(specimen('Basic').getByText('Searched the web')).toBeHidden()
     await thinking.press('Space')
-    await page
-      .getByText('Read the component API and checked the browser interactions.')
-      .waitFor({ state: 'hidden' })
+    await expect(specimen('Basic').getByText('Searched the web')).toBeVisible()
 
     await go('/components/code-block')
-    await page.locator('#code-block-demo [data-code-line="2"]').waitFor()
-    await page.getByRole('tab', { name: 'Code', exact: true }).click()
-    await page.locator('#code-block-example-source code').waitFor()
+    await page.locator('#numbered-code [data-code-line="2"]').waitFor()
+    const code = specimen('Basic')
+    await code.getByRole('tab', { name: 'Code', exact: true }).click()
+    await code.locator('#code-block-basic-example-source code').waitFor()
     let clipboard = 'covered by Chromium permission'
     if (name === 'Chromium') {
-      await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-      const copy = page
+      const clipboardAvailable = await page.evaluate(
+        () => typeof navigator.clipboard?.readText === 'function',
+      )
+      if (clipboardAvailable) await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+      else
+        await page.evaluate(() => {
+          document.addEventListener(
+            'copy',
+            (event) => {
+              const focused = document.activeElement
+              if (event.isTrusted && focused instanceof HTMLTextAreaElement) {
+                window.showcaseCopiedText = focused.value.slice(
+                  focused.selectionStart,
+                  focused.selectionEnd,
+                )
+              }
+            },
+            { once: true },
+          )
+        })
+      const copy = code
         .getByRole('tabpanel', { name: 'Code', exact: true })
         .getByRole('button', { name: 'Copy code', exact: true })
       await copy.press('Enter')
-      await page.waitForFunction(async () =>
-        (await navigator.clipboard.readText()).startsWith('CodeBlock(h,'),
-      )
+      await page.waitForFunction(async (hasClipboard) => {
+        const text = hasClipboard ? await navigator.clipboard.readText() : window.showcaseCopiedText
+        return text?.startsWith('CodeBlock(h,')
+      }, clipboardAvailable)
       clipboard = 'copied exact active source'
       assert.equal(await copy.evaluate((element) => element === document.activeElement), true)
     }
@@ -164,6 +226,8 @@ for (const [name, launcher, options] of [
         search: true,
         thinkingIndicator: true,
         carousel: true,
+        dropdown: true,
+        colorPicker: true,
         questions: true,
         thinkingSteps: true,
         clipboard,

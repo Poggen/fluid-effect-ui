@@ -1,7 +1,8 @@
 import { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
 import { TimeSeriesProps, resolvedSeries } from './time-series-props'
-import { timeSeriesScene, timeSeriesScope } from './engine.js'
+import { guideResourceView } from './guide-resource-view'
+import { timeSeriesFrame, timeSeriesScope } from './engine.js'
 import { formatTimeSeriesValue, seriesUnit } from './time-series-format'
 import { serverScene } from './server-scene'
 
@@ -16,6 +17,8 @@ export const TimeSeriesFallback = Html.component({
   view: (h) => {
     const props = h.props
     const series = resolvedSeries(props)
+    const frame = timeSeriesFrame(props)
+    const bands = props.bands ?? []
     const rows =
       props.fallbackTableRowLimit === undefined
         ? props.data
@@ -27,15 +30,21 @@ export const TimeSeriesFallback = Html.component({
         .attr('data-bkm-kit', props.id)
         .style({
           position: 'relative',
-          width: `${props.width ?? 640}px`,
-          height: `${props.height ?? 300}px`,
+          width: props.responsive && props.width === undefined ? '100%' : `${props.width ?? 640}px`,
+          ...(props.height === undefined && props.aspectRatio !== undefined
+            ? { aspectRatio: String(props.aspectRatio) }
+            : { height: `${props.height ?? 300}px` }),
           maxWidth: '100%',
         })
         .children(
-          serverScene(h, timeSeriesScene(props), props.id, props.ariaLabel).attr(
-            'aria-description',
-            props.ariaDescription,
-          ),
+          guideResourceView(h, frame.guideResources),
+          serverScene(h, frame.scene, props.id, props.ariaLabel)
+            .attr('aria-description', props.ariaDescription)
+            .style(
+              props.responsive && props.height === undefined && props.aspectRatio !== undefined
+                ? { display: 'block', width: '100%', height: 'auto' }
+                : {},
+            ),
         ),
       h.table
         .style({
@@ -55,6 +64,11 @@ export const TimeSeriesFallback = Html.component({
             h.tr.children(
               h.th.attr('scope', 'col').children('Time'),
               series.map((item) => h.th.attr('scope', 'col').children(item.label ?? item.dataKey)),
+              bands.map((band) =>
+                h.th
+                  .attr('scope', 'col')
+                  .children(band.label ?? `${band.lowerKey} – ${band.upperKey}`),
+              ),
               hasDetail ? h.th.attr('scope', 'col').children('Detail') : [],
             ),
           ),
@@ -73,6 +87,11 @@ export const TimeSeriesFallback = Html.component({
                       : formatTimeSeriesValue(value, unit),
                   )
                 }),
+                bands.map((band) =>
+                  h.td.children(
+                    `${formatTimeSeriesValue(point[band.lowerKey], props.unit)} – ${formatTimeSeriesValue(point[band.upperKey], props.unit)}`,
+                  ),
+                ),
                 hasDetail ? h.td.children(point.detail ?? '') : [],
               ),
             ),

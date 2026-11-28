@@ -3,6 +3,7 @@ import type { Html } from '@effect/ui/html'
 import type { View } from '@effect/ui'
 import { cn } from './lib/utils.js'
 import { resolvePresentation, type Presentation } from './card-presentation.js'
+import { fluidHoverClasses, ObserveFluidHover } from './fluid-hover-motion.js'
 import type { CardContext, CardOrientation } from './card-parts.js'
 
 export * from './card-parts.js'
@@ -104,6 +105,7 @@ export function Card<Msg, R = never>(h: Html.H<Msg>, props: CardProps<Msg, R>) {
       'data-slot': 'card',
       'data-orientation': orientation,
       'data-selected': props.selected ? 'true' : undefined,
+      'data-fluid-hover-index': group && self >= 0 ? String(self) : undefined,
       'aria-disabled': props.disabled ? 'true' : undefined,
     })
     .class(
@@ -134,13 +136,17 @@ export function Card<Msg, R = never>(h: Html.H<Msg>, props: CardProps<Msg, R>) {
       bottom &&
         h.span
           .attr('aria-hidden', 'true')
-          .class('absolute inset-x-0 bottom-0 h-px bg-border/60 pointer-events-none -z-10'),
+          .attr('data-fluid-hover-neighbors', `${self} ${self + columns}`)
+          .class(
+            'absolute inset-x-0 bottom-0 h-px bg-border/60 pointer-events-none -z-10 data-covered:invisible',
+          ),
       right &&
         h.span
           .attr('aria-hidden', 'true')
+          .attr('data-fluid-hover-neighbors', `${self} ${self + 1}`)
           .class(
             cn(
-              'absolute top-0 right-0 w-px bg-border/60 pointer-events-none -z-10',
+              'absolute top-0 right-0 w-px bg-border/60 pointer-events-none -z-10 data-covered:invisible',
               bottom ? 'bottom-px' : 'bottom-0',
             ),
           ),
@@ -191,19 +197,29 @@ export interface CardGroupProps<Msg, R = never> extends Presentation {
   readonly separated?: boolean
   readonly selectedIndex?: number
   readonly activeIndex?: number | null
+  readonly fluidHover?: boolean
+  readonly reducedMotion?: 'user' | 'always' | 'never'
   readonly count: number
   readonly className?: string
   readonly children: (context: CardGroupContext) => View.Children<Msg, R>
 }
-/** Layout/selection composition only; parent owns activeIndex. Shared hover motion is not supplied. */
 export function CardGroup<Msg, R = never>(h: Html.H<Msg>, props: CardGroupProps<Msg, R>) {
   const { shape, size } = resolvePresentation(props)
   const columns = Math.max(1, Math.floor(props.columns ?? 1))
   const separated = props.separated ?? false
   const outlined = props.border === 'outlined'
   const orientation = props.orientation ?? 'card'
-  return h.div
-    .attrs({ 'data-slot': 'card-group', 'data-orientation': orientation })
+  const root = h.div.attrs({
+    'data-slot': 'card-group',
+    'data-orientation': orientation,
+    'data-fluid-hover-root': props.fluidHover === false ? undefined : '',
+  })
+  return (
+    props.fluidHover === false
+      ? root
+      : root.onMount(ObserveFluidHover({ reducedMotion: props.reducedMotion ?? 'user' }))
+  )
+
     .class(
       cn(
         'relative grid',
@@ -214,6 +230,10 @@ export function CardGroup<Msg, R = never>(h: Html.H<Msg>, props: CardGroupProps<
     )
     .style({ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` })
     .children(
+      props.fluidHover !== false &&
+        h.div
+          .attrs({ 'data-slot': 'fluid-hover-highlight', 'aria-hidden': 'true' })
+          .class(cn(fluidHoverClasses, 'z-0', shape.container)),
       props.children({
         shape: shape.variant,
         size: size.variant,

@@ -5,11 +5,13 @@ import { FileDrop } from '@effect/ui-kit'
 import { Schema } from 'effect'
 import { Button } from './button.js'
 import { resolvePresentation } from './card-presentation.js'
+import { InitializeTextareaDefault } from './form-control.js'
 import { fontWeights } from './lib/font-weight.js'
 import { fieldTouchClass } from './lib/type-scale.js'
 import { cn } from './lib/utils.js'
 import { InputMessageEvents, InputMessageProps, inputMessageMode } from './input-message-domain.js'
 import { InputMessageAttachments, InputMessageQueue } from './input-message-parts.js'
+export { InitializeTextareaDefault } from './form-control.js'
 export {
   InputMessageProps,
   InputMessageEvents,
@@ -19,6 +21,9 @@ export {
 
 const Message = UiSchema.TaggedEnum({
   Edited: { value: Schema.String },
+  Highlighted: { index: Schema.NullOr(Schema.Int) },
+  Accepted: { value: Schema.String },
+  KeepFocus: {},
   Submit: {},
   Stop: {},
   Forward: { event: InputMessageEvents },
@@ -29,15 +34,25 @@ const Message = UiSchema.TaggedEnum({
 export const InputMessage = Html.component({
   name: 'FluidInputMessage',
   props: InputMessageProps,
-  model: Schema.Void,
+  model: Schema.Struct({ activeSuggestion: Schema.NullOr(Schema.Int) }),
+  slots: ['left', 'right'],
   message: Message,
   events: InputMessageEvents,
   restore: false,
 }).make({
-  init: () => undefined,
+  init: () => ({ activeSuggestion: null }),
   update: {
     Edited: ($, { value }) =>
-      $.props.disabled ? $.model : $.emit(InputMessageEvents.ValueChanged({ value })),
+      $.props.disabled
+        ? $.model
+        : $.evolve({ activeSuggestion: null }).emit(InputMessageEvents.ValueChanged({ value })),
+    Highlighted: ($, { index }) =>
+      $.props.disabled ? $.model : $.evolve({ activeSuggestion: index }),
+    Accepted: ($, { value }) =>
+      $.props.disabled
+        ? $.model
+        : $.evolve({ activeSuggestion: null }).emit(InputMessageEvents.ValueChanged({ value })),
+    KeepFocus: ($) => $.model,
     Submit: ($) => {
       const p = $.props
       const text = p.value.trim()
@@ -57,11 +72,25 @@ export const InputMessage = Html.component({
     Focused: ($) => $.emit(InputMessageEvents.Focused()),
     Blurred: ($) => $.emit(InputMessageEvents.Blurred()),
   },
-  view: (h) => {
+  view: (h, model) => {
     const p = h.props
     const { size, shape } = resolvePresentation(p)
     const compact = size.variant === 'compact'
     const mode = inputMessageMode(p)
+    const suggestions = p.suggestions ?? []
+    const suggestionsOpen = p.value === '' && suggestions.length > 0 && !p.disabled
+    const active =
+      suggestionsOpen &&
+      model.activeSuggestion !== null &&
+      suggestions[model.activeSuggestion] !== undefined
+        ? model.activeSuggestion
+        : null
+    const suggestionListId = p.id + '-suggestions'
+    const ghost = p.value === '' ? p.placeholderSuggestion : undefined
+    const describedBy =
+      [p.textareaDescribedBy, ghost ? p.id + '-suggestion-hint' : undefined]
+        .filter(Boolean)
+        .join(' ') || undefined
     const canSend = !p.disabled && (p.value.trim().length > 0 || Boolean(p.files?.length))
     const textClass = compact
       ? 'text-[length:var(--fs-subtitle-compact,13px)] leading-[var(--lh-subtitle-compact,18px)] px-1.5 py-1.5'
@@ -72,7 +101,7 @@ export const InputMessage = Html.component({
         .attrs({ 'data-im-composer': '', 'data-disabled': p.disabled ? '' : undefined })
         .class(
           cn(
-            'flex flex-col gap-1 p-2 transition-[box-shadow,color] duration-80 bg-surface-2 shadow-surface-2',
+            'flex min-w-0 w-full flex-col gap-1 p-2 transition-[box-shadow,color] duration-80 bg-surface-2 shadow-surface-2',
             shape.container,
             'focus-within:ring-1 focus-within:ring-foreground/20 motion-reduce:transition-none',
             p.disabled && 'opacity-50 pointer-events-none',
@@ -94,17 +123,22 @@ export const InputMessage = Html.component({
               disabled: p.disabled === true,
               onAction: (event) => Message.Forward({ event }),
             }),
-          h.div.class('relative').children(
+          h.div.class('relative min-w-0').children(
             h.textarea
               .id(`${p.id}-textarea`)
               .value(p.value)
               .prop('defaultValue', p.value)
+              .onMount(InitializeTextareaDefault({ value: p.value }))
               .attrs({
                 'data-im-textarea': '',
                 rows: String(Math.max(1, p.minRows ?? 1)),
-                placeholder: p.placeholder ?? 'Ask me anything…',
+                placeholder: ghost ? '' : (p.placeholder ?? 'Ask me anything…'),
                 'aria-label': p.textareaLabel ?? 'Message',
-                'aria-describedby': p.textareaDescribedBy,
+                'aria-describedby': describedBy,
+                'aria-controls': suggestionsOpen ? suggestionListId : undefined,
+                'aria-activedescendant':
+                  active === null ? undefined : suggestionListId + '-' + active,
+                'aria-autocomplete': suggestions.length ? 'list' : undefined,
               })
               .disabled(p.disabled === true)
               .class(
@@ -122,10 +156,46 @@ export const InputMessage = Html.component({
               .on('blur', Message.Blurred())
               .on(
                 'keydown',
-                ({ key, shift, composing }) =>
-                  key === 'Enter' && !shift && !composing ? Message.Submit() : undefined,
+                ({ key, shift, composing, alt, ctrl, meta }) => {
+                  if (p.disabled || composing) return undefined
+                  const plain = !shift && !alt && !ctrl && !meta
+                  if (plain && suggestionsOpen) {
+                    if (key === 'ArrowDown')
+                      return Message.Highlighted({
+                        index: active === null ? 0 : Math.min(active + 1, suggestions.length - 1),
+                      })
+                    if (active !== null) {
+                      if (key === 'ArrowUp')
+                        return Message.Highlighted({ index: active === 0 ? null : active - 1 })
+                      if (key === 'Escape') return Message.Highlighted({ index: null })
+                      const suggestion = suggestions[active]
+                      if (key === 'Enter' && suggestion !== undefined)
+                        return Message.Accepted({ value: suggestion })
+                    }
+                  }
+                  if (key === 'Tab' && !shift && ghost) return Message.Accepted({ value: ghost })
+                  return key === 'Enter' && !shift ? Message.Submit() : undefined
+                },
                 { preventDefault: true },
               ),
+            ghost &&
+              h.div
+                .attr('aria-hidden', 'true')
+                .class(
+                  cn(
+                    'pointer-events-none absolute inset-0 flex items-start justify-between gap-2 text-muted-foreground',
+                    textClass,
+                  ),
+                )
+                .children(
+                  h.span.class('min-w-0 truncate').children(ghost),
+                  h.kbd.class('shrink-0 rounded border border-border px-1 text-xs').children('Tab'),
+                ),
+            ghost &&
+              h.span
+                .id(p.id + '-suggestion-hint')
+                .class('sr-only')
+                .children('Suggested prompt: ' + ghost + '. Press Tab to fill the composer.'),
           ),
           h.div
             .class(
@@ -137,11 +207,15 @@ export const InputMessage = Html.component({
               ),
             )
             .children(
-              h.div.class('flex items-center gap-1.5 min-w-0').children(attach),
+              h.div
+                .class('flex items-center gap-1.5 min-w-0')
+                .children(attach, p.actionSlots && h.slots.left),
               h.div.class('flex items-center gap-1.5 shrink-0').children(
+                p.actionSlots && h.slots.right,
                 Button(h, {
                   buttonSize: 'icon-sm',
                   variant: 'primary',
+                  shape: shape.variant,
                   disabled: mode === 'stop' ? p.disabled === true : !canSend,
                   ariaLabel:
                     mode === 'stop'
@@ -152,7 +226,9 @@ export const InputMessage = Html.component({
                   onPress: mode === 'stop' ? Message.Stop() : Message.Submit(),
                   children: [
                     mode === 'stop'
-                      ? h.span.attr('aria-hidden', 'true').class('h-3 w-3 rounded-[3px] bg-current')
+                      ? h.span
+                          .attr('aria-hidden', 'true')
+                          .class('block h-3 w-3 rounded-[3px] bg-current')
                       : h.svg
                           .attrs({
                             viewBox: '0 0 24 24',
@@ -168,6 +244,44 @@ export const InputMessage = Html.component({
                 }),
               ),
             ),
+          suggestionsOpen &&
+            h.div
+              .id(suggestionListId)
+              .attrs({ role: 'listbox', 'aria-label': 'Suggested prompts' })
+              .class('-mx-2 -mt-1 mt-2 flex flex-col border-t border-border/60 px-1.5 pt-1.5')
+              .children(
+                suggestions.map((suggestion, index) =>
+                  h.button
+                    .key(String(index))
+                    .id(suggestionListId + '-' + index)
+                    .attrs({
+                      type: 'button',
+                      role: 'option',
+                      tabindex: '-1',
+                      'aria-selected': active === index ? 'true' : 'false',
+                    })
+                    .class(
+                      cn(
+                        'flex min-w-0 w-full items-center justify-between gap-2 px-2 py-2 text-left text-muted-foreground outline-none',
+                        shape.item,
+                        size.text,
+                        active === index && 'bg-hover text-foreground',
+                      ),
+                    )
+                    .on('mousedown', Message.KeepFocus(), { preventDefault: true })
+                    .on('mouseenter', Message.Highlighted({ index }))
+                    .on('click', Message.Accepted({ value: suggestion }))
+                    .children(
+                      h.span.class('min-w-0 truncate').children(suggestion),
+                      h.span
+                        .attr('aria-hidden', 'true')
+                        .class('text-xs')
+                        .children(
+                          active === index ? '↵' : index === 0 && active === null ? '↓' : '',
+                        ),
+                    ),
+                ),
+              ),
           h.span
             .attr('role', 'status')
             .attr('aria-live', 'polite')
@@ -226,3 +340,13 @@ export const InputMessage = Html.component({
       : composer()
   },
 })
+
+/** Render parent-owned action markup through native slots. The marker keeps root-only SSR/probes slot-free. */
+export function InputMessageWithActions<Msg, R = never>(
+  h: Html.H<Msg>,
+  options: View.Child.Options<InputMessageProps, typeof InputMessageEvents.Type, NoInfer<Msg>> & {
+    readonly slots: { readonly left?: View.Input<Msg, R>; readonly right?: View.Input<Msg, R> }
+  },
+) {
+  return InputMessage(h, { ...options, props: { ...options.props, actionSlots: true } })
+}

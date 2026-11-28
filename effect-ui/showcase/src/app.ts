@@ -1,16 +1,22 @@
-import { Command, Component, Head, Router, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, Component, Head, Mount, Router, UiSchema } from '@effect/ui'
+import { Html, HtmlHead } from '@effect/ui/html'
 import { SidebarShell, SidebarTrigger } from '@effect-ui-visuals/fluid/sidebar'
 import type { InputCopyWrite } from '@effect-ui-visuals/fluid/input-copy'
-import { Schema } from 'effect'
+import { Effect, Queue, Schema, Stream } from 'effect'
 import type { Scope } from 'effect'
-import { Examples } from './examples'
 import {
+  Accent,
+  AccentHex,
   AppearanceMenu,
   AppearancePatch,
   PreferenceKey,
+  PreferenceShortcut,
+  FontFamily,
+  FontStyle,
+  loadHeadingFonts,
   accentColor,
   appearanceFromSearch,
+  cyclePreference,
 } from './preferences'
 import { composition, home, installation, introduction } from './site-docs'
 import { pages, Routes } from './routes'
@@ -21,27 +27,158 @@ import { InstallPromptButton } from './install-prompt-button'
 const LandingGallery = Component.lazy('Showcase.LandingGallery', () =>
   import('./landing-gallery').then(({ LandingGallery }) => LandingGallery),
 )
+const loadExamples = () => import('./examples')
+const Examples = Component.lazy('Showcase.ComponentExamples', () =>
+  loadExamples().then(({ Examples }) => Examples),
+)
+const ButtonDocumentation = Component.lazy('Showcase.ButtonDocumentation', () =>
+  import('./button-demos').then(({ ButtonDocumentation }) => ButtonDocumentation),
+)
+const BreadcrumbDocumentation = Component.lazy('Showcase.BreadcrumbDocumentation', () =>
+  import('./breadcrumb-playground').then(({ BreadcrumbDocumentation }) => BreadcrumbDocumentation),
+)
+const CalendarDocumentation = Component.lazy('Showcase.CalendarDocumentation', () =>
+  import('./calendar-playground').then(({ CalendarDocumentation }) => CalendarDocumentation),
+)
+const DatePickerDocumentation = Component.lazy('Showcase.DatePickerDocumentation', () =>
+  import('./date-picker-playground').then(({ DatePickerDocumentation }) => DatePickerDocumentation),
+)
+const DropdownDocumentation = Component.lazy('Showcase.DropdownPlayground', () =>
+  import('./dropdown-playground').then(({ DropdownPlayground }) => DropdownPlayground),
+)
+const ComboboxDocumentation = Component.lazy('Showcase.ComboboxDocumentation', () =>
+  import('./combobox-playground').then(({ ComboboxDocumentation }) => ComboboxDocumentation),
+)
+const AccordionPlayground = Component.lazy('Showcase.AccordionPlayground', () =>
+  import('./accordion-playground').then(({ AccordionPlayground }) => AccordionPlayground),
+)
+const BannerPlayground = Component.lazy('Showcase.BannerPlayground', () =>
+  import('./banner-playground').then(({ BannerPlayground }) => BannerPlayground),
+)
+const CardPlayground = Component.lazy('Showcase.CardPlayground', () =>
+  import('./card-playground').then(({ CardPlayground }) => CardPlayground),
+)
+const CommandDocumentation = Component.lazy('Showcase.CommandSpecimen', () =>
+  import('./command-specimens').then(({ CommandSpecimen }) => CommandSpecimen),
+)
 const SystemDocs = Component.lazy('Showcase.SystemDocs', () =>
   import('./system-docs').then(({ SystemDocs }) => SystemDocs),
+)
+const TypographyHeadingControl = Component.lazy('Showcase.TypographyHeadingControl', () =>
+  import('./system-typography-demos').then(
+    ({ TypographyHeadingControl }) => TypographyHeadingControl,
+  ),
 )
 
 const RamkaDemos = Component.lazy('Showcase.RamkaDemos', () =>
   import('./ramka-demos').then(({ RamkaDemos }) => RamkaDemos),
 )
 
+const HeadingFontBrowser = Component.lazy('Showcase.HeadingFontBrowser', () =>
+  loadHeadingFonts().then(({ HeadingFontBrowser }) => HeadingFontBrowser),
+)
+const HeadingFontResources = Component.lazy('Showcase.HeadingFontResources', () =>
+  loadHeadingFonts().then(({ HeadingFontResources }) => HeadingFontResources),
+)
+
+export function preloadDocumentation(pathname: string) {
+  const [, section, slug] = pathname.split('/')
+  if (pathname === '/') return LandingGallery.preload()
+  if (section === 'typography')
+    return Promise.all([SystemDocs.preload(), TypographyHeadingControl.preload()])
+  if (section !== undefined && systemSlugs.has(section)) return SystemDocs.preload()
+  if (section === 'ramka' && slug === 'lightbox') return RamkaDemos.preload()
+  const isExample =
+    section === 'components' || section === 'charts' || (section === 'ramka' && slug === 'maximize')
+  if (!isExample || slug === undefined) return
+  if (slug === 'button') return ButtonDocumentation.preload()
+  if (slug === 'breadcrumb') return BreadcrumbDocumentation.preload()
+  return loadExamples().then(
+    ({ preloadExample }) =>
+      Promise.all([
+        Examples.preload(),
+        preloadExample(slug),
+        slug === 'calendar' && CalendarDocumentation.preload(),
+        slug === 'date-picker' && DatePickerDocumentation.preload(),
+        slug === 'dropdown' && DropdownDocumentation.preload(),
+        slug === 'combobox' && ComboboxDocumentation.preload(),
+        slug === 'accordion' && AccordionPlayground.preload(),
+        slug === 'banner' && BannerPlayground.preload(),
+        slug === 'card' && CardPlayground.preload(),
+        slug === 'command-menu' && CommandDocumentation.preload(),
+      ]),
+    () => undefined,
+  )
+}
+
+const systemSlugs = new Set([
+  'fluid-hover',
+  'motion',
+  'reveal',
+  'scrollbars',
+  'sizes',
+  'skill',
+  'surfaces',
+  'typography',
+])
+
 const PreferencePanel = Schema.Struct({
   key: PreferenceKey,
-  placement: Schema.Literals(['desktop', 'mobile']),
+  placement: Schema.Literals(['desktop', 'mobile', 'typography']),
 })
 const Message = UiSchema.TaggedEnum({
   Navigated: { route: Routes },
   PreferenceOpen: { panel: PreferencePanel, open: Schema.Boolean },
   PreferenceChanged: { patch: AppearancePatch },
+  PreferenceCycled: { key: PreferenceShortcut },
+  BrowseHeadingFonts: {},
+  AccentPreviewed: { value: AccentHex },
+  AccentChosen: { value: Accent },
+  DismissHeadingFonts: {},
+  ClosedHeadingFonts: {},
+  PickedHeadingFont: { family: FontFamily, italic: Schema.optionalKey(FontStyle) },
 })
+const ListenForPreferenceShortcuts = Mount.makeStream(
+  'Showcase/PreferenceShortcuts',
+  {},
+  (node: HTMLDivElement) =>
+    Stream.callback<typeof Message.cases.PreferenceCycled.Type>((queue) => {
+      const document = node.ownerDocument
+      const keyboardScope =
+        '[data-keyboard-scope],input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="menu"],[role="dialog"],[role="listbox"],[role="combobox"]'
+      const keydown = (event: KeyboardEvent) => {
+        if (
+          event.defaultPrevented ||
+          event.isComposing ||
+          event.repeat ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey
+        )
+          return
+        const target = document.activeElement
+        if (
+          target?.closest(keyboardScope) ||
+          document.querySelector('dialog[open][aria-modal="true"], [role="dialog"][data-open]')
+        )
+          return
+        const key = event.key.toLowerCase()
+        if (!Schema.is(PreferenceShortcut)(key)) return
+        event.preventDefault()
+        Queue.offerUnsafe(queue, Message.PreferenceCycled({ key }))
+      }
+      return Effect.acquireRelease(
+        Effect.sync(() => document.addEventListener('keydown', keydown)),
+        () => Effect.sync(() => document.removeEventListener('keydown', keydown)),
+      )
+    }),
+)
 const Model = Schema.Struct({
   route: Routes,
   open: Schema.NullOr(PreferencePanel),
   pendingTheme: Schema.Boolean,
+  fontPicker: Schema.Literals(['unmounted', 'open', 'closing']),
+  accentDraft: Schema.NullOr(Accent),
 })
 const title = (route: RouteValue) =>
   (pages.find((page) => page.route._tag === route._tag)?.name ?? 'Page unavailable') +
@@ -53,14 +190,23 @@ export const App = Html.component({
   model: Model,
   message: Message,
 }).make({
-  init: ($) => ({ route: $.props.route, open: null, pendingTheme: false }),
+  init: ($) => ({
+    route: $.props.route,
+    open: null,
+    pendingTheme: false,
+    fontPicker: 'unmounted',
+    accentDraft: null,
+  }),
   update: {
     Navigated: ($, { route }) => {
-      const step = $.evolve({ route, pendingTheme: false })
+      const samePage = route._tag === $.model.route._tag
+      const accentDraft =
+        samePage && route.search.accent !== $.model.accentDraft ? $.model.accentDraft : null
+      const step = $.evolve({ route, pendingTheme: false, accentDraft })
       const changed =
         appearanceFromSearch($.model.route.search).theme !==
         appearanceFromSearch(route.search).theme
-      return $.model.pendingTheme && changed && route._tag === $.model.route._tag
+      return $.model.pendingTheme && changed && samePage
         ? step.viewTransition(['theme-change'])
         : step
     },
@@ -72,11 +218,43 @@ export const App = Html.component({
             ? null
             : $.model.open,
       }),
+    AccentPreviewed: ($, { value }) =>
+      $.model.accentDraft === value ? $.model : $.evolve({ accentDraft: value }),
+    AccentChosen: ($, { value }) => {
+      const { route } = $.model
+      if (appearanceFromSearch(route.search).accent === value)
+        return $.evolve({ accentDraft: null })
+      return $.evolve({ accentDraft: value }).run(
+        Router.patchSearch(Routes, route, { accent: value }).pipe(Command.asNoop),
+      )
+    },
+    BrowseHeadingFonts: ($) => $.evolve({ open: null, fontPicker: 'open' }),
+    DismissHeadingFonts: ($) =>
+      $.model.fontPicker === 'open' ? $.evolve({ fontPicker: 'closing' }) : $.model,
+    ClosedHeadingFonts: ($) =>
+      $.model.fontPicker === 'closing' ? $.evolve({ fontPicker: 'unmounted' }) : $.model,
+    PickedHeadingFont: ($, { family, italic }) =>
+      $.evolve({ fontPicker: 'closing' }).run(
+        Router.patchSearch(Routes, $.model.route, {
+          font: 'custom',
+          family,
+          weight: 'auto',
+          fontStyle: italic ?? 'normal',
+        }).pipe(Command.asNoop),
+      ),
     PreferenceChanged: ($, { patch }) => {
       const { route } = $.model
       const pendingTheme =
         patch.theme !== undefined && patch.theme !== appearanceFromSearch(route.search).theme
-      return $.evolve({ open: null, pendingTheme }).run(
+      return $.evolve({ open: null, pendingTheme, accentDraft: null }).run(
+        Router.patchSearch(Routes, route, patch).pipe(Command.asNoop),
+      )
+    },
+    PreferenceCycled: ($, { key }) => {
+      const { route, open, fontPicker } = $.model
+      if (open !== null || fontPicker !== 'unmounted') return $.model
+      const patch = cyclePreference(key, route.search)
+      return $.evolve({ pendingTheme: key === 't', accentDraft: null }).run(
         Router.patchSearch(Routes, route, patch).pipe(Command.asNoop),
       )
     },
@@ -84,20 +262,37 @@ export const App = Html.component({
   subscriptions: ({ model: { route } }) => [
     Router.subscription(Routes, route, (next) => Message.Navigated({ route: next })),
   ],
-  head: ({ model }) => [Head.title(title(model.route))],
-  view: (h, { route, open }) => {
+  head: ({ model }) => [Head.title(title(model.route)), HtmlHead.lang('en')],
+  view: (h, { route, open, fontPicker, accentDraft }) => {
+    const hasPlaygroundRail =
+      route._tag === 'Button' ||
+      route._tag === 'Breadcrumb' ||
+      route._tag === 'Calendar' ||
+      route._tag === 'DatePicker' ||
+      route._tag === 'Dropdown' ||
+      route._tag === 'Combobox' ||
+      route._tag === 'Accordion' ||
+      route._tag === 'Banner' ||
+      route._tag === 'Card' ||
+      route._tag === 'CommandMenu'
+    const chartPath = Routes.printPath(route).startsWith('/charts/')
     const appearance = appearanceFromSearch(route.search)
     const search = Schema.decodeUnknownSync(AppearancePatch)(route.search)
     const themeClass = appearance.theme === 'system' ? '' : appearance.theme
-    const navigation = (placement: typeof PreferencePanel.Type.placement) =>
+    const customFamily = appearance.font === 'custom' ? appearance.family : undefined
+    const navigation = (placement: 'desktop' | 'mobile') =>
       siteNavigation(h, { appearance, search, current: route._tag, placement })
-    const preferences = (placement: typeof PreferencePanel.Type.placement) =>
+    const preferences = (placement: 'desktop' | 'mobile') =>
       h.div.children(
         AppearanceMenu(h, {
-          selected: appearance,
+          selected: accentDraft === null ? appearance : { ...appearance, accent: accentDraft },
           open: open?.placement === placement ? open.key : null,
           onOpen: (key, open) => Message.PreferenceOpen({ panel: { key, placement }, open }),
           onChange: (patch) => Message.PreferenceChanged({ patch }),
+          onBrowseFonts: Message.BrowseHeadingFonts,
+          placement,
+          onAccentDraft: (value) => Message.AccentPreviewed({ value }),
+          onAccentChosen: (value) => Message.AccentChosen({ value }),
         }),
         InstallPromptButton(h, {
           key: 'install-' + placement,
@@ -105,6 +300,7 @@ export const App = Html.component({
         }),
       )
     return h.div
+      .onMount(ListenForPreferenceShortcuts({}))
       .attrs({
         'data-showcase': '',
         'data-size': appearance.size,
@@ -113,10 +309,32 @@ export const App = Html.component({
       })
       .class(`bg-background text-foreground min-h-screen w-full ${themeClass}`)
       .style({
-        '--fluid-accent': accentColor(appearance.accent),
+        '--fluid-accent': accentColor(accentDraft ?? appearance.accent),
         '--focus-ring': 'var(--fluid-accent)',
+        ...(customFamily !== undefined && {
+          '--font-custom': `"${customFamily}"`,
+          '--font-custom-style': appearance.fontStyle ?? 'normal',
+          ...(appearance.weight !== 'auto' && { '--font-custom-weight': appearance.weight }),
+        }),
       })
       .children(
+        customFamily !== undefined &&
+          HeadingFontResources(h, { key: 'heading-font-style', props: { family: customFamily } }),
+        fontPicker !== 'unmounted' &&
+          HeadingFontBrowser(h, {
+            key: 'heading-font-picker',
+            props: {
+              open: fontPicker === 'open',
+              shape: appearance.shape,
+              size: appearance.size,
+              ...(appearance.family !== undefined && { current: appearance.family }),
+            },
+            onEmit: {
+              Picked: Message.PickedHeadingFont,
+              Dismissed: () => Message.DismissHeadingFonts(),
+              SettledClosed: () => Message.ClosedHeadingFonts(),
+            },
+          }),
         h.a
           .attr('href', '#main-content')
           .class(
@@ -150,14 +368,27 @@ export const App = Html.component({
               .class(
                 'sticky top-0 ml-2 hidden h-svh min-h-0 flex-col self-start overflow-hidden xl:flex',
               )
-              .children(...navigation('desktop')),
+              .children(
+                chartPath &&
+                  h.details
+                    .class('shrink-0 mx-2 py-3 border-b border-border')
+                    .children(
+                      h.summary
+                        .class('cursor-pointer px-2 text-site-caption')
+                        .children('Make them yours'),
+                      h.div.class('pt-3').children(preferences('desktop')),
+                    ),
+                ...navigation('desktop'),
+              ),
             h.main
               .id('main-content')
               .attr('tabindex', '-1')
               .class(
                 route._tag === 'Home'
                   ? 'mx-auto w-full min-w-0 max-w-[1200px]'
-                  : 'mx-auto w-full min-w-0 max-w-[680px]',
+                  : hasPlaygroundRail || chartPath
+                    ? 'w-full min-w-0 xl:col-span-2'
+                    : 'mx-auto w-full min-w-0 max-w-[680px]',
               )
               .children(
                 Routes.match(route, {
@@ -169,7 +400,11 @@ export const App = Html.component({
                   Blocks: () => composition(h, appearance),
                   Installation: () => installation(h, appearance),
                   Button: () =>
-                    Examples(h, { key: 'button', props: { doc: 'button', appearance } }),
+                    ButtonDocumentation(h, {
+                      key: 'button',
+                      props: { appearance },
+                      slots: { desktopPreferences: preferences('desktop') },
+                    }),
                   Switch: () =>
                     Examples(h, { key: 'switch', props: { doc: 'switch', appearance } }),
                   Badge: () => Examples(h, { key: 'badge', props: { doc: 'badge', appearance } }),
@@ -185,23 +420,44 @@ export const App = Html.component({
                     Examples(h, { key: 'dialog', props: { doc: 'dialog', appearance } }),
                   Tabs: () => Examples(h, { key: 'tabs', props: { doc: 'tabs', appearance } }),
                   Breadcrumb: () =>
-                    Examples(h, { key: 'breadcrumb', props: { doc: 'breadcrumb', appearance } }),
+                    BreadcrumbDocumentation(h, {
+                      key: 'breadcrumb',
+                      props: { appearance },
+                      slots: { desktopPreferences: preferences('desktop') },
+                    }),
                   Checkbox: () =>
                     Examples(h, { key: 'checkbox', props: { doc: 'checkbox', appearance } }),
                   RadioGroup: () =>
                     Examples(h, { key: 'radio-group', props: { doc: 'radio-group', appearance } }),
                   Accordion: () =>
-                    Examples(h, { key: 'accordion', props: { doc: 'accordion', appearance } }),
+                    AccordionPlayground(h, {
+                      key: 'accordion',
+                      props: { appearance },
+                      slots: { desktopPreferences: preferences('desktop') },
+                    }),
                   Banner: () =>
-                    Examples(h, { key: 'banner', props: { doc: 'banner', appearance } }),
-                  Card: () => Examples(h, { key: 'card', props: { doc: 'card', appearance } }),
+                    BannerPlayground(h, {
+                      key: 'banner',
+                      props: { appearance },
+                      slots: { desktopPreferences: preferences('desktop') },
+                    }),
+                  Card: () =>
+                    CardPlayground(h, {
+                      key: 'card',
+                      props: { appearance },
+                      slots: { desktopPreferences: preferences('desktop') },
+                    }),
                   CheckboxGroup: () =>
                     Examples(h, {
                       key: 'checkbox-group',
                       props: { doc: 'checkbox-group', appearance },
                     }),
                   Dropdown: () =>
-                    Examples(h, { key: 'dropdown', props: { doc: 'dropdown', appearance } }),
+                    DropdownDocumentation(h, {
+                      key: 'dropdown',
+                      props: { appearance, withRail: true },
+                      slots: { desktopPreferences: preferences('desktop') },
+                    }),
                   Field: () => Examples(h, { key: 'field', props: { doc: 'field', appearance } }),
                   Select: () =>
                     Examples(h, { key: 'select', props: { doc: 'select', appearance } }),
@@ -216,11 +472,23 @@ export const App = Html.component({
                   Composed: () =>
                     Examples(h, { key: 'composed', props: { doc: 'composed', appearance } }),
                   Calendar: () =>
-                    Examples(h, { key: 'calendar', props: { doc: 'calendar', appearance } }),
+                    CalendarDocumentation(h, {
+                      key: 'calendar',
+                      props: { appearance },
+                      slots: { desktopPreferences: preferences('desktop') },
+                    }),
                   DatePicker: () =>
-                    Examples(h, { key: 'date-picker', props: { doc: 'date-picker', appearance } }),
+                    DatePickerDocumentation(h, {
+                      key: 'date-picker',
+                      props: { appearance },
+                      slots: { desktopPreferences: preferences('desktop') },
+                    }),
                   Combobox: () =>
-                    Examples(h, { key: 'combobox', props: { doc: 'combobox', appearance } }),
+                    ComboboxDocumentation(h, {
+                      key: 'combobox',
+                      props: { appearance, withRail: true },
+                      slots: { desktopPreferences: preferences('desktop') },
+                    }),
                   ContextMenu: () =>
                     Examples(h, {
                       key: 'context-menu',
@@ -260,7 +528,27 @@ export const App = Html.component({
                   Surfaces: () =>
                     SystemDocs(h, { key: 'surfaces', props: { slug: 'surfaces', appearance } }),
                   Typography: () =>
-                    SystemDocs(h, { key: 'typography', props: { slug: 'typography', appearance } }),
+                    SystemDocs(h, {
+                      key: 'typography',
+                      props: { slug: 'typography', appearance },
+                      slots: {
+                        typographyHeadingFont: TypographyHeadingControl(h, {
+                          props: {
+                            appearance,
+                            weightOpen: open?.key === 'weight' && open.placement === 'typography',
+                          },
+                          onEmit: {
+                            Changed: Message.PreferenceChanged,
+                            WeightOpen: ({ open }) =>
+                              Message.PreferenceOpen({
+                                panel: { key: 'weight', placement: 'typography' },
+                                open,
+                              }),
+                            Browse: () => Message.BrowseHeadingFonts(),
+                          },
+                        }),
+                      },
+                    }),
                   Scatter: () =>
                     Examples(h, { key: 'scatter', props: { doc: 'scatter', appearance } }),
                   CodeBlock: () =>
@@ -313,9 +601,10 @@ export const App = Html.component({
                       props: { doc: 'ask-user-questions', appearance },
                     }),
                   CommandMenu: () =>
-                    Examples(h, {
+                    CommandDocumentation(h, {
                       key: 'command-menu',
-                      props: { doc: 'command-menu', appearance },
+                      props: { appearance, variant: 'playground', withRail: true },
+                      slots: { desktopPreferences: preferences('desktop') },
                     }),
                   InputMessage: () =>
                     Examples(h, {
@@ -329,15 +618,60 @@ export const App = Html.component({
                   Ring: () => Examples(h, { key: 'ring', props: { doc: 'ring', appearance } }),
                   StatFlow: () =>
                     Examples(h, { key: 'stat-flow', props: { doc: 'stat-flow', appearance } }),
+                  PatternArea: () =>
+                    Examples(h, { key: 'patternarea', props: { doc: 'patternarea', appearance } }),
+                  BarDepth: () =>
+                    Examples(h, { key: 'bardepth', props: { doc: 'bardepth', appearance } }),
+                  BarSquares: () =>
+                    Examples(h, { key: 'barsquares', props: { doc: 'barsquares', appearance } }),
+                  ReferenceArea: () =>
+                    Examples(h, {
+                      key: 'reference-area',
+                      props: { doc: 'reference-area', appearance },
+                    }),
+                  Projection: () =>
+                    Examples(h, { key: 'projection', props: { doc: 'projection', appearance } }),
+                  Segment: () =>
+                    Examples(h, { key: 'segment', props: { doc: 'segment', appearance } }),
+                  Markers: () =>
+                    Examples(h, { key: 'markers', props: { doc: 'markers', appearance } }),
+                  ChartComposition: () =>
+                    Examples(h, { key: 'composition', props: { doc: 'composition', appearance } }),
+                  ProfitLossLine: () =>
+                    Examples(h, {
+                      key: 'profit-loss-line',
+                      props: { doc: 'profit-loss-line', appearance },
+                    }),
+                  Sparkline: () =>
+                    Examples(h, { key: 'sparkline', props: { doc: 'sparkline', appearance } }),
+                  ParticleLine: () =>
+                    Examples(h, {
+                      key: 'particle-line',
+                      props: { doc: 'particle-line', appearance },
+                    }),
+                  Band: () => Examples(h, { key: 'band', props: { doc: 'band', appearance } }),
+                  Weekends: () =>
+                    Examples(h, { key: 'weekends', props: { doc: 'weekends', appearance } }),
+                  Deadline: () =>
+                    Examples(h, { key: 'deadline', props: { doc: 'deadline', appearance } }),
+                  TrendLine: () =>
+                    Examples(h, { key: 'trend-line', props: { doc: 'trend-line', appearance } }),
+                  RadialChart: () =>
+                    Examples(h, {
+                      key: 'radial-chart',
+                      props: { doc: 'radial-chart', appearance },
+                    }),
                   Maximize: () =>
                     Examples(h, { key: 'maximize', props: { doc: 'maximize', appearance } }),
                   Gallery: (route) => RamkaDemos(h, { props: { route } }),
                   NotFound: () => h.h1.children('Page unavailable in this preview'),
                 }),
               ),
-            h.div
-              .class('sticky top-4 mt-4 mr-4 hidden min-w-0 self-start xl:block')
-              .children(preferences('desktop')),
+            !hasPlaygroundRail &&
+              !chartPath &&
+              h.div
+                .class('sticky top-4 mt-4 mr-4 hidden min-w-0 self-start xl:block')
+                .children(preferences('desktop')),
           ),
       )
   },

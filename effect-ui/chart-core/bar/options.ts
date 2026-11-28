@@ -284,6 +284,7 @@ export interface BarChartProps<Row> {
   readonly ariaDescription?: string
   readonly width?: number
   readonly height?: number
+  readonly hoverIndicator?: boolean
 }
 
 export type BarLayer<Row> =

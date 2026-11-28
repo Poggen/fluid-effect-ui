@@ -40,22 +40,24 @@ the same caller event. A group reset emits per-input requests, so callers needin
 an atomic whole-group reset should handle the parent form reset explicitly.
 
 Accordion options: `multiple`, `disabled`, `keepMounted`, `hiddenUntilFound`,
-`size`, `shape`, `reducedMotion`, `className`; item `disabled`. Native Enter/Space
-buttons and normal Tab order follow the current APG pattern. Previous optional
-roving arrows, non-collapsible single mode, custom heading and arbitrary part
-attributes require explicit native composition via `AccordionHeadless` and
-`AccordionItem`. `onToggled` maps native `Toggled.value`; use headless composition
-when the native reason (`trigger`/`find-in-page`) is needed.
+`size`, `shape`, `reducedMotion`, `highlight`, `collapsible`, `className`; item
+`disabled`. Set `highlight: 'trigger'` to keep the panel background clear and
+move a single tint between trigger rows. Set `collapsible: false` to keep the
+last expanded item open. Supply the initial open value when an item must always
+be expanded. Native Enter/Space buttons and normal Tab order follow the current
+APG pattern. Use `AccordionHeadless` and `AccordionItem` for custom headings,
+arbitrary part attributes or the native `Toggled` reason
+(`trigger`/`find-in-page`).
 
 Slider options include `min`, `max`, `step`, `largeStep`,
 `minStepsBetweenValues`, `thumbCollisionBehavior` (default `none`), `disabled`,
-`name`, `thumbLabels`, `shape`, `variant: compact|comfortable|pips`, `showValue`,
-`formatValue`, `reducedMotion`, `className`. Scalar and multi-thumb values retain
+`steps`, `showSteps`, `name`, `thumbLabels`, `shape`, `variant: compact|comfortable|pips|scrubber`, `showValue`,
+`formatValue`, `valuePosition`, `valueLabel`, `reducedMotion`, `className`. Scalar and multi-thumb values retain
 native Moved/Committed shape. `onCommitted` is optional. Native input labels,
 keyboard arrows, Home/End, PageUp/PageDown, pointer capture and touch dragging
 come from UI kit, with its scoped mount streams. The wrapper is horizontal;
 vertical composition is available via `SliderHeadless`. Pips are capped at 101
-rendered marks to avoid unbounded DOM for tiny steps. Supply a positive `step`.
+rendered marks to avoid unbounded DOM for tiny uniform steps. Supply a positive `step` for a uniform grid. An explicit `steps` array supplies the numeric grid for keyboard and pointer interactions. Its marks are spaced by their numeric value; the named form value and emitted values use that grid directly. Scrubber mode enables the draggable fill handle. Click a visible value to edit it; Enter or blur accepts it, and Escape discards it.
 
 Checkbox Group accepts `name`, `form`, `disabled`, `readOnly`, `invalid`,
 `describedBy`, `size`, `shape`, `reducedMotion`, `className`. Entries accept
@@ -81,11 +83,39 @@ Run fixture with `bun effect-ui/fluid/accordion-slider-browser-render.ts` then
 open `/accordion-slider-browser.html` on port 5417.
 
 These are qualified native replacements, not measured pixel/motion parity:
-Accordion has a local selected background/CSS panel and chevron easing instead
-of shared moving hover/focus tints and interruptible springs. Slider lacks hover
-preview bubbles, inline numeric editing, custom appearance objects, arbitrary
-step arrays, overshoot and source spring motion; pips/comfortable labels are a
+Accordion moves a shared trigger tint and uses the native panel measurement with CSS easing for panel and chevron transitions. Slider still needs custom appearance objects, track hover previews, overshoot, and source thumb spring motion; pips/comfortable labels are a
 simpler rendering. Checkbox Group uses native per-row controls and local selected
 background rather than shared moving decoration. Consumer visual comparisons,
 full pointer/range collision matrices, reduced-motion runtime measurement and
 clean registry consumer verification remain with the parent migration suite.
+
+## Compact value displays
+
+`valuePosition: "left" | "right" | "top" | "bottom" | "tooltip"` explicitly
+selects the compact presentation. Omitted, the previous bottom readout and
+layout remain unchanged. `valueLabel` sets the visible prefix independently of
+the required accessible `label`; `valueLabel: ""` hides only that prefix.
+`showValue: false` suppresses the readout/editor/bubble. `formatValue` also
+supplies the real native input's `aria-valuetext`, preserving units for AT.
+
+Positioned readouts reserve the formatted endpoint widths at the source
+semibold weight. Click a value to focus/select its raw numeric draft; formatted
+units are never parsed back. Enter/blur proposes a clamped, grid-snapped value
+through `onMoved`, followed by `onCommitted` if provided. Escape or an invalid
+draft cancels. Range editors respect neighboring thumbs and the configured
+minimum step gap. Enter/Escape return focus to the corresponding native range input; blur
+preserves the destination focus. Normal arrows/Home/End remain owned by UI kit.
+
+Tooltip readouts attach to the actual native thumb, so they share its numeric
+position, pointer capture and RTL placement. Hover, native focus or dragging
+opens them with the checked source fast opacity/4px spring; exit uses the quicker source
+tween and live reduced-motion changes settle immediately. Each tooltip's
+scoped mount owns and releases its own listener/animation subscriptions. There
+is no parallel value owner or global frame pump. Keyboard-focus visibility
+is an accessible extension beyond upstream's pointer hover/press bubble.
+
+Remaining parity limits: arbitrary step lists require correct numeric-position
+pointer snapping and index-walking keyboard semantics, which UI kit does not
+expose as a single public adapter; the wrapper does not substitute equally
+spaced indices. The comfortable scrubber and source thumb/track springs remain
+separate work. Positioned value layout/editing does not claim those behaviors.

@@ -2,6 +2,7 @@ import type { PatternPresetOptions } from '../kit/pattern/pattern-preset-helpers
 import { DateTime, Predicate } from 'effect'
 import { createMark, lineY, rect } from '@tanstack/charts'
 import type { SceneNode, LineYOptions } from '@tanstack/charts'
+import { text } from '@tanstack/charts/text'
 import { decorative } from '@tanstack/charts/mark/decorative'
 import type { ReferenceAreaProps } from './reference-area-options'
 import type { ReferenceAreaConfig, Margin } from './context-types'
@@ -254,12 +255,32 @@ export function referenceAreaMarks(
     }),
   ]
 
+  const label =
+    props.label === undefined
+      ? []
+      : [
+          decorative(
+            text([props.label], {
+              id: `refarea-label:${index}`,
+              ...axis,
+              x: () => x2,
+              y: () => top,
+              dy: -6,
+              fontSize: 11,
+              anchor: 'end',
+              fill: props.axisLabelColor ?? 'var(--chart-label)',
+              text: (label: string) => label,
+            }),
+          ),
+        ]
+
   if (props.showMarkers !== true) {
-    return marks
+    return [...marks, ...label]
   }
 
   return [
     ...marks,
+    ...label,
     referenceMarkers({
       id: `refarea-marker:${index}`,
       mid: DateTime.toDateUtc(DateTime.makeUnsafe((x1.getTime() + x2.getTime()) / 2)),

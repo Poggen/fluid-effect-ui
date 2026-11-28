@@ -139,3 +139,10 @@
   font-weight: 400;
   font-synthesis-weight: none;
 }
+
+[data-showcase][data-font='custom']
+  :is(h1, h2, h3):is(.text-site-display, .text-site-title, .text-site-subtitle) {
+  font-family: var(--font-custom, var(--font-sans)), var(--font-sans);
+  font-style: var(--font-custom-style, normal);
+  font-weight: var(--font-custom-weight, revert-layer);
+}

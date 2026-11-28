@@ -58,11 +58,13 @@ export const HeatmapSeparator = Schema.Struct({
     }),
   ),
 })
+export const HeatmapLevel = Schema.Literals([0, 1, 2, 3, 4])
 export const HeatmapChartProps = Schema.Struct({
   id: Schema.String,
   data: Schema.Array(Schema.Struct({ bin: Schema.Finite, bins: Schema.Array(HeatmapCell) })),
   /** Explicit clock makes SSR deterministic; supply the same epoch on server/client. */
   currentDate: Schema.Finite,
+  highlightedLevel: Schema.optionalKey(Schema.NullOr(HeatmapLevel)),
   width: Schema.optionalKey(Schema.Finite),
   xDomain: Schema.optionalKey(Schema.Tuple([Schema.Finite, Schema.Finite])),
   layout: Schema.optionalKey(Schema.Literals(['fluid', 'fill'])),

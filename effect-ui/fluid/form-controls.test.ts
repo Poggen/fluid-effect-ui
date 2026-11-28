@@ -5,7 +5,7 @@ import { Locator, Scene } from '@effect/ui/testing'
 import { Effect, Schema } from 'effect'
 import { Badge } from './badge.js'
 import { Input } from './input.js'
-import { Textarea } from './textarea.js'
+import { InitializeTextareaDefault, Textarea } from './textarea.js'
 
 const Message = UiSchema.TaggedEnum({ Edited: { value: Schema.String } })
 const Props = Schema.Struct({
@@ -66,6 +66,7 @@ test('edits request updates while values stay authoritative in the parent', () =
       Effect.gen(function* () {
         const scene = yield* Scene.make(Form, props)
         scene
+          .expectMount(InitializeTextareaDefault({ value: props.value }))
           .fire(Locator.tag('input'), 'input', { value: 'proposed' })
           .expect(Locator.tag('output'))
           .toHaveText('1')
@@ -74,7 +75,9 @@ test('edits request updates while values stay authoritative in the parent', () =
           .toHaveText('2')
         expect(scene.current.get(Locator.tag('input')).props?.value).toBe(props.value)
         expect(scene.current.get(Locator.tag('textarea')).props?.value).toBe(props.value)
-        scene.props({ ...props, value: 'accepted' })
+        scene
+          .props({ ...props, value: 'accepted' })
+          .expectMount(InitializeTextareaDefault({ value: 'accepted' }))
         expect(scene.current.get(Locator.tag('input')).props?.value).toBe('accepted')
         expect(scene.current.get(Locator.tag('textarea')).props?.value).toBe('accepted')
       }),

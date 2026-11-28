@@ -81,6 +81,47 @@ test('unsupported color values and display formats fail at the typed boundary', 
     Schema.decodeUnknownSync(ColorPickerProps)({ id: 'invalid', value: 'var(--accent)' }),
   ).toThrow()
   expect(() =>
-    Schema.decodeUnknownSync(ColorPickerProps)({ id: 'invalid', value: '#fff', format: 'hsl' }),
+    Schema.decodeUnknownSync(ColorPickerProps)({ id: 'invalid', value: '#fff', format: 'cmyk' }),
   ).toThrow()
 })
+
+test('HSL and OKLCH SSR expose matching source channels and initial blue values', () =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      for (const [format, expected] of [
+        [
+          'hsl',
+          [
+            ['Hue', '222'],
+            ['Saturation', '100'],
+            ['Lightness', '71'],
+            ['Alpha', '100%'],
+          ],
+        ],
+        [
+          'oklch',
+          [
+            ['Lightness', '69'],
+            ['Chroma', '0.16'],
+            ['Hue', '265'],
+            ['Alpha', '100%'],
+          ],
+        ],
+      ] as const) {
+        const { html } = yield* HtmlServer.renderToHtml(ColorPicker, {
+          id: `picker-${format}`,
+          value: '#6B97FF',
+          format,
+        })
+        const window = new Window()
+        window.document.body.innerHTML = html
+        expect(
+          [...window.document.querySelectorAll('[data-color-input]')].map((input) => [
+            input.getAttribute('aria-label'),
+            input.getAttribute('value'),
+          ]),
+        ).toEqual(expected.map(([label, value]) => [label, value]))
+        yield* Effect.promise(() => window.happyDOM.close())
+      }
+    }),
+  ))

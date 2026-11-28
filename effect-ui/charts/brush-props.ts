@@ -14,6 +14,8 @@ export const BrushProps = Schema.Struct({
   selection: Schema.NullOr(BrushRange),
   ariaLabel: Schema.String,
   width: Schema.optionalKey(Schema.Finite),
+  responsive: Schema.optionalKey(Schema.Boolean),
+  line: Schema.optionalKey(Schema.Struct({ horizontalInset: Schema.optionalKey(Schema.Finite) })),
   height: Schema.optionalKey(Schema.Finite),
   color: Schema.optionalKey(Schema.String),
 })
@@ -31,4 +33,9 @@ export const brushRange = (props: BrushProps) => {
     start: Math.max(extent.start, Math.min(props.selection.start, extent.end)),
     end: Math.max(extent.start, Math.min(props.selection.end, extent.end)),
   }
+}
+
+export function brushMargins(props: BrushProps) {
+  const inset = props.line?.horizontalInset ?? 8
+  return { top: 4, right: inset, bottom: props.line === undefined ? 22 : 4, left: inset }
 }

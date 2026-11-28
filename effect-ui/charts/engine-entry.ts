@@ -1,3 +1,5 @@
+import type { GuideResources } from '../chart-core/cartesian/guide-resources'
+import { curveMonotoneX } from 'd3-shape'
 import { createChartRuntime } from '@tanstack/charts'
 import type { ChartRendererHost, ChartScene } from '@tanstack/charts'
 import type { ChartTooltipExtension } from '@tanstack/charts/tooltip'
@@ -81,20 +83,60 @@ const sourceProps = (config: EngineConfiguration): SourceProps<EnginePoint> => {
         },
       }
     }),
-    { kind: 'grid', props: { horizontal: true } },
+    { kind: 'grid', props: { horizontal: true, ...config.grid } },
+    ...(config.bands ?? []).map((props) => ({ kind: 'band' as const, props })),
+    ...(config.weekends ?? []).map((props) => ({ kind: 'weekends' as const, props })),
+    ...(config.deadlines ?? []).map((props) => ({ kind: 'deadline' as const, props })),
+    ...(config.trendLines ?? []).map((props) => ({ kind: 'trendLine' as const, props })),
     ...(config.referenceAreas ?? []).map((props) => ({ kind: 'referenceArea' as const, props })),
+    ...(config.patternAreas ?? []).map((props) => ({ kind: 'patternArea' as const, props })),
+    ...(config.projectionLines ?? []).map(({ data, ...props }) => ({
+      kind: 'projection' as const,
+      props: { ...props, data: data.map((point) => ({ ...point, date: toDate(point.date) })) },
+    })),
+    ...(config.terminalMarkers ?? []).map((props) => ({ kind: 'terminalMarker' as const, props })),
+    ...(config.profitLossLines ?? []).map((props) => ({
+      kind: 'profitLossLine' as const,
+      props: { curve: curveMonotoneX, ...props },
+    })),
   ]
+  if (config.segmentSelection) {
+    children.push(
+      { kind: 'segmentBackground', props: {} },
+      { kind: 'segmentLineFrom', props: {} },
+      { kind: 'segmentLineTo', props: {} },
+    )
+  }
+  if (config.eventMarkers !== undefined) {
+    children.push({
+      kind: 'markers',
+      props: {
+        ...config.eventMarkers,
+        items: config.eventMarkers.items.map((item) => ({ ...item, date: toDate(item.date) })),
+      },
+    })
+  }
   if (config.tooltip !== undefined) {
     const {
       titleDataKey: _title,
       detailDataKey: _detail,
       includeDetail: _include,
       rows: _rows,
+      indicatorColorDataKey,
       ...tooltip
     } = config.tooltip
     children.push({
       kind: 'tooltip',
-      props: { ...tooltip, rows: (row) => timeSeriesTooltipRows({ ...config, data: [] }, row) },
+      props: {
+        ...tooltip,
+        ...(indicatorColorDataKey === undefined
+          ? {}
+          : {
+              indicatorColor: (row) =>
+                String(row[indicatorColorDataKey] ?? 'var(--chart-indicator-color)'),
+            }),
+        rows: (row) => timeSeriesTooltipRows({ ...config, data: [] }, row),
+      },
     })
   }
   return {
@@ -108,6 +150,7 @@ const sourceProps = (config: EngineConfiguration): SourceProps<EnginePoint> => {
     ...(config.height === undefined ? {} : { height: config.height }),
     ...(config.margin === undefined ? {} : { margin: config.margin }),
     status: config.status ?? 'ready',
+    ...(config.loadingLabel === undefined ? {} : { loadingLabel: config.loadingLabel }),
     animationDuration: config.animationDuration ?? 500,
     yDomainTween: config.yDomainTween !== false,
     yDomainTweenDuration: config.yDomainTweenDuration ?? 500,
@@ -126,9 +169,14 @@ const baseOptions = (
   ...(props.yDomain === undefined ? {} : { yDomain: props.yDomain }),
   ...(props.margin === undefined ? {} : { margin: props.margin }),
 })
-export const definition = (rows: ReadonlyArray<EnginePoint>, config: EngineConfiguration) =>
+export const definition = (
+  rows: ReadonlyArray<EnginePoint>,
+  config: EngineConfiguration,
+  onBuilt?: (snapshot: CartesianSnapshot<EnginePoint>) => void,
+) =>
   buildTimeSeriesDefinition(rowsOf(rows, config), {
     ...baseOptions(config.id, sourceProps(config)),
+    ...(onBuilt === undefined ? {} : { onBuilt }),
     ...(config.status === 'loading'
       ? {
           skeletonRows: true,
@@ -139,17 +187,27 @@ export const definition = (rows: ReadonlyArray<EnginePoint>, config: EngineConfi
         }
       : {}),
   })
-export const timeSeriesScene = (props: TimeSeriesProps): ChartScene => {
+export const timeSeriesFrame = (props: TimeSeriesProps) => {
+  let guideResources: GuideResources = { nodes: [], css: [] }
   const runtime = createChartRuntime<EnginePoint, Date, number>()
   try {
-    return runtime.render(definition(props.data, props), {
-      width: props.width ?? 640,
-      height: props.height ?? 300,
-    })
+    const scene = runtime.render(
+      definition(props.data, props, (snapshot) => {
+        guideResources = snapshot.guideResources ?? { nodes: [], css: [] }
+      }),
+      {
+        width: props.width ?? 640,
+        height:
+          props.height ??
+          (props.aspectRatio === undefined ? 300 : (props.width ?? 640) / props.aspectRatio),
+      },
+    )
+    return { scene, guideResources }
   } finally {
     runtime.destroy()
   }
 }
+export const timeSeriesScene = (props: TimeSeriesProps): ChartScene => timeSeriesFrame(props).scene
 const configuration = (props: TimeSeriesProps, reduced = false): Configuration => ({
   status: props.status ?? 'ready',
   animationDuration: reduced ? 0 : (props.animationDuration ?? 500),
@@ -185,8 +243,16 @@ export function mountTimeSeries(
     element.style.position = 'relative'
     element.style.width =
       props.responsive && props.width === undefined ? '100%' : `${props.width ?? 640}px`
-    element.style.height = `${props.height ?? 300}px`
+    const ratio = props.height === undefined ? props.aspectRatio : undefined
+    element.style.aspectRatio = ratio === undefined ? '' : String(ratio)
+    element.style.height = ratio === undefined ? `${props.height ?? 300}px` : ''
     element.style.maxWidth = '100%'
+    const legend = props.legendHoveredIndex
+    if (legend === null || legend === undefined) delete element.dataset.bkmLegend
+    else element.dataset.bkmLegend = String(legend)
+    const sign = props.profitLossLegendIndex
+    if (sign === null || sign === undefined) delete element.dataset.bkmPl
+    else element.dataset.bkmPl = String(sign)
   }
   size()
   element.append(surface)
@@ -198,9 +264,23 @@ export function mountTimeSeries(
       })
   }
   const publish = () => {
-    const fact = { index: focused, phase: timeSeriesChartPhase(state) }
+    const segment = Option.getOrNull(state.selection)
+    const selection =
+      segment?.active && segment.startIndex < segment.endIndex
+        ? { startIndex: segment.startIndex, endIndex: segment.endIndex }
+        : null
+    const fact = {
+      index: focused,
+      phase: timeSeriesChartPhase(state),
+      ...(props.segmentSelection ? { selection } : {}),
+    }
     element.dataset.chartPhase = fact.phase
-    if (lastFact?.index !== fact.index || lastFact?.phase !== fact.phase) {
+    if (
+      lastFact?.index !== fact.index ||
+      lastFact?.phase !== fact.phase ||
+      lastFact?.selection?.startIndex !== fact.selection?.startIndex ||
+      lastFact?.selection?.endIndex !== fact.selection?.endIndex
+    ) {
       lastFact = fact
       notify(fact)
     }
@@ -333,7 +413,9 @@ export function mountTimeSeries(
     ariaLabel: state.configuration.status === 'loading' ? 'Loading chart' : props.ariaLabel,
     ...(props.ariaDescription === undefined ? {} : { ariaDescription: props.ariaDescription }),
     ...(props.responsive && props.width === undefined ? {} : { width: props.width ?? 640 }),
-    height: props.height ?? 300,
+    ...(props.height === undefined && props.aspectRatio !== undefined
+      ? { aspectRatio: props.aspectRatio }
+      : { height: props.height ?? 300 }),
     onRender: () => paint(),
     onFocusChange: (focus: { readonly datum: EnginePoint } | null) => {
       const at = focus === null ? -1 : rows.indexOf(focus.datum)

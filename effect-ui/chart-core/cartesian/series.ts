@@ -169,7 +169,7 @@ export const resolveSeries: <Row>(
           stroke: positive,
           strokeWidth: p.strokeWidth,
           curve: p.curve,
-          fadeEdges: false,
+          fadeEdges: p.fadeEdges ?? false,
           showHighlight: false,
         },
         curveLinear,

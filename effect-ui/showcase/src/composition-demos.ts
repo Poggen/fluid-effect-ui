@@ -1,20 +1,13 @@
 import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { Banner, BannerTitle, BannerDescription } from '@effect-ui-visuals/fluid/banner'
 import { Button } from '@effect-ui-visuals/fluid/button'
-import {
-  Card,
-  CardDescription,
-  CardGroup,
-  CardHeader,
-  CardTitle,
-} from '@effect-ui-visuals/fluid/card'
 import { Field, FieldDescription, FieldLabel } from '@effect-ui-visuals/fluid/field'
 import {
   Table,
   TableBody,
   TableCell,
   TableHead,
+  TableEmpty,
   TableHeader,
   TableRow,
 } from '@effect-ui-visuals/fluid/table'
@@ -22,84 +15,24 @@ import { Tooltip } from '@effect-ui-visuals/fluid/tooltip'
 import { Schema } from 'effect'
 import { Appearance } from './preferences'
 
-const CardMessage = UiSchema.TaggedEnum({ Selected: { index: Schema.Int }, Dismissed: {} })
-export const CardDemos = Html.component({
-  name: 'Showcase.CardDemos',
-  props: Schema.Struct({ appearance: Appearance }),
-  model: Schema.Struct({ selectedIndex: Schema.Int, dismissed: Schema.Boolean }),
-  message: CardMessage,
-}).make({
-  init: () => ({ selectedIndex: 0, dismissed: false }),
-  update: {
-    Selected: ($, { index }) => $.evolve({ selectedIndex: index }),
-    Dismissed: ($) => $.evolve({ dismissed: true }),
-  },
-  view: (h, { selectedIndex, dismissed }) => {
-    const { shape, size } = h.props.appearance
-    const entries = [
-      { name: 'Overview', description: 'Workspace activity' },
-      { name: 'Notifications', description: 'Recent updates' },
-      { name: 'Settings', description: 'Workspace preferences', disabled: true },
-    ]
-    return h.div.class('space-y-6').children(
-      CardGroup(h, {
-        count: entries.length,
-        columns: 2,
-        selectedIndex,
-        shape,
-        size,
-        border: 'outlined',
-        children: (group) =>
-          entries.map(({ name, description, disabled }, index) =>
-            Card(h, {
-              group,
-              index,
-              label: name,
-              selected: index === selectedIndex,
-              disabled: disabled ?? false,
-              onPress: CardMessage.Selected({ index }),
-              children: (context) => [
-                CardHeader(h, {
-                  ...context,
-                  children: [
-                    CardTitle(h, { ...context, children: [name] }),
-                    CardDescription(h, { ...context, children: [description] }),
-                  ],
-                }),
-              ],
-            }),
-          ),
-      }),
-      !dismissed &&
-        Card(h, {
-          shape,
-          size,
-          dismissible: true,
-          dismissLabel: 'Dismiss update',
-          onDismiss: CardMessage.Dismissed(),
-          children: (context) => [
-            CardHeader(h, {
-              ...context,
-              children: [CardTitle(h, { ...context, children: ['A new version is available'] })],
-            }),
-          ],
-        }),
-    )
-  },
-})
+export { CardDemos } from './display-card-demos'
 
-export const tableDemo = <Msg>(h: Html.H<Msg>, { size, shape }: typeof Appearance.Type) => {
-  const columns = ['Component', 'Status']
+export const tableDemo = <Msg>(
+  h: Html.H<Msg>,
+  { size, shape }: typeof Appearance.Type,
+  variant?: string,
+) => {
+  const columns = ['Name', 'Role', 'Status']
   const rows = [
-    ['Button', 'Available'],
-    ['Input', 'Available'],
-    ['DataTable', 'Pending'],
+    ['Alice', 'Engineer', 'Active'],
+    ['Bob', 'Designer', 'Away'],
+    ['Carol', 'Manager', 'Active'],
   ]
-  return Table(h, {
+  const basic = Table(h, {
     size,
     shape,
     children: [
-      h.caption.class('sr-only').children('Component availability'),
+      h.caption.class('sr-only').children('Team members'),
       TableHeader(h, {
         children: [
           TableRow(h, {
@@ -118,6 +51,53 @@ export const tableDemo = <Msg>(h: Html.H<Msg>, { size, shape }: typeof Appearanc
       }),
     ],
   })
+  return h.div.class('space-y-9').children(
+    (variant === undefined || variant === 'basic') &&
+      h.section.attr('data-specimen', 'basic').children(
+        h.h2
+          .attr('aria-hidden', variant === undefined ? undefined : 'true')
+          .attr('aria-hidden', variant === undefined ? undefined : 'true')
+          .class((variant === undefined ? '' : 'sr-only ') + 'mb-4 text-sm font-medium')
+          .children('Basic'),
+        basic,
+      ),
+    (variant === undefined || variant === 'empty') &&
+      h.section.attr('data-specimen', 'empty').children(
+        h.h2
+          .attr('aria-hidden', variant === undefined ? undefined : 'true')
+          .attr('aria-hidden', variant === undefined ? undefined : 'true')
+          .class((variant === undefined ? '' : 'sr-only ') + 'mb-4 text-sm font-medium')
+          .children('Empty'),
+        Table(h, {
+          size,
+          shape,
+          children: [
+            TableHeader(h, {
+              children: [
+                TableRow(h, {
+                  children: columns.map((label) => TableHead(h, { size, children: [label] })),
+                }),
+              ],
+            }),
+            TableBody(h, {
+              children: [
+                TableEmpty(h, {
+                  columns: 3,
+                  title: 'No members yet',
+                  description: 'People you invite show up here.',
+                  action: Button(h, {
+                    shape,
+                    variant: 'secondary',
+                    buttonSize: 'compact',
+                    children: ['Invite people'],
+                  }),
+                }),
+              ],
+            }),
+          ],
+        }),
+      ),
+  )
 }
 
 export const fieldDemo = <Msg>(h: Html.H<Msg>, { shape, size }: typeof Appearance.Type) =>
@@ -174,42 +154,4 @@ export const TooltipDemos = Html.component({
     }),
 })
 
-const BannerMessage = UiSchema.TaggedEnum({ Changed: { open: Schema.Boolean } })
-export const BannerDemos = Html.component({
-  name: 'Showcase.BannerDemos',
-  props: Schema.Struct({ appearance: Appearance }),
-  model: Schema.Boolean,
-  message: BannerMessage,
-}).make({
-  init: () => true,
-  update: { Changed: ($, { open }) => $.set(open) },
-  view: (h, open) => {
-    const { shape, size } = h.props.appearance
-    return h.div.class('space-y-5').children(
-      Banner(h, {
-        key: 'workspace-update',
-        shape,
-        size,
-        props: { open, status: 'info' },
-        dismissible: true,
-        dismissLabel: 'Dismiss workspace update',
-        described: true,
-        children: [
-          BannerTitle(h, { children: ['A workspace update is available'] }),
-          BannerDescription(h, { children: ['You can keep working while the update downloads.'] }),
-        ],
-        onEmit: {
-          DismissRequested: () => BannerMessage.Changed({ open: false }),
-          Exited: () => undefined,
-        },
-      }),
-      Button(h, {
-        variant: 'secondary',
-        shape,
-        buttonSize: size,
-        onPress: BannerMessage.Changed({ open: true }),
-        children: ['Show banner'],
-      }),
-    )
-  },
-})
+export { BannerDemos } from './display-banner-demos'

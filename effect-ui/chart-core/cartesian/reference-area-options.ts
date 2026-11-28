@@ -98,7 +98,9 @@ interface ReferenceAreaProps {
   readonly fadeEdges?: boolean
   /** Accepted so bklit-ui code compiles. Not applied by this package. The fade zone is fixed at 10%. */
   readonly fadeEdgesLength?: number
-  /** Accepted so bklit-ui code compiles. Not applied by this package. */
+  /** Optional label at the right endpoint, directly above the band. */
+  readonly label?: string
+  /** Optional label color. */
   readonly axisLabelColor?: string
   /**
    * Draw inward triangle markers at the horizontal center of the band's top and bottom edges.

@@ -5,9 +5,14 @@ import type { Html } from '@effect/ui/html'
 import type { View } from '@effect/ui'
 import { cn } from './lib/utils.js'
 import type { DropdownOptions } from './dropdown.js'
+import { PreserveMenuTriggerFocus } from './menu-trigger-focus.js'
+export { PreserveMenuTriggerFocus } from './menu-trigger-focus.js'
 import { rowClass, panelClass, positionerClass, backdropClass, checkIcon } from './native-menu.js'
 import { popupShape } from './lib/shape.js'
 import { sizeMap } from './lib/size.js'
+
+export * from './sidebar-parts.js'
+export { AnimateRailTransform } from './sidebar-rail-motion.js'
 
 export type SidebarOptions<Msg, R = never> = View.Child.Options<
   CollapsibleProps,
@@ -20,6 +25,7 @@ export type SidebarOptions<Msg, R = never> = View.Child.Options<
   readonly trigger?: View.Content<Msg, R>
   readonly ariaLabel?: string
   readonly width?: number
+  readonly collapsible?: 'offcanvas' | 'none'
   readonly side?: 'left' | 'right'
   readonly variant?: 'sidebar' | 'inset' | 'floating'
   readonly className?: string
@@ -29,9 +35,11 @@ export type SidebarOptions<Msg, R = never> = View.Child.Options<
 /** Controlled desktop layout. The surrounding app supplies a bounded height. */
 export function Sidebar<Msg, R = never>(h: Html.H<Msg>, p: SidebarOptions<Msg, R>) {
   const variant = p.variant ?? 'sidebar'
+  const canCollapse = p.collapsible !== 'none'
+  const open = !canCollapse || p.props.open
   return Collapsible(h, {
     key: p.key,
-    props: p.props,
+    props: { ...p.props, open },
     onEmit: p.onEmit,
     view: (parts) =>
       parts
@@ -39,7 +47,7 @@ export function Sidebar<Msg, R = never>(h: Html.H<Msg>, p: SidebarOptions<Msg, R
         .attrs({
           'aria-label': p.ariaLabel ?? 'Sidebar',
           'data-slot': 'sidebar',
-          'data-state': p.props.open ? 'expanded' : 'collapsed',
+          'data-state': open ? 'expanded' : 'collapsed',
           'data-side': p.side ?? 'left',
           'data-variant': variant,
         })
@@ -52,20 +60,21 @@ export function Sidebar<Msg, R = never>(h: Html.H<Msg>, p: SidebarOptions<Msg, R
             p.className,
           ),
         )
-        .style({ width: `${p.props.open ? Math.max(160, p.width ?? 256) : 40}px` })
+        .style({ width: `${open ? Math.max(160, p.width ?? 256) : 40}px` })
         .children(
-          h.div.class('flex shrink-0 items-center p-1').children(
-            parts
-              .trigger(h.button)
-              .attrs({
-                type: 'button',
-                'aria-label': p.props.open ? 'Collapse sidebar' : 'Expand sidebar',
-              })
-              .class(
-                'flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
-              )
-              .children(p.trigger ?? '☰'),
-          ),
+          canCollapse &&
+            h.div.class('flex shrink-0 items-center p-1').children(
+              parts
+                .trigger(h.button)
+                .attrs({
+                  type: 'button',
+                  'aria-label': p.props.open ? 'Collapse sidebar' : 'Expand sidebar',
+                })
+                .class(
+                  'flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
+                )
+                .children(p.trigger ?? '☰'),
+            ),
           parts
             .panel(h.div)
             ?.class(
@@ -107,7 +116,10 @@ export function SidebarFooter<Msg, R = never>(h: Html.H<Msg>, p: SidebarPartProp
     .class(cn('mt-auto flex shrink-0 flex-col gap-2 p-2', p.className))
     .children(p.children)
 }
-export type SidebarAccountFooterOptions<Msg, R = never> = DropdownOptions<Msg, R> & {
+export type SidebarAccountFooterOptions<Msg, R = never> = Omit<
+  DropdownOptions<Msg, R>,
+  'renderTrigger'
+> & {
   readonly mark?: View.Content<Msg, R>
 }
 /** Native Menu ownership with the checked user row and sidebar popup geometry. */
@@ -140,6 +152,7 @@ export function SidebarAccountFooter<Msg, R = never>(
     props: { modal: false, side: 'top', align: 'start', sideOffset: 6, ...p.props },
     view: (parts) =>
       h.ul
+        .onMount(PreserveMenuTriggerFocus({}))
         .attr('aria-label', 'User')
         .class(cn('@container relative flex w-full min-w-0 flex-col select-none', p.className))
         .children(

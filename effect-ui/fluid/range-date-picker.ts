@@ -7,6 +7,11 @@ import { DateTime, Schema, Stream } from 'effect'
 import { calendarContent } from './calendar-parts.js'
 import { sizeMap } from './lib/size.js'
 import { cn } from './lib/utils.js'
+import { shapeMap } from './lib/shape.js'
+import { datePickerLabelSizer } from './date-picker-label.js'
+import { DatePickerTextField } from './date-picker-field.js'
+import { parsePickerRange } from './date-picker-parse.js'
+import { datePickerPresets } from './date-picker-presets.js'
 
 export const DateRange = Schema.Struct({ start: Schema.DateTimeUtc, end: Schema.DateTimeUtc })
 export type DateRange = typeof DateRange.Type
@@ -25,6 +30,15 @@ export const RangeDatePickerProps = Schema.Struct({
   locale: Schema.optionalKey(Schema.String),
   months: Schema.optionalKey(Schema.Number),
   firstDayOfWeek: Schema.optionalKey(Schema.Literals([0, 1, 2, 3, 4, 5, 6])),
+  showWeekNumber: Schema.optionalKey(Schema.Boolean),
+  orientation: Schema.optionalKey(Schema.Literals(['auto', 'horizontal', 'vertical'])),
+  variant: Schema.optionalKey(Schema.Literals(['outline', 'ghost'])),
+  shape: Schema.optionalKey(Schema.Literals(['sharp', 'rounded', 'pill'])),
+  booked: Schema.optionalKey(Schema.Array(Schema.DateTimeUtc)),
+  name: Schema.optionalKey(Schema.String),
+  commitOnSelection: Schema.optionalKey(Schema.Boolean),
+  typeable: Schema.optionalKey(Schema.Boolean),
+
   min: Schema.optionalKey(Schema.DateTimeUtc),
   max: Schema.optionalKey(Schema.DateTimeUtc),
   disabled: Schema.optionalKey(Schema.Boolean),
@@ -50,10 +64,14 @@ const Message = UiSchema.TaggedEnum({
   Preset: { value: DateRange },
   Month: { month: Schema.DateTimeUtc },
   Apply: {},
+  Typed: { value: Schema.String },
+  TypedCommit: { value: Schema.String },
   Sync: {},
 })
 const signature = (props: RangeDatePickerProps) =>
-  `${props.open}:${props.value === null ? '' : `${DateTime.formatIsoDate(props.value.start)}/${DateTime.formatIsoDate(props.value.end)}`}`
+  props.value === null
+    ? ''
+    : `${DateTime.formatIsoDate(props.value.start)}/${DateTime.formatIsoDate(props.value.end)}`
 const normalize = (value: DateRange | null) =>
   value === null
     ? null
@@ -73,7 +91,17 @@ const withinBounds = (value: DateRange, props: RangeDatePickerProps) =>
     DateTime.isLessThanOrEqualTo(
       DateTime.removeTime(DateTime.max(value.start, value.end)),
       DateTime.removeTime(props.max),
-    ))
+    )) &&
+  !props.booked?.some((booked) => {
+    const day = DateTime.removeTime(booked)
+    return (
+      DateTime.isGreaterThanOrEqualTo(
+        day,
+        DateTime.removeTime(DateTime.min(value.start, value.end)),
+      ) &&
+      DateTime.isLessThanOrEqualTo(day, DateTime.removeTime(DateTime.max(value.start, value.end)))
+    )
+  })
 const label = (props: RangeDatePickerProps) => {
   const value = normalize(props.value)
   if (value === null) return props.placeholder ?? 'Choose a date range'
@@ -124,6 +152,7 @@ export const RangeDatePicker = Html.component({
   }),
   message: Message,
   events: RangeDatePickerEvents,
+  slots: ['clear'],
   restore: false,
 }).make({
   init: ({ props }) => ({
@@ -147,16 +176,46 @@ export const RangeDatePicker = Html.component({
       $.evolve({ draft: normalize($.props.value), generation: $.model.generation + 1 }).emit(
         RangeDatePickerEvents.OpenChangeRequested({ open: false, reason }),
       ),
-    Picked: ($, value) =>
-      $.props.disabled || $.props.readOnly ? $.model : $.evolve({ draft: normalize(value) }),
+    Picked: ($, value) => {
+      const draft = normalize(value)
+      if ($.props.disabled || $.props.readOnly || draft === null || !withinBounds(draft, $.props))
+        return $.model
+      const picked = $.evolve({ draft })
+      return $.props.commitOnSelection
+        ? picked
+            .emit(RangeDatePickerEvents.Committed({ value: draft }))
+            .emit(RangeDatePickerEvents.OpenChangeRequested({ open: false, reason: 'apply' }))
+        : picked
+    },
     Preset: ($, { value }) =>
       $.props.disabled || $.props.readOnly || !withinBounds(value, $.props)
         ? $.model
+        : $.props.commitOnSelection
+          ? $.emit(RangeDatePickerEvents.Committed({ value })).emit(
+              RangeDatePickerEvents.OpenChangeRequested({ open: false, reason: 'apply' }),
+            )
+          : $.evolve({
+              draft: normalize(value),
+              month: DateTime.setPartsUtc(value.start, { day: 1 }),
+              generation: $.model.generation + 1,
+            }),
+    Typed: ($, { value }) => {
+      const range = parsePickerRange(value, $.props.locale, $.props.today)
+      return range === null || !withinBounds(range, $.props)
+        ? $.model
         : $.evolve({
-            draft: normalize(value),
-            month: DateTime.setPartsUtc(value.start, { day: 1 }),
-            generation: $.model.generation + 1,
-          }),
+            draft: range,
+            month: DateTime.startOf(range.start, 'month'),
+          })
+    },
+    TypedCommit: ($, { value }) => {
+      const range = parsePickerRange(value, $.props.locale, $.props.today)
+      return $.props.disabled || $.props.readOnly || range === null || !withinBounds(range, $.props)
+        ? $.emit(RangeDatePickerEvents.OpenChangeRequested({ open: false, reason: 'cancel' }))
+        : $.emit(RangeDatePickerEvents.Committed({ value: range })).emit(
+            RangeDatePickerEvents.OpenChangeRequested({ open: false, reason: 'apply' }),
+          )
+    },
     Month: ($, { month }) => $.evolve({ month }),
     Apply: ($) =>
       $.props.disabled ||
@@ -189,6 +248,14 @@ export const RangeDatePicker = Html.component({
         sideOffset: 6,
         positionMethod: 'fixed',
         modal: false,
+        ...(h.props.typeable
+          ? {
+              anchor: h.id('date-input'),
+              triggerId: h.id('date-input'),
+              id: h.id('date-portal'),
+              initialFocus: false,
+            }
+          : {}),
       },
       onEmit: {
         RequestedOpen: () => Message.Open(),
@@ -197,35 +264,119 @@ export const RangeDatePicker = Html.component({
       },
       view: (popover) =>
         h.div
-          .class(cn('inline-flex', h.props.className))
+          .class(
+            cn(
+              'inline-flex items-center',
+              h.props.disabled && 'pointer-events-none opacity-50',
+              h.props.variant === 'outline' &&
+                cn(
+                  'gap-0.5 border border-border p-0.5',
+                  shapeMap[h.props.shape ?? 'rounded'].input,
+                ),
+              h.props.className,
+            ),
+          )
           .attrs({ 'data-slot': 'range-date-picker' })
           .children(
-            popover
-              .trigger({
-                element: h.button
-                  .attr('id', h.props.id)
-                  .disabled(h.props.disabled === true)
-                  .attr('aria-label', h.props.label)
+            h.props.typeable
+              ? h.span
                   .attrs({ 'data-slot': 'date-picker-trigger' })
                   .class(
                     cn(
-                      'group/date-picker relative inline-flex items-center gap-2 border border-border bg-transparent p-0.5 rounded-lg min-w-[160px] text-[13px] outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] disabled:opacity-50 disabled:cursor-default',
-                      h.props.compact ? 'h-7' : 'h-8',
+                      'inline-flex items-center gap-1.5 rounded px-2 hover:bg-hover focus-within:ring-1 focus-within:ring-[color:var(--focus-ring,#6B97FF)]',
+                      h.props.compact ? 'h-6 text-[12px]' : 'h-7 text-[13px]',
                     ),
+                  )
+                  .children(
+                    h.props.variant !== 'ghost' && calendarIcon(h, h.props.compact === true),
+                    DatePickerTextField(h, {
+                      key: 'date-text',
+                      props: {
+                        id: h.id('date-input'),
+                        portalId: h.id('date-portal'),
+                        label: h.props.label,
+                        display: h.props.value === null ? '' : label(h.props),
+                        placeholder: h.props.placeholder ?? 'Pick dates',
+                        open: h.props.open,
+                        disabled: h.props.disabled === true,
+                        readOnly: h.props.readOnly === true,
+                        className: '',
+                      },
+                      slots: {
+                        sizer: datePickerLabelSizer(h, {
+                          today: h.props.today,
+                          dates:
+                            h.props.value === null ? [] : [h.props.value.start, h.props.value.end],
+                          locale: h.props.locale,
+                          range: true,
+                        }),
+                      },
+                      onEmit: {
+                        Typed: Message.Typed,
+                        Committed: Message.TypedCommit,
+                        Cancelled: () => Message.Close({ reason: 'escape-key' }),
+                        OpenRequested: () => (h.props.open ? undefined : Message.Open()),
+                      },
+                    }),
+                  )
+              : popover
+                  .trigger({
+                    disabled: h.props.disabled,
+                    element: h.button
+                      .attr('id', h.props.id)
+                      .attr('aria-label', h.props.label)
+                      .attrs({ 'data-slot': 'date-picker-trigger' })
+                      .class(
+                        cn(
+                          'group/date-picker relative inline-flex items-center gap-2 border border-border bg-transparent p-0.5 rounded-lg min-w-[160px] text-[13px] outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] disabled:opacity-50 disabled:cursor-default',
+                          h.props.variant === 'ghost' && 'border-transparent hover:bg-hover',
+                          h.props.variant === 'outline' && 'min-w-0 border-0 hover:bg-hover',
+                          h.props.shape !== undefined && shapeMap[h.props.shape].input,
+                          h.props.compact ? 'h-7' : 'h-8',
+                        ),
+                      ),
+                  })
+                  .children(
+                    h.props.variant !== 'ghost' &&
+                      h.span.class('px-2').children(calendarIcon(h, h.props.compact === true)),
+                    h.span
+                      .class(
+                        h.props.variant === 'ghost'
+                          ? 'inline-grid px-2 whitespace-nowrap'
+                          : 'inline-grid pr-2 whitespace-nowrap',
+                      )
+                      .children(
+                        h.span.class('col-start-1 row-start-1').children(label(h.props)),
+                        datePickerLabelSizer(h, {
+                          today: h.props.today,
+                          dates:
+                            h.props.value === null ? [] : [h.props.value.start, h.props.value.end],
+                          locale: h.props.locale,
+                          range: true,
+                        }),
+                      ),
                   ),
-              })
-              .children(
-                h.span.class('px-2').children(calendarIcon(h, h.props.compact === true)),
-                h.span.class('pr-2 whitespace-nowrap').children(label(h.props)),
-              ),
+            h.props.variant === 'outline' && h.props.value !== null && h.slots.clear,
+            h.props.name !== undefined &&
+              h.input
+                .attrs({ type: 'hidden', name: h.props.name })
+                .disabled(h.props.disabled === true)
+                .value(
+                  h.props.value === null
+                    ? ''
+                    : `${DateTime.formatIsoDate(h.props.value.start)}/${DateTime.formatIsoDate(h.props.value.end)}`,
+                ),
             popover.portal(h.dialog)?.children(
               popover.positioner(h.div.class('z-50 max-w-[calc(100vw-16px)]')).children(
                 popover
                   .popup(
                     h.div
-                      .attrs({ 'data-slot': 'date-picker-popup' })
+                      .attrs({
+                        'data-slot': 'date-picker-popup',
+                        'data-reduced-motion': h.props.reducedMotion ?? 'user',
+                      })
                       .class(
-                        'rounded-xl border border-border bg-background text-foreground shadow-lg outline-none max-h-[min(560px,var(--available-height,560px))] overflow-y-auto p-2',
+                        'fluid-date-popup rounded-xl border border-border bg-background text-foreground shadow-lg outline-none max-h-[min(560px,var(--available-height,560px))] overflow-y-auto p-2',
                       ),
                   )
                   .children(
@@ -238,7 +389,8 @@ export const RangeDatePicker = Html.component({
                         today: h.props.today,
                         months: h.props.months ?? 2,
                         locale: h.props.locale ?? 'en-US',
-                        firstDayOfWeek: h.props.firstDayOfWeek,
+                        firstDayOfWeek:
+                          h.props.firstDayOfWeek ?? (h.props.showWeekNumber ? 1 : undefined),
                         min: h.props.min,
                         max: h.props.max,
                         disabled: h.props.disabled,
@@ -247,57 +399,58 @@ export const RangeDatePicker = Html.component({
                       onEmit: { Picked: Message.Picked, RequestedMonth: Message.Month },
                       view: (calendar) =>
                         h.div.children(
-                          calendarContent(h, calendar, h.props),
-                          h.props.presets !== undefined && h.props.presets.length > 0
-                            ? h.div
-                                .attr('role', 'group')
-                                .attr('aria-label', 'Presets')
-                                .class('flex flex-wrap gap-1 border-t border-border mt-2 pt-2')
-                                .children(
-                                  h.props.presets.map((preset) =>
-                                    h.button
-                                      .key(preset.id)
-                                      .attrs({ type: 'button', 'data-preset': preset.id })
-                                      .disabled(
-                                        h.props.disabled === true ||
-                                          h.props.readOnly === true ||
-                                          !withinBounds(preset.value, h.props),
-                                      )
-                                      .class(
-                                        'px-2 py-1 text-[13px] rounded-md hover:bg-foreground/8 focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] outline-none disabled:opacity-50',
-                                      )
-                                      .on('click', Message.Preset({ value: preset.value }))
-                                      .children(preset.label),
-                                  ),
-                                )
-                            : undefined,
                           h.div
                             .class(
-                              'flex items-center justify-end gap-2 border-t border-border mt-2 pt-2',
+                              cn(
+                                'flex gap-1 max-sm:flex-col',
+                                h.props.orientation === 'vertical' && 'flex-col',
+                              ),
                             )
                             .children(
-                              h.button
-                                .attrs({ type: 'button', 'data-slot': 'date-picker-cancel' })
-                                .class(
-                                  'rounded-md px-3 py-1.5 text-[13px] hover:bg-foreground/8 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
-                                )
-                                .on('click', Message.Close({ reason: 'cancel' }))
-                                .children('Cancel'),
-                              h.button
-                                .attrs({ type: 'button', 'data-slot': 'date-picker-apply' })
-                                .disabled(
-                                  calendar.anchor !== null ||
-                                    model.draft === null ||
-                                    h.props.disabled === true ||
-                                    h.props.readOnly === true ||
-                                    !withinBounds(model.draft, h.props),
-                                )
-                                .class(
-                                  'rounded-md px-3 py-1.5 text-[13px] bg-foreground text-background outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] disabled:opacity-40 disabled:cursor-default',
-                                )
-                                .on('click', Message.Apply())
-                                .children('Apply'),
+                              datePickerPresets(h, {
+                                props: h.props,
+                                value: h.props.value,
+                                onPick: (value) => Message.Preset({ value }),
+                                allowed: (value) => withinBounds(value, h.props),
+                              }),
+                              calendarContent(h, calendar, {
+                                ...h.props,
+                                booked: (date) =>
+                                  h.props.booked?.some(
+                                    (value) =>
+                                      DateTime.formatIsoDate(value) ===
+                                      DateTime.formatIsoDate(date),
+                                  ) ?? false,
+                              }),
                             ),
+                          !h.props.commitOnSelection &&
+                            h.div
+                              .class(
+                                'flex items-center justify-end gap-2 border-t border-border mt-2 pt-2',
+                              )
+                              .children(
+                                h.button
+                                  .attrs({ type: 'button', 'data-slot': 'date-picker-cancel' })
+                                  .class(
+                                    'rounded-md px-3 py-1.5 text-[13px] hover:bg-foreground/8 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
+                                  )
+                                  .on('click', Message.Close({ reason: 'cancel' }))
+                                  .children('Cancel'),
+                                h.button
+                                  .attrs({ type: 'button', 'data-slot': 'date-picker-apply' })
+                                  .disabled(
+                                    calendar.anchor !== null ||
+                                      model.draft === null ||
+                                      h.props.disabled === true ||
+                                      h.props.readOnly === true ||
+                                      !withinBounds(model.draft, h.props),
+                                  )
+                                  .class(
+                                    'rounded-md px-3 py-1.5 text-[13px] bg-foreground text-background outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] disabled:opacity-40 disabled:cursor-default',
+                                  )
+                                  .on('click', Message.Apply())
+                                  .children('Apply'),
+                              ),
                         ),
                     }),
                   ),

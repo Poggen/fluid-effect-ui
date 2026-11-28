@@ -155,6 +155,7 @@ export function galleryParts(
       index: number,
       id = `${model.id}-trigger-${index}`,
       crossfade?: 'open' | 'close' | 'both',
+      overflowItemIds?: readonly string[],
     ) => {
       const active = model.open && index === model.index
       const morphTargetIndex =
@@ -182,6 +183,13 @@ export function galleryParts(
                 (model.morphTargetId ? id === model.morphTargetId : index === morphTargetIndex),
         ),
         ...(crossfade === undefined ? {} : { 'data-crossfade': crossfade }),
+        ...(overflowItemIds?.length
+          ? {
+              'data-ramka-overflow-item-ids': overflowItemIds
+                .map((id) => JSON.stringify(id))
+                .join('\n'),
+            }
+          : {}),
         ...action('open'),
         'data-ramka-index': String(index),
         'data-ramka-trigger-id': id,

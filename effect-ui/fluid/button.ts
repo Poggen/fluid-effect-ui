@@ -11,14 +11,18 @@ import {
 } from './lib/button-variants.js'
 import { shapeMap, type ShapeVariant } from './lib/shape.js'
 import { cn } from './lib/utils.js'
+import { buttonShortcut, shortcutAria } from './button-shortcut.js'
 
 export interface ButtonProps<Msg, R = never> {
   readonly children?: View.Children<Msg, R>
   readonly leadingIcon?: View.Content<Msg, R>
+  /** Display-only key caps; callers own shortcut event handling. Hidden for icon-only buttons. */
+  readonly shortcut?: string | ReadonlyArray<string>
   readonly trailingIcon?: View.Content<Msg, R>
   readonly variant?: keyof typeof bgVariants
   readonly buttonSize?: ButtonSize
   readonly shape?: ShapeVariant
+  readonly type?: 'button' | 'submit' | 'reset'
   readonly disabled?: boolean
   readonly loading?: boolean
   readonly active?: boolean
@@ -42,6 +46,7 @@ function buttonPresentation<Msg, R>(h: Html.H<Msg>, props: ButtonProps<Msg, R>) 
             ? 'icon'
             : inputSize
   const iconOnly = size === 'icon' || size === 'icon-compact' || size === 'icon-toolbar'
+  const shortcut = iconOnly ? undefined : props.shortcut
   const content = iconOnly
     ? [
         h.span
@@ -60,6 +65,7 @@ function buttonPresentation<Msg, R>(h: Html.H<Msg>, props: ButtonProps<Msg, R>) 
             )
             .children(props.leadingIcon),
         h.span.class('[text-box:trim-both_cap_alphabetic]').children(props.children),
+        shortcut && buttonShortcut(h, shortcut, variant === 'primary'),
         props.trailingIcon &&
           h.span
             .class(
@@ -74,6 +80,7 @@ function buttonPresentation<Msg, R>(h: Html.H<Msg>, props: ButtonProps<Msg, R>) 
         ? loadingBgVariants[variant]
         : bgVariants[variant]
   return {
+    shortcut: shortcutAria(shortcut),
     classes: cn(
       buttonVariants({
         variant,
@@ -136,28 +143,32 @@ function buttonPresentation<Msg, R>(h: Html.H<Msg>, props: ButtonProps<Msg, R>) 
 
 /** Passive: native keyboard activation, no instance key, resource or private model. */
 export function Button<Msg, R = never>(h: Html.H<Msg>, props: ButtonProps<Msg, R> = {}) {
-  const { classes, children } = buttonPresentation(h, props)
+  const { classes, children, shortcut } = buttonPresentation(h, props)
   return NativeButton(h, {
-    props: { disabled: props.disabled === true || props.loading === true },
+    props: { disabled: props.disabled === true || props.loading === true, type: props.type },
     onPress: props.onPress,
   })
     .class(classes)
-    .attrs({ 'aria-label': props.ariaLabel, 'aria-busy': props.loading ? 'true' : undefined })
+    .attrs({
+      'aria-label': props.ariaLabel,
+      'aria-busy': props.loading ? 'true' : undefined,
+      'aria-keyshortcuts': shortcut,
+    })
     .children(children)
 }
 
 export interface LinkButtonProps<Msg, R = never> extends Omit<
   ButtonProps<Msg, R>,
-  'onPress' | 'disabled' | 'loading' | 'popupExpanded'
+  'onPress' | 'disabled' | 'loading' | 'popupExpanded' | 'type'
 > {
   readonly href: string
 }
 
 /** Button presentation with native anchor navigation, including before hydration. */
 export function LinkButton<Msg, R = never>(h: Html.H<Msg>, props: LinkButtonProps<Msg, R>) {
-  const { classes, children } = buttonPresentation(h, props)
+  const { classes, children, shortcut } = buttonPresentation(h, props)
   return h.a
-    .attrs({ href: props.href, 'aria-label': props.ariaLabel })
+    .attrs({ href: props.href, 'aria-label': props.ariaLabel, 'aria-keyshortcuts': shortcut })
     .class(classes)
     .children(children)
 }

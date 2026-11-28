@@ -9,11 +9,17 @@ import {
   ColorPickerFormat,
 } from './color-picker-props.js'
 import { mountColorPicker } from './color-picker-resource.js'
+import { colorPickerSwatches } from './color-picker-swatches.js'
 import { Select } from './select.js'
 import { colorPickerParts } from './color-picker-view.js'
 import { shapeMap } from './lib/shape.js'
 import { cn } from './lib/utils.js'
-export { ColorPickerProps, ColorPickerEvents, ColorPickerFormat } from './color-picker-props.js'
+export {
+  ColorPickerProps,
+  ColorPickerEvents,
+  ColorPickerFormat,
+  ColorSwatchItem,
+} from './color-picker-props.js'
 export { parseColor, buildParsed } from './color-picker-math.js'
 
 const Observe = Mount.makeStream(
@@ -56,22 +62,27 @@ export const ColorPicker = Html.component({
   name: 'FluidColorPicker',
   props: ColorPickerProps,
   model: Schema.Struct({
+    swatchTooltip: Schema.NullOr(Schema.Int),
     formatOpen: Schema.Boolean,
     initialValue: Schema.String,
     formatRequest: Schema.NullOr(ColorPickerFormat),
     formatRevision: Schema.Int,
+    eyeDropperSupported: Schema.Boolean,
   }),
   message: ColorPickerFact,
   events: ColorPickerEvents,
   restore: false,
 }).make({
   init: ($) => ({
+    swatchTooltip: null,
     formatOpen: false,
     initialValue: $.props.value,
     formatRequest: null,
     formatRevision: 0,
+    eyeDropperSupported: false,
   }),
   update: {
+    SwatchTooltip: ($, { index }) => $.evolve({ swatchTooltip: index }),
     SelectFormat: ($, { format }) =>
       $.props.disabled
         ? $.model
@@ -82,6 +93,7 @@ export const ColorPicker = Html.component({
           }),
     OpenFormat: ($) => ($.props.disabled ? $.model : $.evolve({ formatOpen: true })),
     CloseFormat: ($) => $.evolve({ formatOpen: false }),
+    EyeDropperAvailability: ($, { supported }) => $.evolve({ eyeDropperSupported: supported }),
     Changed: ($, { value, hex }) =>
       $.props.disabled ? $.model : $.emit(ColorPickerEvents.ChangeRequested({ value, hex })),
     Committed: ($, { value, hex }) =>
@@ -142,6 +154,8 @@ export const ColorPicker = Html.component({
               items: [
                 { value: 'hex', label: 'HEX' },
                 { value: 'rgb', label: 'RGB' },
+                { value: 'hsl', label: 'HSL' },
+                { value: 'oklch', label: 'OKLCH' },
               ],
             },
             onEmit: {
@@ -149,11 +163,15 @@ export const ColorPicker = Html.component({
               RequestedOpen: () => ColorPickerFact.OpenFormat(),
               RequestedClose: () => ColorPickerFact.CloseFormat(),
               Picked: ({ value }) =>
-                value === 'hex' || value === 'rgb'
+                Schema.is(ColorPickerFormat)(value)
                   ? ColorPickerFact.SelectFormat({ format: value })
                   : ColorPickerFact.CloseFormat(),
             },
           }),
+          model.eyeDropperSupported && !h.props.hideEyedropper,
+        ),
+        colorPickerSwatches(h, h.props, model.swatchTooltip, (index) =>
+          ColorPickerFact.SwatchTooltip({ index }),
         ),
       ),
 })

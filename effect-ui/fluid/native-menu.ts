@@ -1,4 +1,6 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
+import type { View } from '@effect/ui'
+import type { Menu, MenuProps } from '@effect/ui-kit/Menu'
 import type { Html } from '@effect/ui/html'
 import { sizeMap, type SizeVariant } from './lib/size.js'
 import { popupShape, type ShapeVariant } from './lib/shape.js'
@@ -65,3 +67,67 @@ export function checkIcon<Msg>(h: Html.H<Msg>, size: number) {
       h.path.attrs({ d: 'M4 12L9 17L20 6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
     )
 }
+
+export type NativeMenuParts = Parameters<Parameters<typeof Menu>[1]['view']>[0]
+
+type MenuRowParts = Pick<
+  NativeMenuParts,
+  'item' | 'checkboxItem' | 'radioItem' | 'checkboxItemIndicator' | 'radioItemIndicator'
+>
+
+export type RenderMenuRows<Parts, Msg, R = never> = (
+  parts: Parts,
+  row: (item: MenuProps['items'][number]) => View.Content<Msg, R>,
+) => View.Children<Msg, R>
+
+export interface MenuRowsOptions<Msg, R = never> extends MenuPresentation {
+  readonly kinds?: Readonly<Record<string, 'action' | 'checkbox' | 'radio'>>
+  readonly closeOnClick?: boolean
+  readonly leading?: (item: MenuProps['items'][number]) => View.Content<Msg, R> | undefined
+}
+
+export function menuRow<Msg, R = never>(
+  h: Html.H<Msg>,
+  parts: MenuRowParts,
+  options: MenuRowsOptions<Msg, R>,
+  item: MenuProps['items'][number],
+) {
+  const size = sizeMap[options.size ?? 'default']
+  const kind = options.kinds?.[item.value] ?? (item.checked === undefined ? 'action' : 'checkbox')
+  const args = { element: h.div, value: item.value, closeOnClick: options.closeOnClick }
+  const row =
+    kind === 'checkbox'
+      ? parts.checkboxItem(args)
+      : kind === 'radio'
+        ? parts.radioItem(args)
+        : parts.item(args)
+  const indicator =
+    kind === 'checkbox'
+      ? parts.checkboxItemIndicator({ element: h.span, value: item.value })
+      : kind === 'radio'
+        ? parts.radioItemIndicator({ element: h.span, value: item.value })
+        : undefined
+  return row
+    .attrs({ 'data-fluid-dropdown-row': '', 'data-value': item.value })
+    .class(rowClass(options))
+    .children(
+      options.leading?.(item),
+      rowLabel(h, item.label),
+      indicator?.children(checkIcon(h, size.icon)),
+    )
+}
+
+export function rowLabel<Msg>(h: Html.H<Msg>, label: string) {
+  return h.span
+    .class('flex-1 min-w-0 truncate [text-box:trim-both_cap_alphabetic] py-1 -my-1')
+    .children(label)
+}
+
+export function menuLabelClass(options: MenuPresentation) {
+  return cn(
+    'px-2 py-1.5 shrink-0 text-muted-foreground',
+    sizeMap[options.size ?? 'default'].type.caption,
+  )
+}
+
+export const menuSeparatorClass = 'my-1 -mx-1 h-px shrink-0 bg-border/60'

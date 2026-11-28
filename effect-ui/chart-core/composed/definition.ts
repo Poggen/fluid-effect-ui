@@ -107,6 +107,7 @@ export const composedDefinition: <Row extends Readonly<Record<string, unknown>>>
                   : bars.length * width + (bars.length - 1) * (props.barGap ?? 4)) / 2,
               )
         },
+        hasColumns: bars.length > 0,
         extraYValues: barYValues(
           data,
           bars.map((bar) => bar.dataKey),

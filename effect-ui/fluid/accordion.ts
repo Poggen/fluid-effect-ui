@@ -5,6 +5,9 @@ import type { View } from '@effect/ui'
 import { sizeMap, type SizeVariant } from './lib/size.js'
 import { shapeMap, type ShapeVariant } from './lib/shape.js'
 import { cn } from './lib/utils.js'
+import { fluidHoverClasses, ObserveFluidHover } from './fluid-hover-motion.js'
+
+export { ObserveFluidHover } from './fluid-hover-motion.js'
 
 export { Accordion as AccordionHeadless, AccordionItem } from '@effect/ui-kit'
 export interface AccordionEntry<Msg, R = never> {
@@ -19,8 +22,10 @@ export interface AccordionProps<Msg, R = never> {
   readonly items: ReadonlyArray<AccordionEntry<Msg, R>>
   readonly onToggled: (value: ReadonlyArray<string>) => NoInfer<Msg>
   readonly multiple?: boolean
+  readonly collapsible?: boolean
   readonly disabled?: boolean
   readonly keepMounted?: boolean
+  readonly highlight?: 'item' | 'trigger'
   readonly hiddenUntilFound?: boolean
   readonly size?: SizeVariant
   readonly shape?: ShapeVariant
@@ -40,16 +45,25 @@ export function Accordion<Msg, R = never>(h: Html.H<Msg>, props: AccordionProps<
       keepMounted: props.keepMounted ?? true,
       hiddenUntilFound: props.hiddenUntilFound,
     },
-    onEmit: { Toggled: ({ value }) => props.onToggled(value) },
+    onEmit: {
+      Toggled: ({ value }) =>
+        props.collapsible === false && value.length === 0 ? undefined : props.onToggled(value),
+    },
     view: (accordion) =>
       accordion
         .root(h.div)
         .attrs({
           'data-slot': 'fluid-accordion',
+          'data-fluid-hover-root': '',
+          'data-highlight': props.highlight ?? 'item',
           'data-reduced-motion': props.reducedMotion ?? 'user',
         })
-        .class(cn('relative flex w-72 max-w-full flex-col select-none', props.className))
+        .class(cn('relative isolate flex w-72 max-w-full flex-col select-none', props.className))
+        .onMount(ObserveFluidHover({ reducedMotion: props.reducedMotion ?? 'user' }))
         .children(
+          h.div
+            .attrs({ 'data-slot': 'fluid-hover-highlight', 'aria-hidden': 'true' })
+            .class(cn(fluidHoverClasses, 'z-0', shape.bg)),
           props.items.map((entry, index) =>
             AccordionItem(h, {
               key: entry.value,
@@ -65,7 +79,14 @@ export function Accordion<Msg, R = never>(h: Html.H<Msg>, props: AccordionProps<
                       .children(
                         item
                           .trigger(h.button)
-                          .attrs({ 'data-accordion-trigger': entry.value })
+                          .attrs({
+                            'data-accordion-trigger': entry.value,
+                            'data-fluid-hover-index': String(index),
+                            'aria-disabled':
+                              props.collapsible === false && item.open && props.value.length === 1
+                                ? 'true'
+                                : undefined,
+                          })
                           .class(
                             cn(
                               'group relative z-10 flex w-full items-center cursor-pointer outline-none border-0 bg-transparent text-left focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] disabled:opacity-50 disabled:cursor-default',
@@ -102,7 +123,7 @@ export function Accordion<Msg, R = never>(h: Html.H<Msg>, props: AccordionProps<
                                 'aria-hidden': 'true',
                               })
                               .class(
-                                'fluid-accordion-chevron shrink-0 transition-transform duration-150',
+                                'fluid-accordion-chevron shrink-0 transition-transform duration-80',
                               )
                               .style({ transform: item.open ? 'rotate(90deg)' : 'rotate(0deg)' })
                               .children(h.path.attr('d', 'm9 6 6 6-6 6')),

@@ -1,3 +1,7 @@
+import type { ChartTooltipExtension } from '@tanstack/charts/tooltip'
+import { nativeTooltip } from '../chart-core/cartesian/native-tooltip'
+import { acquireTooltipAttachment } from '../chart-core/cartesian/tooltip-attachment'
+import { plotHostSize, plotServerSize } from './plot-viewport'
 import { Option } from 'effect'
 import { CartesianMotionRenderer } from './motion-renderer'
 import { createChartRuntime } from '@tanstack/charts/runtime'
@@ -37,6 +41,7 @@ const interaction = (props: CandlestickProps, revealReady: boolean): Interaction
   hoveredProfitLossLegend: Option.none(),
 })
 const presentation = (props: CandlestickProps): CandlestickChartProps<CandlePoint> => ({
+  ...(props.margin === undefined ? {} : { margin: props.margin }),
   ...(props.candleWidth === undefined ? {} : { candleWidth: props.candleWidth }),
   ...(props.candleGap === undefined ? {} : { candleGap: props.candleGap }),
   ...(props.xDomainSlotCount === undefined ? {} : { xDomainSlotCount: props.xDomainSlotCount }),
@@ -47,6 +52,7 @@ const presentation = (props: CandlestickProps): CandlestickChartProps<CandlePoin
     {
       kind: 'candlestick',
       props: {
+        ...(props.fadedOpacity === undefined ? {} : { fadedOpacity: props.fadedOpacity }),
         ...(props.animate === undefined ? {} : { animate: props.animate }),
         ...(props.positiveFill === undefined ? {} : { positiveFill: props.positiveFill }),
         ...(props.negativeFill === undefined ? {} : { negativeFill: props.negativeFill }),
@@ -56,7 +62,8 @@ const presentation = (props: CandlestickProps): CandlestickChartProps<CandlePoin
       },
     },
     { kind: 'xAxis', props: {} },
-    { kind: 'yAxis', props: {} },
+    ...(props.tooltip === true ? ([{ kind: 'tooltip', props: {} }] as const) : []),
+    ...(props.yAxis === false ? [] : ([{ kind: 'yAxis', props: {} }] as const)),
     ...(props.grid === false
       ? []
       : ([{ kind: 'grid', props: {} }] satisfies CandlestickChartProps<CandlePoint>['children'])),
@@ -66,9 +73,11 @@ const definition = (
   props: CandlestickProps,
   state: Interaction,
   onBuilt: (snapshot: CartesianSnapshot<CandlePoint>) => void,
+  tooltipExtension?: ChartTooltipExtension,
 ) =>
   buildCandlestickDefinition(props.data, {
     id: props.id,
+    ...(tooltipExtension === undefined ? {} : { tooltipExtension }),
     props: presentation(props),
     state,
     onBuilt,
@@ -80,13 +89,23 @@ export const candlestickScene = (props: CandlestickProps) => {
   try {
     return runtime.render(
       definition(props, interaction(props, true), () => {}),
-      { width: props.width ?? 640, height: props.height ?? 300 },
+      plotServerSize(props, 300),
     )
   } finally {
     runtime.destroy()
   }
 }
-export const mountCandlestick = (surface: HTMLElement, initial: CandlestickProps) => {
+export const mountCandlestick = (
+  surface: HTMLElement,
+  initial: CandlestickProps,
+  panel?: HTMLElement,
+  observe?: (index: number | null) => void,
+) => {
+  const attachment = panel === undefined ? undefined : acquireTooltipAttachment(surface, panel)
+  attachment?.park()
+  const tooltip =
+    panel === undefined ? undefined : nativeTooltip(panel, undefined, attachment?.park)
+
   let props = initial
   const reduced = surface.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)')
   let state = interaction(props, props.animate === false || reduced?.matches === true)
@@ -95,18 +114,27 @@ export const mountCandlestick = (surface: HTMLElement, initial: CandlestickProps
   const style = surface.ownerDocument.createElement('style')
   const options = () => ({
     renderer: renderer.get(undefined, 500),
-    definition: definition(props, state, (snapshot) => {
-      style.textContent = snapshot.resourceCss ?? ''
-      for (const [name, value] of Object.entries(snapshot.resourceAttrs ?? {}))
-        surface.setAttribute(name, value)
-      for (const [name, value] of Object.entries(snapshot.resourceStyle ?? {}))
-        surface.style.setProperty(name, String(value))
-      entrance.draw(snapshot)
-    }),
+    definition: definition(
+      props,
+      state,
+      (snapshot) => {
+        style.textContent = snapshot.resourceCss ?? ''
+        for (const [name, value] of Object.entries(snapshot.resourceAttrs ?? {}))
+          surface.setAttribute(name, value)
+        for (const [name, value] of Object.entries(snapshot.resourceStyle ?? {}))
+          surface.style.setProperty(name, String(value))
+        entrance.draw(snapshot)
+        surface.toggleAttribute('data-bkm-ready', state.revealReady)
+      },
+      tooltip,
+    ),
     idPrefix: `${props.id}-live`,
     ariaLabel: props.ariaLabel,
-    width: props.width ?? 640,
-    height: props.height ?? 300,
+    ...plotHostSize(props, 300),
+    onFocusChange: (focus: { readonly datum: CandlePoint } | null) => {
+      const index = focus === null ? -1 : props.data.indexOf(focus.datum)
+      observe?.(index < 0 ? null : index)
+    },
   })
   let host: ReturnType<typeof mountChartRenderer<CandlePoint, Date, number>>
   try {
@@ -116,6 +144,7 @@ export const mountCandlestick = (surface: HTMLElement, initial: CandlestickProps
   } catch (error) {
     entrance.destroy()
     style.remove()
+    attachment?.release()
     throw error
   }
   const settle = () => {
@@ -141,7 +170,11 @@ export const mountCandlestick = (surface: HTMLElement, initial: CandlestickProps
       clearTimeout(timer)
       reduced?.removeEventListener('change', reduce)
       entrance.destroy()
-      host.destroy()
+      try {
+        host.destroy()
+      } finally {
+        attachment?.release()
+      }
       style.remove()
     },
   }

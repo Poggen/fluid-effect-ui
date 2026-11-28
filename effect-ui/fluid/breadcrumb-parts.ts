@@ -66,6 +66,30 @@ function crumb<Msg, R>(
   h: Html.H<Msg>,
   kind: 'link' | 'button' | 'page',
   props: BreadcrumbCrumbProps<Msg, R>,
+  measurement: true,
+): Html.Element<Msg, R, Html.Events, HTMLSpanElement, 'span'>
+function crumb<Msg, R>(
+  h: Html.H<Msg>,
+  kind: 'button',
+  props: BreadcrumbCrumbProps<Msg, R>,
+  measurement?: false,
+): Html.Element<Msg, R, Html.Events, HTMLButtonElement, 'button'>
+function crumb<Msg, R>(
+  h: Html.H<Msg>,
+  kind: 'link',
+  props: BreadcrumbCrumbProps<Msg, R>,
+  measurement?: false,
+): Html.Element<Msg, R, Html.Events, HTMLAnchorElement, 'a'>
+function crumb<Msg, R>(
+  h: Html.H<Msg>,
+  kind: 'page',
+  props: BreadcrumbCrumbProps<Msg, R>,
+  measurement?: false,
+): Html.Element<Msg, R, Html.Events, HTMLSpanElement, 'span'>
+function crumb<Msg, R>(
+  h: Html.H<Msg>,
+  kind: 'link' | 'button' | 'page',
+  props: BreadcrumbCrumbProps<Msg, R>,
   measurement = false,
 ) {
   const size = sizeMap[props.size ?? 'default']

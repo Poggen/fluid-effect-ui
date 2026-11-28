@@ -1,49 +1,71 @@
-import { Component, Mount } from '@effect/ui'
+import { plotStyle } from './plot-viewport'
+import { Mount, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { DateTime, Effect, Schema } from 'effect'
+import { DateTime, Effect, Queue, Schema, Stream } from 'effect'
 import { CandlestickProps } from './candlestick-props'
 import { candlestickScene, mountCandlestick } from './candlestick-engine.js'
+import { plotTooltip } from './plot-tooltip'
 import { serverScene } from './server-scene'
 
-const attribute = 'data-candlestick-configuration'
-const codec = Schema.fromJsonString(CandlestickProps)
-const MountCandlestick = Mount.make('Bklit.MountCandlestick', { args: {} }, (element: unknown) =>
-  Effect.acquireRelease(
-    Effect.sync(() => {
-      if (!(element instanceof HTMLElement)) throw new TypeError('Expected Candlestick HTML host')
-      const fallback = element.querySelector<HTMLElement>('[data-candlestick-fallback]')
-      const surface = element.ownerDocument.createElement('div')
-      surface.dataset.candlestickSurface = ''
-      element.append(surface)
-      const read = () => Schema.decodeSync(codec)(element.getAttribute(attribute) ?? '')
-      const initial = read()
-      const host = (() => {
-        try {
-          return mountCandlestick(surface, initial)
-        } catch (error) {
-          surface.remove()
-          throw error
-        }
-      })()
-      if (fallback) fallback.hidden = true
-      const observer = new MutationObserver(() => host.update(read()))
-      observer.observe(element, { attributes: true, attributeFilter: [attribute] })
-      return () => {
-        observer.disconnect()
-        try {
-          host.destroy()
-        } finally {
-          surface.remove()
-          if (fallback) fallback.hidden = false
-        }
-      }
-    }),
-    (release) => Effect.sync(release),
-  ).pipe(Effect.as(Component.noop)),
+const FocusIndex = Schema.NullOr(Schema.Int)
+const Message = UiSchema.TaggedEnum({ Focused: { index: FocusIndex } })
+const sameConfiguration = Schema.toEquivalence(CandlestickProps)
+const MountCandlestick = Mount.makeStream(
+  'Bklit.MountCandlestick',
+  { args: { configuration: CandlestickProps } },
+  (element: HTMLElement, initial, changes) =>
+    Stream.callback<typeof FocusIndex.Type>((queue) =>
+      Effect.gen(function* () {
+        const owner = yield* Effect.acquireRelease(
+          Effect.sync(() => {
+            const fallback = element.querySelector<HTMLElement>('[data-candlestick-fallback]')
+            const surface = element.ownerDocument.createElement('div')
+            surface.dataset.candlestickSurface = ''
+            element.append(surface)
+            const host = (() => {
+              try {
+                return mountCandlestick(
+                  surface,
+                  initial.configuration,
+                  element.querySelector<HTMLElement>('[data-plot-tooltip]') ?? undefined,
+                  (index) => Queue.offerUnsafe(queue, index),
+                )
+              } catch (error) {
+                surface.remove()
+                throw error
+              }
+            })()
+            if (fallback) fallback.hidden = true
+            return {
+              update: host.update,
+              destroy: () => {
+                try {
+                  host.destroy()
+                } finally {
+                  surface.remove()
+                  if (fallback) fallback.hidden = false
+                }
+              },
+            }
+          }),
+          (host) => Effect.sync(host.destroy),
+        )
+        let accepted = initial.configuration
+        yield* Effect.forkScoped(
+          Stream.runForEach(changes, ({ configuration }) =>
+            Effect.sync(() => {
+              if (sameConfiguration(accepted, configuration)) return
+              owner.update(configuration)
+              accepted = configuration
+            }),
+          ),
+        )
+      }),
+    ),
 )
 
-export const CandlestickChart = Html.component({
-  name: 'Bklit.CandlestickChart',
+const CandlestickFallback = Html.component({
+  name: 'Bklit.CandlestickFallback',
   props: CandlestickProps,
   model: Schema.Void,
   message: Schema.Never,
@@ -53,19 +75,46 @@ export const CandlestickChart = Html.component({
   view: (h) => {
     const props = h.props
     return h.div
+      .attr('data-candlestick-fallback', '')
+      .style(plotStyle(props, 300))
+      .children(serverScene(h, candlestickScene(props), props.id, props.ariaLabel))
+  },
+})
+
+export const CandlestickChart = Html.component({
+  name: 'Bklit.CandlestickChart',
+  props: CandlestickProps,
+  model: FocusIndex,
+  message: Message,
+}).make({
+  init: () => null,
+  update: { Focused: ($, { index }) => $.set(index) },
+  view: (h, focus) => {
+    const props = h.props
+    const row = focus === null ? undefined : props.data[focus]
+    return h.div
       .key(props.id)
       .attr('data-effect-candlestick', props.id)
-      .attr(attribute, Schema.encodeSync(codec)(props))
-      .onMount(MountCandlestick())
+      .onMount(
+        MountCandlestick({ configuration: props }).pipe(
+          Mount.map((index) => Message.Focused({ index })),
+        ),
+      )
       .children(
-        h.div
-          .attr('data-candlestick-fallback', '')
-          .style({
-            width: `${props.width ?? 640}px`,
-            height: `${props.height ?? 300}px`,
-            maxWidth: '100%',
-          })
-          .children(serverScene(h, candlestickScene(props), props.id, props.ariaLabel)),
+        CandlestickFallback(h, { key: 'fallback', props }),
+        plotTooltip(
+          h,
+          props.id,
+          row?.date,
+          row === undefined
+            ? []
+            : [
+                { label: 'Open', value: row.open },
+                { label: 'High', value: row.high },
+                { label: 'Low', value: row.low },
+                { label: 'Close', value: row.close },
+              ],
+        ),
         h.table
           .style({
             position: 'absolute',

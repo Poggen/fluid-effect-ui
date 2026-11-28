@@ -100,6 +100,8 @@ export function attachGallery(
   let pressedOnScrim = false
   let settledGeneration = -1
   let activeGeneration = -1
+  let revealedGeneration = -1
+  let revealFrame = 0
   let handledZoomIntent = -1
   let lastIndex = -1
   let lastDirection = ''
@@ -180,17 +182,29 @@ export function attachGallery(
       ),
     ].filter(owns)
   const triggerFor = (index: number) =>
-    triggers().findLast(
-      (node) => Number(node.dataset.index ?? node.dataset.ramkaIndex) === index,
-    ) ?? null
+    triggers().findLast((node) => {
+      const itemId = node.dataset.ramkaItemId
+      return itemId === undefined ? actionIndex(node) === index : itemId === model.items[index]?.id
+    }) ?? null
+  const isOverflowTrigger = (node: HTMLElement) => {
+    const item = model.items[model.index]
+    const overflow = node.dataset.ramkaOverflowItemIds
+    return item !== undefined && overflow?.split('\n').includes(JSON.stringify(item.id)) === true
+  }
   const closingTrigger = () => {
     const mode = model.options.morphTo ?? 'active'
     if (mode === 'origin')
       return document.getElementById(model.triggerId) ?? triggerFor(model.origin)
     const active = triggerFor(model.index)
-    if (active || mode === 'active') return active
+    if (active) return active
+    const candidates = triggers().filter((node) => {
+      const itemId = node.dataset.ramkaItemId
+      return itemId === undefined || model.items.some((item) => item.id === itemId)
+    })
+    const overflow = candidates.findLast(isOverflowTrigger) ?? null
+    if (overflow || mode === 'active') return overflow
     return (
-      triggers().sort(
+      candidates.sort(
         (a, b) =>
           Math.abs(Number(a.dataset.index) - model.index) -
           Math.abs(Number(b.dataset.index) - model.index),
@@ -320,7 +334,13 @@ export function attachGallery(
     const registered = triggers()
     const index = target ? actionIndex(target) : null
     const selected = new Set(
-      index === null ? [] : registered.filter((trigger) => actionIndex(trigger) === index),
+      index === null
+        ? []
+        : registered.filter((trigger) =>
+            target?.dataset.ramkaItemId === undefined
+              ? actionIndex(trigger) === index
+              : trigger.dataset.ramkaItemId === target.dataset.ramkaItemId,
+          ),
     )
     for (const trigger of new Set([...hiddenTriggers, ...registered]))
       if (!selected.has(trigger) && trigger.hasAttribute('data-morph-target'))
@@ -462,9 +482,11 @@ export function attachGallery(
     if (isScrolling() && source !== 'imperative' && source !== 'scroll') return
     const next = normalized(index)
     const commit = () => emit(Message.Navigated({ index: next, source }))
-    if (thumbnail && source !== 'scroll' && source !== 'imperative')
-      thumbnail.select(next, { source, stageViewTransition })
-    else commit()
+    const animated =
+      source !== 'scroll' &&
+      source !== 'imperative' &&
+      thumbnail?.select(next, { source, stageViewTransition })
+    if (!animated) commit()
   }
   const clicked = (event: MouseEvent) => {
     if (event.defaultPrevented || event.button !== 0 || !(event.target instanceof window.Element))
@@ -482,14 +504,20 @@ export function attachGallery(
     )
     if (!target || !owns(target) || target.matches(':disabled,[aria-disabled="true"]')) return
     switch (target.dataset.ramkaAction) {
-      case 'open':
+      case 'open': {
+        const itemId = target.dataset.ramkaItemId
+        const items = itemId === undefined ? undefined : options.resolveTriggerItems?.(itemId)
+        const index = items?.findIndex((item) => item.id === itemId) ?? actionIndex(target)
+        if (index < 0) break
         emit(
           Message.Opened({
-            index: actionIndex(target),
+            index,
             triggerId: target.dataset.ramkaTriggerId ?? target.id,
+            ...(items === undefined ? {} : { items }),
           }),
         )
         break
+      }
       case 'close':
         closeFocusVisible = event.detail === 0
         emit(Message.Dismissed())
@@ -694,7 +722,8 @@ export function attachGallery(
           zoom: model.zoom,
         }),
         emit: (fact) => {
-          if (!disposed) emit(fact)
+          if (disposed || (fact._tag === 'Navigated' && model.phase !== 'Open')) return
+          emit(fact)
         },
         onScroll: positionStrip,
       })
@@ -917,8 +946,27 @@ export function attachGallery(
       return
     }
     if (activeGeneration === model.generation) return
-    activeGeneration = model.generation
     if (!isOpenTarget(model) && model.phase !== 'Closing') return
+    const itemId = model.items[model.index]?.id
+    if (
+      model.phase === 'Closing' &&
+      itemId !== undefined &&
+      options.revealTrigger !== undefined &&
+      !closingTrigger()
+    ) {
+      if (revealFrame !== 0) return
+      if (revealedGeneration !== model.generation && options.revealTrigger(element, itemId)) {
+        revealedGeneration = model.generation
+        revealFrame = window.requestAnimationFrame(() => {
+          revealFrame = window.requestAnimationFrame(() => {
+            revealFrame = 0
+            if (!disposed) reconcile()
+          })
+        })
+        return
+      }
+    }
+    activeGeneration = model.generation
     controller?.abort()
     controller = new window.AbortController()
     const transitionController = controller
@@ -943,7 +991,10 @@ export function attachGallery(
           : sourceTrigger
     }
     const target = closingTrigger()
-    const crossfade = (open ? sourceTrigger : target)?.getAttribute('data-crossfade')
+    const crossfade =
+      !open && target !== null && target !== triggerFor(model.index) && isOverflowTrigger(target)
+        ? 'close'
+        : (open ? sourceTrigger : target)?.getAttribute('data-crossfade')
     const crossfadeOption =
       crossfade === 'open' || crossfade === 'close' || crossfade === 'both' ? { crossfade } : {}
     const commit = () => {
@@ -986,8 +1037,10 @@ export function attachGallery(
             model.open !== open
           )
             return
-          if (open && dialog?.isConnected) dialog.focus({ preventScroll: true })
-          else if (!open) scrollTrigger('onClose', target)
+          if (open && dialog?.isConnected) {
+            dialog.focus({ preventScroll: true })
+            snapToModel(true)
+          } else if (!open) scrollTrigger('onClose', target)
         })
         .finally(() => {
           if (captureCommit === committedLayout) captureCommit = undefined
@@ -1116,6 +1169,7 @@ export function attachGallery(
     for (const waiter of commitAcknowledgements) waiter.done()
     morph?.dispose()
     window.clearTimeout(scrollTriggerTimer)
+    window.cancelAnimationFrame(revealFrame)
     document.removeEventListener('keydown', outsideThumbnailKeydown)
     document.removeEventListener('focusin', publishThumbnailState)
     document.removeEventListener('focusout', thumbnailFocusOut)

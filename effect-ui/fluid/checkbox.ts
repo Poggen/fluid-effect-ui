@@ -8,6 +8,7 @@ import { cn } from './lib/utils.js'
 export const CheckboxProps = Schema.Struct({
   id: Schema.String,
   label: Schema.String,
+  externalLabel: Schema.optionalKey(Schema.Boolean),
   checked: Schema.Boolean,
   indeterminate: Schema.optionalKey(Schema.Boolean),
   disabled: Schema.optionalKey(Schema.Boolean),
@@ -62,9 +63,10 @@ export const Checkbox = Html.component({
       'data-indeterminate': mixed ? '' : undefined,
       'data-disabled': p.disabled ? '' : undefined,
     }
-    return h.label
-      .attr('for', p.id)
-      .attrs({ 'data-slot': 'checkbox-field' })
+    const root = p.externalLabel
+      ? h.span.attr('data-slot', 'checkbox-control')
+      : h.label.attrs({ for: p.id, 'data-slot': 'checkbox-field' })
+    return root
       .class(
         cn(
           'inline-flex items-center cursor-pointer select-none',
@@ -148,13 +150,14 @@ export const Checkbox = Html.component({
                   }),
               ),
           ),
-        h.span
-          .class(
-            compact
-              ? 'text-[length:var(--fs-body-compact,12px)]'
-              : 'text-[length:var(--fs-body,13px)]',
-          )
-          .children(p.label),
+        !p.externalLabel &&
+          h.span
+            .class(
+              compact
+                ? 'text-[length:var(--fs-body-compact,12px)]'
+                : 'text-[length:var(--fs-body,13px)]',
+            )
+            .children(p.label),
       )
   },
 })

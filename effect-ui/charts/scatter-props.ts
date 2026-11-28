@@ -34,8 +34,20 @@ export const ScatterProps = Schema.Struct({
   data: Schema.Array(ScatterPoint),
   series: Schema.Array(ScatterSeries),
   width: Schema.optionalKey(Schema.Finite),
+  responsive: Schema.optionalKey(Schema.Boolean),
+  aspectRatio: Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThan(0))),
   height: Schema.optionalKey(Schema.Finite),
   animationDuration: Schema.optionalKey(Schema.Finite),
   grid: Schema.optionalKey(Schema.Boolean),
+  yAxis: Schema.optionalKey(Schema.Boolean),
+  tooltip: Schema.optionalKey(Schema.Boolean),
+  margin: Schema.optionalKey(
+    Schema.Struct({
+      top: Schema.optionalKey(Schema.Finite),
+      right: Schema.optionalKey(Schema.Finite),
+      bottom: Schema.optionalKey(Schema.Finite),
+      left: Schema.optionalKey(Schema.Finite),
+    }),
+  ),
 })
 export type ScatterProps = typeof ScatterProps.Type

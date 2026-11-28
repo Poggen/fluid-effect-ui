@@ -30,7 +30,9 @@ CandlestickChart(h, {
 are native schema-checked props; parent updates props through Effect UI. A stable
 key and id retain one host and live SVG; changing the key intentionally remounts.
 There are no child events, queries, provider requirements or application services.
-The native mount owns MutationObserver, renderer, entrance animations, media
+Typed mount arguments update the retained renderer without a DOM configuration
+attribute. Schema equivalence suppresses duplicate initial argument replay.
+The native mount owns the renderer, entrance animations, media
 listener and settlement timer and releases all on scope close. Server rendering
 uses native SVG nodes and a permanently accessible OHLC table. Hydration replaces
 only the SVG fallback with the original chart renderer; the table stays available.

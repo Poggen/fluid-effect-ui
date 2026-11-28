@@ -74,6 +74,7 @@ export const ColorPickerBrowserApp = Html.component({
                 format: model.format,
                 disabled: model.disabled,
                 label: 'Brand color',
+                swatches: ['#fff', { color: 'tomato', label: 'Tomato' }, '#0000'],
               },
               onEmit: {
                 ChangeRequested: Message.Changed,

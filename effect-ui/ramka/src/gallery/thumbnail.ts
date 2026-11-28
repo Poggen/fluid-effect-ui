@@ -39,7 +39,7 @@ export interface ThumbnailStripOptions {
 
 export interface ThumbnailStripResource {
   reconcile: () => void
-  select: (index: number, options?: ThumbnailSelectionOptions) => void
+  select: (index: number, options?: ThumbnailSelectionOptions) => boolean
   dispose: () => void
 }
 
@@ -70,7 +70,7 @@ export function attachThumbnailStrip(
   if (!win) {
     const returnValue: ThumbnailStripResource = {
       reconcile: () => {},
-      select: () => {},
+      select: () => false,
       dispose: () => {},
     }
     return returnValue
@@ -419,12 +419,12 @@ export function attachThumbnailStrip(
       index < 0 ||
       index === options.read().index
     )
-      return
+      return false
     const result = measure()
-    if (!result || index >= travels.length) return
+    if (!result || index >= travels.length) return false
     const fromX = readComputedTranslateX(result.track)
     const current = createSelection(index, fromX)
-    if (!current) return
+    if (!current) return false
     // oxlint-disable-next-line landmines-style/no-comments
     // @effect-diagnostics-next-line asyncFunction:off -- Native element View Transition commit requires a Promise.
     const apply = async () => {
@@ -479,6 +479,7 @@ export function attachThumbnailStrip(
       }
       throw error
     }
+    return true
   }
 
   reconcile()

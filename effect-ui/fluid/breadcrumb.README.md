@@ -41,13 +41,20 @@ buttons, roles or focus targets. It keeps complete label widths available after
 collapse, allowing the trail to expand when space returns. A committed nav owns
 its ResizeObserver and MutationObserver; scope interruption disconnects both.
 SSR handles `always` deterministically and starts `overflow` uncollapsed until
-browser measurement.
+browser measurement. The invisible geometry mirror is clipped in its own wrapper
+so its full measurement width cannot widen the document. Expanded trails retain
+all steps in a horizontal scroller on narrow viewports.
 
 Parts `BreadcrumbList`, `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbButton`,
 `BreadcrumbPage`, and `BreadcrumbEllipsis` accept the consumer's `h` and props.
 Crumb parts accept `label`, `children`, `separator`, `truncated`, `onPress`,
 `href`, `disabled`, `open`, density and shape, and return chainable builders.
 This is the extension point for a separately owned native menu or tooltip.
+Each part returns its actual native element type; `BreadcrumbButton` composes
+with public `Dropdown.renderTrigger`, including the native menu trigger
+attributes and focus behavior. Keep expansion and menu selection in the caller.
+The showcase contains icon, hover/click menu, custom-separator and native-link
+compositions using these public parts.
 
 ## Verification and gaps
 

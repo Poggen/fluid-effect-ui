@@ -1,69 +1,113 @@
 import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { AskAnswers, AskUserQuestions } from '@effect-ui-visuals/fluid/ask-user-questions'
+import {
+  AskAnswers,
+  AskUserQuestion,
+  AskUserQuestions,
+} from '@effect-ui-visuals/fluid/ask-user-questions'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { CommandMenu } from '@effect-ui-visuals/fluid/command-menu'
 import { Schema } from 'effect'
 import { Appearance } from './preferences'
+import {
+  multipleQuestions,
+  multiSelectQuestions,
+  otherQuestions,
+  freeTextQuestions,
+  skipQuestions,
+} from './question-fixtures'
+import { stackedQuestions } from './question-stacked-fixture'
 
-const Questions = UiSchema.TaggedEnum({ Completed: { answers: AskAnswers }, Reset: {} })
+export const QuestionVariant = Schema.Literals([
+  'multiple',
+  'multi-select',
+  'other',
+  'free-text',
+  'validation',
+  'skippable',
+  'stacked',
+  'controlled',
+])
+const Questions = UiSchema.TaggedEnum({
+  Completed: { answers: AskAnswers },
+  Changed: { answers: AskAnswers },
+  Indexed: { index: Schema.Int },
+  Reset: {},
+})
+const questionsFor = (variant: typeof QuestionVariant.Type): ReadonlyArray<AskUserQuestion> => {
+  switch (variant) {
+    case 'multiple':
+    case 'controlled':
+      return multipleQuestions
+    case 'multi-select':
+      return multiSelectQuestions
+    case 'other':
+      return otherQuestions
+    case 'free-text':
+      return freeTextQuestions
+    case 'skippable':
+      return skipQuestions
+    case 'stacked':
+      return stackedQuestions
+    case 'validation':
+      return [
+        {
+          id: 'email',
+          title: 'Your work email?',
+          freeText: true,
+          freeTextMultiline: false,
+          freeTextPlaceholder: 'you@company.com',
+        },
+      ]
+  }
+}
 export const QuestionDemos = Html.component({
   name: 'Showcase.QuestionDemos',
-  props: Schema.Struct({ appearance: Appearance }),
-  model: Schema.Struct({ answers: Schema.NullOr(AskAnswers), attempt: Schema.Natural }),
+  props: Schema.Struct({ appearance: Appearance, variant: Schema.optionalKey(QuestionVariant) }),
+  model: Schema.Struct({
+    answers: Schema.NullOr(AskAnswers),
+    draft: AskAnswers,
+    index: Schema.Int,
+    attempt: Schema.Natural,
+  }),
   message: Questions,
 }).make({
-  init: () => ({ answers: null, attempt: 0 }),
+  init: () => ({ answers: null, draft: {}, index: 0, attempt: 0 }),
   update: {
     Completed: ($, { answers }) => $.evolve({ answers }),
-    Reset: ($) => $.evolve({ answers: null, attempt: $.model.attempt + 1 }),
+    Changed: ($, { answers }) => $.evolve({ draft: answers }),
+    Indexed: ($, { index }) => $.evolve({ index }),
+    Reset: ($) => $.evolve({ answers: null, draft: {}, index: 0, attempt: $.model.attempt + 1 }),
   },
-  view: (h, { answers, attempt }) => {
+  view: (h, { answers, draft, index, attempt }) => {
     const { shape, size } = h.props.appearance
+    const variant = h.props.variant ?? 'multiple'
+    const email = draft.email?.otherText?.trim() ?? ''
+    const validationError =
+      variant === 'validation' && email !== '' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
+        ? 'Please enter a valid email so we can reach out.'
+        : undefined
     return answers === null
       ? AskUserQuestions(h, {
           key: String(attempt),
           props: {
-            id: 'workspace-questions',
+            id: 'workspace-questions-' + variant,
             shape,
             size,
-            questions: [
-              {
-                id: 'view',
-                title: 'Which view should open first?',
-                options: [
-                  { id: 'overview', title: 'Overview' },
-                  { id: 'reports', title: 'Reports' },
-                ],
-                skippable: false,
-              },
-              {
-                id: 'notifications',
-                title: 'What notifications do you want?',
-                multiSelect: true,
-                allowOther: true,
-                options: [
-                  { id: 'email', title: 'Email' },
-                  { id: 'in-app', title: 'In-app' },
-                ],
-              },
-              {
-                id: 'name',
-                title: 'What is the workspace name?',
-                freeText: true,
-                freeTextMultiline: false,
-              },
-            ],
+            questions: questionsFor(variant),
+            ...(variant === 'controlled' ? { answers: draft, currentIndex: index } : {}),
+            ...(validationError === undefined ? {} : { validationError }),
           },
           onEmit: {
             Completed: Questions.Completed,
-            AnswersChanged: () => undefined,
-            CurrentIndexChanged: () => undefined,
+            AnswersChanged: Questions.Changed,
+            CurrentIndexChanged: Questions.Indexed,
             Skipped: () => undefined,
           },
         })
       : h.div.class('space-y-4').children(
           h.p.attr('role', 'status').children('Answers saved'),
+          h.pre.class('text-xs whitespace-pre-wrap').children(JSON.stringify(answers, null, 2)),
           Button(h, {
             variant: 'secondary',
             shape,

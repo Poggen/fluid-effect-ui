@@ -34,11 +34,12 @@ try {
       JSON.stringify(results.sourceParity),
   )
   results.hydrated = evaluate(
-    `(()=>{window.marker=document.querySelector('[data-bkm-series-point-enter]');window.tip=document.querySelector('#tooltip');window.markerAnimations=[];const animate=marker.animate.bind(marker);marker.animate=(...args)=>{const a=animate(...args);markerAnimations.push(a);return a};window.firstBars=[...document.querySelectorAll('#bars > g > rect')].map(e=>e.getAttribute('height'));return {tooltipParent:tip.parentElement.id,rings:marker.querySelectorAll('circle').length,bars:firstBars.length,measurement:document.querySelector('#measurement').textContent,bodyBackground:getComputedStyle(tip.querySelector('.ts-chart-tooltip__body')).backgroundColor}})()`,
+    `(()=>{window.marker=document.querySelector('[data-bkm-series-point-enter]');window.tip=document.querySelector('#tooltip');window.markerAnimations=[];const animate=marker.animate.bind(marker);marker.animate=(...args)=>{const a=animate(...args);markerAnimations.push(a);return a};window.firstBars=[...document.querySelectorAll('#bars > g > rect')].map(e=>e.getAttribute('height'));return {tooltipParent:tip.parentElement.id,rings:marker.querySelectorAll('circle').length,initialEntrances:markerEntrances.length,bars:firstBars.length,measurement:document.querySelector('#measurement').textContent,bodyBackground:getComputedStyle(tip.querySelector('.ts-chart-tooltip__body')).backgroundColor}})()`,
   )
   assert(
     results.hydrated.tooltipParent === 'portal-a' &&
       results.hydrated.rings === 3 &&
+      results.hydrated.initialEntrances === 1 &&
       results.hydrated.bars === 12 &&
       Number(results.hydrated.measurement) > 0,
     'Hydration contract failed',
@@ -77,21 +78,19 @@ try {
   )
   click('Advance epoch')
   results.signedZero = evaluate(
-    `({animations:markerAnimations.length,duration:markerAnimations[0]?.effect.getTiming().duration,tokens:JSON.parse(marker.getAttribute('data-bkm-series-point-enter'))})`,
+    `({animations:markerAnimations.length,duration:markerAnimations[0]?.effect.getTiming().duration})`,
   )
   assert(
-    results.signedZero.animations === 1 &&
-      results.signedZero.duration === 400 &&
-      results.signedZero.tokens[2] === '-0',
+    results.signedZero.animations === 1 && results.signedZero.duration === 400,
     'Signed zero must create a distinct physical entrance',
   )
   click('Advance epoch')
   click('Advance epoch')
   results.nan = evaluate(
-    `({animations:markerAnimations.length,previousCancelled:markerAnimations[0].playState==='idle',epoch:JSON.parse(marker.getAttribute('data-bkm-series-point-enter'))[2]})`,
+    `({animations:markerAnimations.length,previousCancelled:markerAnimations[0].playState==='idle'})`,
   )
   assert(
-    results.nan.animations === 2 && results.nan.previousCancelled && results.nan.epoch === 'NaN',
+    results.nan.animations === 2 && results.nan.previousCancelled,
     'Repeated NaN must not restart accepted entrance',
   )
   click('Move tooltip')

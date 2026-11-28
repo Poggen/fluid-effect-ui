@@ -2,7 +2,10 @@
 import { Mount, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
-import { shapeMap } from './lib/shape.js'
+import { fluidHoverClasses, ObserveFluidHover } from './fluid-hover-motion.js'
+import { carouselSlideEasing } from './carousel-slide-motion.js'
+
+export { ObserveCarouselSlide } from './carousel-slide-motion.js'
 
 const Autoplay = Schema.Struct({
   duration: Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThan(0))),
@@ -157,7 +160,9 @@ export const CarouselDots = Html.component({
   },
   view: (h) => {
     const p = h.props
-    const round = shapeMap[p.shape ?? 'pill'].bg
+    const round = p.shape === 'sharp' ? 'rounded-none' : 'rounded-full'
+    const motion =
+      p.reducedMotion === true ? 'always' : p.reducedMotion === false ? 'never' : 'user'
     return h.div
       .id(p.id)
       .attrs({
@@ -168,38 +173,49 @@ export const CarouselDots = Html.component({
       .class(`relative inline-flex items-center ${p.className ?? ''}`)
       .onMount(ObserveProgress({ configuration: p }))
       .children(
-        Array.from({ length: p.count }, (_, index) => {
-          const active = index === p.value
-          return h.button
-            .key(String(index))
-            .attrs({
-              type: 'button',
-              'aria-label': p.labels?.[index] ?? `Go to slide ${index + 1}`,
-              'aria-current': active ? 'true' : undefined,
-            })
-            .class(
-              `relative z-10 flex items-center ${round} p-1.5 outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]`,
-            )
-            .disabled(p.disabled ?? false)
-            .on('click', Message.Selected({ index }))
-            .children(
-              h.span
+        h.div
+          .attr('data-fluid-hover-root', '')
+          .class('relative inline-flex items-center')
+          .onMount(ObserveFluidHover({ reducedMotion: motion }))
+          .children(
+            h.div
+              .attrs({ 'data-slot': 'fluid-hover-highlight', 'aria-hidden': 'true' })
+              .class(`${fluidHoverClasses} ${round}`),
+            Array.from({ length: p.count }, (_, index) => {
+              const active = index === p.value
+              return h.button
+                .key(String(index))
+                .attrs({
+                  type: 'button',
+                  'aria-label': p.labels?.[index] ?? `Go to slide ${index + 1}`,
+                  'aria-current': active ? 'true' : undefined,
+                  'data-fluid-hover-index': String(index),
+                })
                 .class(
-                  `relative block overflow-hidden ${round} h-1.5 bg-[color-mix(in_oklab,var(--foreground),transparent_85%)] transition-[width] duration-200 motion-reduce:transition-none ${active ? 'w-6' : 'w-1.5'}`,
+                  `relative z-10 flex items-center ${round} p-1.5 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]`,
                 )
+                .disabled(p.disabled ?? false)
+                .on('click', Message.Selected({ index }))
                 .children(
-                  active &&
-                    h.span
-                      .attrs({ 'aria-hidden': 'true', 'data-carousel-fill': '' })
-                      .class(
-                        `absolute inset-0 ${round} bg-[color-mix(in_oklab,var(--foreground),transparent_60%)]`,
-                      )
-                      .style({
-                        transform: fill(p.progress ?? (canPlay(p) && !p.reducedMotion ? 0 : 1)),
-                      }),
-                ),
-            )
-        }),
+                  h.span
+                    .class(
+                      `relative block overflow-hidden ${round} h-1.5 bg-[color-mix(in_oklab,var(--foreground),transparent_85%)] transition-[width] duration-160 ${motion === 'always' ? 'transition-none' : motion === 'user' ? 'motion-reduce:transition-none' : ''} ${active ? 'w-6' : 'w-1.5'}`,
+                    )
+                    .style({ transitionTimingFunction: carouselSlideEasing })
+                    .children(
+                      active &&
+                        h.span
+                          .attrs({ 'aria-hidden': 'true', 'data-carousel-fill': '' })
+                          .class(
+                            `absolute inset-0 ${round} bg-[color-mix(in_oklab,var(--foreground),transparent_60%)]`,
+                          )
+                          .style({
+                            transform: fill(p.progress ?? (canPlay(p) && !p.reducedMotion ? 0 : 1)),
+                          }),
+                    ),
+                )
+            }),
+          ),
       )
   },
 })

@@ -137,7 +137,11 @@ export const Model = Schema.Struct({
 })
 export type Model = typeof Model.Type
 export const Message = UiSchema.TaggedEnum({
-  Opened: { index: Schema.Natural, triggerId: Schema.String },
+  Opened: {
+    index: Schema.Natural,
+    triggerId: Schema.String,
+    items: Schema.optionalKey(Schema.Array(ItemDefinition)),
+  },
   Dismissed: {},
   Navigated: { index: Schema.Natural, source: NavigationSource },
   PoseRequested: {
@@ -230,6 +234,7 @@ export const Event = UiSchema.TaggedEnum({
     openChanged: Schema.Boolean,
     valueChanged: Schema.Boolean,
     source: NavigationSource,
+    itemId: Schema.optionalKey(Schema.String),
   },
   OpenChanged: { open: Schema.Boolean },
   ValueChanged: { index: Schema.Natural, source: NavigationSource },

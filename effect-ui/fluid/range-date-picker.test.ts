@@ -49,3 +49,23 @@ test('the Period button renders the original decorative SVG at the shared icon s
       }
     }),
   ))
+
+test('an editable range has a labeled SSR field and submits only its accepted UTC value', () =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      const { html } = yield* HtmlServer.renderToHtml(RangeDatePicker, {
+        value: { start: utc('2026-11-01'), end: utc('2026-11-07') },
+        open: false,
+        typeable: true,
+        today: utc('2026-11-27'),
+        label: 'Period',
+        name: 'period',
+      })
+      expect(html.match(/role="combobox"/gu)).toHaveLength(1)
+      expect(html).toContain('aria-label="Period"')
+      expect(html).toContain('value="Nov 1 → Nov 7"')
+      expect(html).toMatch(
+        /<input[^>]*type="hidden"[^>]*name="period"[^>]*value="2026-11-01\/2026-11-07"/u,
+      )
+    }),
+  ))

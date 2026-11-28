@@ -1,3 +1,7 @@
+import type { ChartTooltipExtension } from '@tanstack/charts/tooltip'
+import { nativeTooltip } from '../chart-core/cartesian/native-tooltip'
+import { acquireTooltipAttachment } from '../chart-core/cartesian/tooltip-attachment'
+import { plotHostSize, plotServerSize, plotStyle } from './plot-viewport'
 import { Option } from 'effect'
 import { CartesianMotionRenderer } from './motion-renderer'
 import { createChartRuntime } from '@tanstack/charts/runtime'
@@ -42,6 +46,7 @@ const interaction = (props: ScatterProps, revealReady: boolean): Interaction => 
   hoveredProfitLossLegend: Option.none(),
 })
 const presentation = (props: ScatterProps): ScatterChartProps<ScatterPoint> => ({
+  ...(props.margin === undefined ? {} : { margin: props.margin }),
   children: [
     ...props.series.map(
       ({ label: _label, ...series }) =>
@@ -51,7 +56,11 @@ const presentation = (props: ScatterProps): ScatterChartProps<ScatterPoint> => (
         }) satisfies ScatterChartProps<ScatterPoint>['children'][number],
     ),
     { kind: 'xAxis', props: {} },
-    ...[...new Set(['left', ...props.series.map((s) => s.yAxisId ?? 'left')])].map(
+    ...(props.tooltip === true ? ([{ kind: 'tooltip', props: {} }] as const) : []),
+    ...(props.yAxis === false
+      ? []
+      : [...new Set(['left', ...props.series.map((s) => s.yAxisId ?? 'left')])]
+    ).map(
       (yAxisId) =>
         ({
           kind: 'yAxis',
@@ -72,9 +81,11 @@ const compile = (
   onBuilt: (snapshot: CartesianSnapshot<ScatterPoint>) => void,
   renderer: ReturnType<typeof createScatterPaintLayer<ScatterPoint>>,
   occurrences: WeakMap<ChartPoint, number>,
+  tooltipExtension?: ChartTooltipExtension,
 ) =>
   buildScatterDefinition(props.data, {
     id: props.id,
+    ...(tooltipExtension === undefined ? {} : { tooltipExtension }),
     props: presentation(props),
     state,
     onBuilt,
@@ -99,14 +110,24 @@ export const scatterScene = (props: ScatterProps) => {
         createScatterPaintLayer<ScatterPoint>(),
         new WeakMap(),
       ),
-      { width: props.width ?? 640, height: props.height ?? 300 },
+      plotServerSize(props, 300),
     )
     return { scene, paint, css }
   } finally {
     runtime.destroy()
   }
 }
-export const mountScatter = (surface: HTMLElement, initial: ScatterProps) => {
+export const mountScatter = (
+  surface: HTMLElement,
+  initial: ScatterProps,
+  panel?: HTMLElement,
+  observe?: (index: number | null) => void,
+) => {
+  const attachment = panel === undefined ? undefined : acquireTooltipAttachment(surface, panel)
+  attachment?.park()
+  const tooltip =
+    panel === undefined ? undefined : nativeTooltip(panel, undefined, attachment?.park)
+
   let props = initial
   const reduced = surface.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)')
   let state = interaction(
@@ -127,9 +148,7 @@ export const mountScatter = (surface: HTMLElement, initial: ScatterProps) => {
   const paint = scatterPaintResource(gradients)
   const gridMasks = gridMaskResource(gradients)
   const options = () => {
-    surface.style.height = `${props.height ?? 300}px`
-    surface.style.width = `${props.width ?? 640}px`
-    surface.style.maxWidth = '100%'
+    Object.assign(surface.style, plotStyle(props, 300))
     return {
       renderer: renderer.get(undefined, 500),
       definition: compile(
@@ -147,11 +166,15 @@ export const mountScatter = (surface: HTMLElement, initial: ScatterProps) => {
         },
         layer,
         occurrences,
+        tooltip,
       ),
       idPrefix: `${props.id}-live`,
       ariaLabel: props.ariaLabel,
-      width: props.width ?? 640,
-      height: props.height ?? 300,
+      ...plotHostSize(props, 300),
+      onFocusChange: (focus: { readonly datum: ScatterPoint } | null) => {
+        const index = focus === null ? -1 : props.data.indexOf(focus.datum)
+        observe?.(index < 0 ? null : index)
+      },
     }
   }
   let host: ReturnType<typeof mountChartRenderer<ScatterPoint, Date, number>>
@@ -163,6 +186,7 @@ export const mountScatter = (surface: HTMLElement, initial: ScatterProps) => {
     entrance.destroy()
     style.remove()
     gradients.remove()
+    attachment?.release()
     throw error
   }
   const settle = () => {
@@ -190,7 +214,11 @@ export const mountScatter = (surface: HTMLElement, initial: ScatterProps) => {
       clearTimeout(timer)
       reduced?.removeEventListener('change', reduce)
       entrance.destroy()
-      host.destroy()
+      try {
+        host.destroy()
+      } finally {
+        attachment?.release()
+      }
       style.remove()
       gradients.remove()
     },

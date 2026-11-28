@@ -14,4 +14,6 @@ export declare const scatterScene: (props: ScatterProps) => {
 export declare const mountScatter: (
   surface: HTMLElement,
   initial: ScatterProps,
+  panel?: HTMLElement,
+  observe?: (index: number | null) => void,
 ) => { update(props: ScatterProps): void; destroy(): void }

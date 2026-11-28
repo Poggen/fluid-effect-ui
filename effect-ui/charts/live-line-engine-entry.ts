@@ -29,7 +29,7 @@ const sourceProps = (props: LiveLineProps, reduced: boolean): LiveLineChartProps
         ...(props.dotSize === undefined ? {} : { dotSize: props.dotSize }),
         ...(props.badge === undefined ? {} : { badge: props.badge }),
         ...(props.momentumColors === undefined ? {} : { momentumColors: props.momentumColors }),
-        formatValue: (value) => value.toFixed(props.valueDecimals ?? 2),
+        formatValue: (value) => (props.valuePrefix ?? '') + value.toFixed(props.valueDecimals ?? 2),
       },
     },
     { kind: 'liveXAxis', props: {} },
@@ -38,6 +38,11 @@ const sourceProps = (props: LiveLineProps, reduced: boolean): LiveLineChartProps
       props: {
         position: props.yAxisPosition ?? 'left',
         allowDecimals: props.allowDecimals !== false,
+        ...(props.valuePrefix === undefined
+          ? {}
+          : {
+              formatValue: (value) => props.valuePrefix + value.toFixed(props.valueDecimals ?? 2),
+            }),
       },
     },
     ...(props.tooltip === false ? [] : [{ kind: 'tooltip' as const, props: {} }]),

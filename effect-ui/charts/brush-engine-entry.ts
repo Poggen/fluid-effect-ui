@@ -1,3 +1,4 @@
+import { plotHostSize, plotStyle } from './plot-viewport'
 import { DateTime } from 'effect'
 import { createChartRuntime } from '@tanstack/charts'
 import { mountChartRenderer } from '@tanstack/charts/renderer'
@@ -6,7 +7,7 @@ import type { CartesianSnapshot } from '../chart-core/cartesian/definition'
 import { buildTimeSeriesDefinition } from '../chart-core/cartesian/definition'
 import { brushControl } from './brush-control'
 import type { BrushFact, BrushProps } from './brush-props'
-import { brushRange } from './brush-props'
+import { brushMargins, brushRange } from './brush-props'
 const definition = (
   props: BrushProps,
   onBuilt?: (snapshot: CartesianSnapshot<BrushProps['data'][number]>) => void,
@@ -14,19 +15,34 @@ const definition = (
   buildTimeSeriesDefinition(props.data, {
     id: props.id,
     x: (row) => DateTime.toDateUtc(DateTime.makeUnsafe(row.date)),
-    children: [
-      {
-        kind: 'area',
-        props: {
-          dataKey: props.dataKey,
-          stroke: props.color ?? 'var(--chart-1)',
-          fill: props.color ?? 'var(--chart-1)',
-          fillOpacity: 0.2,
-        },
-      },
-      { kind: 'xAxis', props: { numTicks: 4 } },
-    ],
-    margin: { top: 4, right: 8, bottom: 22, left: 8 },
+    children:
+      props.line === undefined
+        ? [
+            {
+              kind: 'area',
+              props: {
+                dataKey: props.dataKey,
+                stroke: props.color ?? 'var(--chart-1)',
+                fill: props.color ?? 'var(--chart-1)',
+                fillOpacity: 0.2,
+              },
+            },
+            { kind: 'xAxis', props: { numTicks: 4 } },
+          ]
+        : [
+            {
+              kind: 'line',
+              props: {
+                dataKey: props.dataKey,
+                stroke: props.color ?? 'var(--chart-1)',
+                strokeWidth: 2,
+                fadeEdges: true,
+                animate: false,
+                showHighlight: false,
+              },
+            },
+          ],
+    margin: brushMargins(props),
     ...(onBuilt === undefined ? {} : { onBuilt }),
   })
 export const brushScene = (props: BrushProps) => {
@@ -101,15 +117,12 @@ export const mountBrush = (
       idPrefix: `${props.id}-live`,
       ariaLabel: props.ariaLabel,
       tabIndex: -1,
-      width: props.width ?? 640,
-      height: props.height ?? 90,
+      ...plotHostSize(props, 90),
     }
   }
   element.dataset.bkmChart = 'area'
   element.style.position = 'relative'
-  element.style.width = `${props.width ?? 640}px`
-  element.style.height = `${props.height ?? 90}px`
-  element.style.maxWidth = '100%'
+  Object.assign(element.style, plotStyle(props, 90))
   const renderer = motion({ initial: false })
   const host = mountChartRenderer(element, { ...options(), renderer })
   redraw = () => host.update({ ...options(), renderer })
@@ -117,8 +130,7 @@ export const mountBrush = (
     update(next: BrushProps) {
       props = next
       range = brushRange(next)
-      element.style.width = `${props.width ?? 640}px`
-      element.style.height = `${props.height ?? 90}px`
+      Object.assign(element.style, plotStyle(props, 90))
       host.update({ ...options(), renderer })
     },
     destroy() {

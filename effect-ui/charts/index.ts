@@ -1,4 +1,16 @@
-export { TimeSeriesChart, TimeSeriesEvents, TimeSeriesProps, ChartPoint } from './time-series'
+export {
+  ChartPoint,
+  SegmentTimeSeriesChart,
+  SegmentTimeSeriesEvents,
+  TimeSeriesChart,
+  TimeSeriesEvents,
+  TimeSeriesPattern,
+  TimeSeriesProfitLoss,
+  TimeSeriesProjection,
+  TimeSeriesProps,
+  TimeSeriesSelection,
+  TimeSeriesTerminalMarker,
+} from './time-series'
 export { ChartStatFlow, ChartStatFlowProps, ChartStatFlowFormat } from './stat-flow'
 export { Gauge, GaugeProps, GaugeOrientation } from './gauge'
 export {
@@ -31,7 +43,14 @@ export {
   FunnelStage,
   FunnelEnterTransition,
 } from './funnel'
-export { HeatmapChart, HeatmapEvents, HeatmapChartProps, HeatmapCell } from './heatmap'
+export {
+  HeatmapChart,
+  HeatmapEvents,
+  HeatmapChartProps,
+  HeatmapCell,
+  HeatmapLegend,
+  HeatmapLevel,
+} from './heatmap'
 export { SankeyChart, SankeyEvents, SankeyChartProps, SankeyNode, SankeyLink } from './sankey'
 export { ScatterChart, ScatterProps, ScatterPoint } from './scatter'
 export { ScatterSeries } from './scatter-props'
@@ -94,3 +113,34 @@ export {
   ChoroplethTransform,
   choroplethProjection,
 } from './choropleth.js'
+
+export {
+  Sparkline,
+  SparklineDatum,
+  SparklineEvents,
+  SparklineKind,
+  SparklineProps,
+} from './sparkline'
+
+export {
+  RadialArea,
+  RadialAxis,
+  RadialBar,
+  RadialChart,
+  RadialChartProps,
+  RadialDotBar,
+  RadialDotPattern,
+  RadialEvents,
+  RadialLayer,
+  RadialLine,
+  RadialRingBar,
+  RadialScrubber,
+  RadialSeries,
+} from './radial-chart'
+export {
+  PARTICLE_LINE_GOLD,
+  ParticleLineChart,
+  ParticleLineEffect,
+  ParticleLineProps,
+  ParticleLineSeries,
+} from './particle-line'

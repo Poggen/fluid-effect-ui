@@ -3,6 +3,11 @@
   "include": [
     "color-picker.ts",
     "color-picker.test.ts",
+    "color-picker-channels.test.ts",
+    "color-picker-swatches.test.ts",
+    "color-picker-swatch-browser-app.ts",
+    "color-picker-swatch-browser-entry.ts",
+    "color-picker-swatch-browser-render.ts",
     "color-picker-browser-app.ts",
     "color-picker-browser-entry.ts",
     "color-picker-browser-render.ts"

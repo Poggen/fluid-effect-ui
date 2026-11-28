@@ -1720,8 +1720,8 @@ function sourceProps(props) {
   };
 }
 function mountHeatmap(element, initial, observe) {
-  let props = initial, source = sourceProps(initial), focus = null, entered = !1, host, sync = () => host?.update(source.data, focus, null, entered);
-  return host = new HeatmapHost(element, source, `${props.id}-live`, source.data, focus, null, (index) => {
+  let props = initial, source = sourceProps(initial), focus = null, entered = !1, host, sync = () => host?.update(source.data, focus, props.highlightedLevel ?? null, entered);
+  return host = new HeatmapHost(element, source, `${props.id}-live`, source.data, focus, props.highlightedLevel ?? null, (index) => {
     focus = index, sync(), observe(index);
   }, () => performance.now(), () => {}, new Date(props.currentDate), entered, () => {
     entered = !0, sync();

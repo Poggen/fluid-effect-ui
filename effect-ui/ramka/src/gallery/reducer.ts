@@ -81,7 +81,13 @@ const handlers: {
     message: T,
   ) => Transition
 } = {
-  Opened: openAt,
+  Opened: (model, message) =>
+    openAt(
+      message.items === undefined
+        ? model
+        : handlers.InformedOfItems(model, Message.InformedOfItems({ items: message.items })).model,
+      message,
+    ),
   Dismissed: (model) => setOpen(model, { open: false }),
   Navigated: navigate,
   PoseRequested: pose,

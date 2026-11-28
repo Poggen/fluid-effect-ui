@@ -1,7 +1,7 @@
 import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { FunnelChart } from '@effect-ui-visuals/charts/funnel'
-import { HeatmapChart } from '@effect-ui-visuals/charts/heatmap'
+import { HeatmapChart, HeatmapLegend } from '@effect-ui-visuals/charts/heatmap'
 import {
   RadarArea,
   RadarAxis,
@@ -13,129 +13,149 @@ import { SankeyChart } from '@effect-ui-visuals/charts/sankey'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { Schema } from 'effect'
 import '@effect-ui-visuals/charts/funnel.css'
+import { HeatmapLevel } from '@effect-ui-visuals/charts/heatmap'
+import { funnelDocsData, radarDocsData, radarDocsMetrics, sankeyDocsData } from './chart-docs-data'
+import { heatmapDocsData, heatmapToday } from './stream-chart-data'
 
-const Message = UiSchema.TaggedEnum({ Updated: {} })
-const day = 86_400_000
-const today = Date.UTC(2026, 10, 27)
+const Message = UiSchema.TaggedEnum({
+  Updated: {},
+  LevelChanged: { level: Schema.NullOr(HeatmapLevel) },
+})
+
 export const SpecialtyDemo = Html.component({
   name: 'Showcase.SpecialtyDemo',
-  props: Schema.Struct({ kind: Schema.Literals(['funnel', 'heatmap', 'sankey', 'radar']) }),
-  model: Schema.Finite,
+  props: Schema.Struct({
+    kind: Schema.Literals(['funnel', 'heatmap', 'sankey', 'radar']),
+    variant: Schema.optionalKey(Schema.String),
+  }),
+  model: Schema.Struct({
+    updated: Schema.Boolean,
+    level: Schema.NullOr(HeatmapLevel),
+  }),
   message: Message,
 }).make({
-  init: () => 38,
-  update: { Updated: ($) => $.set($.model === 38 ? 52 : 38) },
-  view: (h, value) => {
+  init: () => ({ updated: false, level: null }),
+  update: {
+    Updated: ($) => $.evolve({ updated: (current) => !current }),
+    LevelChanged: ($, { level }) => $.evolve({ level }),
+  },
+  view: (h, { updated, level }) => {
+    const { kind, variant = 'overview' } = h.props
+    const id = kind + '-' + variant
+    const placeholder = kind === 'heatmap' && variant === 'placeholder'
+    const loading = placeholder || (variant === 'loading' && !updated)
     const chart = (() => {
-      switch (h.props.kind) {
+      switch (kind) {
         case 'radar':
-          return RadarChart(h, {
-            key: 'profiles',
-            props: {
-              id: 'profiles',
-              ariaLabel: 'Profile comparison',
-              size: 280,
-              data: [
-                {
-                  label: 'Alpha',
-                  color: 'var(--chart-1)',
-                  values: { accuracy: value, speed: 62, adoption: 77, coverage: 63 },
-                },
-                {
-                  label: 'Beta',
-                  color: 'var(--chart-2)',
-                  values: { accuracy: 52, speed: 75, adoption: 48, coverage: 82 },
-                },
-              ],
-              metrics: [
-                { key: 'accuracy', label: 'Accuracy' },
-                { key: 'speed', label: 'Speed' },
-                { key: 'adoption', label: 'Adoption' },
-                { key: 'coverage', label: 'Coverage' },
-              ],
-              children: [
-                RadarGrid(),
-                RadarAxis(),
-                RadarLabels({ interactive: true }),
-                RadarArea({ index: 0 }),
-                RadarArea({ index: 1 }),
-              ],
-            },
-          })
-        case 'funnel':
-          return FunnelChart(h, {
-            key: 'trial-conversion',
-            props: {
-              id: 'trial-conversion',
-              ariaLabel: 'Trial conversions',
-              showValues: true,
-              showLabels: true,
-              showPercentage: true,
-              data: [
-                { label: 'Visits', value: 120, color: 'var(--chart-1)' },
-                { label: 'Trials', value: 80, color: 'var(--chart-2)' },
-                { label: 'Activated', value, color: 'var(--chart-3)' },
-              ],
-            },
-          })
-        case 'heatmap':
-          return HeatmapChart(h, {
-            key: 'activity',
-            props: {
-              id: 'activity',
-              width: 600,
-              currentDate: today,
-              ariaLabel: 'Contribution activity',
-              data: Array.from({ length: 17 }, (_, column) => ({
-                bin: column,
-                bins: Array.from({ length: 7 }, (_, row) => {
-                  const count = (column * 3 + row * value) % 31
-                  return {
-                    bin: row,
-                    date: today - (17 - column) * 7 * day + row * day,
-                    count,
-                    tooltipLabel: count + ' contributions',
-                  }
-                }),
-              })),
-              tooltip: {},
-              xAxis: true,
-              yAxis: { tickFilter: 'odd' },
-            },
-          })
-        case 'sankey':
-          return SankeyChart(h, {
-            key: 'journeys',
-            props: {
-              id: 'journeys',
-              width: 600,
-              height: 280,
-              ariaLabel: 'Signup journey',
-              data: {
-                nodes: [
-                  { name: 'Docs', category: 'source' },
-                  { name: 'Home', category: 'source' },
-                  { name: 'Signup', category: 'landing' },
-                  { name: 'Activated', category: 'outcome' },
-                ],
-                links: [
-                  { source: 0, target: 2, value: 35 },
-                  { source: 1, target: 2, value: 25 },
-                  { source: 2, target: 3, value },
+          return h.div.class('mx-auto w-full max-w-[400px]').children(
+            RadarChart(h, {
+              key: id,
+              props: {
+                id,
+                ariaLabel: 'Traffic channel engagement',
+                data: updated
+                  ? radarDocsData.map((row, index) =>
+                      index === 0 ? { ...row, values: { ...row.values, engagement: 80 } } : row,
+                    )
+                  : radarDocsData,
+                metrics: radarDocsMetrics,
+                children: [
+                  RadarGrid(),
+                  RadarAxis(),
+                  RadarLabels({ interactive: true }),
+                  ...radarDocsData.map((_, index) => RadarArea({ index })),
                 ],
               },
-              node: { showLabels: true, showValueLabels: true },
-              valueFormat: { suffix: ' users' },
+            }),
+          )
+        case 'funnel':
+          return h.div.class('flex w-full justify-center').children(
+            FunnelChart(h, {
+              key: id,
+              props: {
+                id,
+                ariaLabel: 'Sales conversion funnel',
+                color: 'var(--chart-1)',
+                layers: 3,
+                data: updated
+                  ? funnelDocsData.map((row, index) =>
+                      index === 4 ? { ...row, value: 760, displayValue: '760' } : row,
+                    )
+                  : funnelDocsData,
+              },
+            }),
+          )
+        case 'heatmap':
+          return h.div.class('flex w-full min-w-0 flex-col items-stretch gap-3').children(
+            HeatmapChart(h, {
+              key: id,
+              props: {
+                id,
+                currentDate: heatmapToday,
+                ariaLabel: 'Contribution activity',
+                data:
+                  variant === 'overview' && updated
+                    ? heatmapDocsData.map((row, index) =>
+                        index === 0
+                          ? {
+                              ...row,
+                              bins: row.bins.map((bin, rowIndex) =>
+                                rowIndex === 1 ? { ...bin, count: 7 } : bin,
+                              ),
+                            }
+                          : row,
+                      )
+                    : heatmapDocsData,
+                layout: 'fluid',
+                status: loading ? 'loading' : 'ready',
+                loadingLabel: placeholder ? 'Loading' : '',
+                cells: { inactiveOpacity: 1, inactiveScale: 1 },
+                xAxis: true,
+                yAxis: {},
+                ...(!placeholder ? { tooltip: { instant: true } } : {}),
+                highlightedLevel: level,
+              },
+            }),
+            !placeholder &&
+              HeatmapLegend(h, {
+                highlightedLevel: level,
+                onHighlight: (level) => Message.LevelChanged({ level }),
+              }),
+          )
+        case 'sankey':
+          return SankeyChart(h, {
+            key: id,
+            props: {
+              id,
+              aspectRatio: '16 / 9',
+              nodeWidth: 16,
+              nodePadding: 24,
+              ariaLabel: 'Traffic sources, landing pages and outcomes',
+              data: updated
+                ? {
+                    ...sankeyDocsData,
+                    links: sankeyDocsData.links.map((item, index) =>
+                      index === 0 ? { ...item, value: item.value + 1200 } : item,
+                    ),
+                  }
+                : sankeyDocsData,
+              node: { lineCap: 4, labelOrientation: 'vertical' },
               tooltip: {},
             },
           })
       }
     })()
-    return h.div
-      .class('space-y-5')
-      .children(
-        Button(h, { shape: 'sharp', children: ['Update data'], onPress: Message.Updated() }),
-        chart,
-      )
+    return h.div.class('w-full min-w-0 space-y-3 px-3 py-4 sm:px-4').children(
+      !placeholder &&
+        Button(h, {
+          variant: 'secondary',
+          buttonSize: 'compact',
+          children: [
+            variant === 'overview' ? 'Update data' : loading ? 'Load data' : 'Show loading',
+          ],
+          onPress: Message.Updated(),
+        }),
+      chart,
+    )
   },
 })

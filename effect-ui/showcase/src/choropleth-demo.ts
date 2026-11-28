@@ -37,10 +37,10 @@ export const ChoroplethDemo = Html.component({
         props: {
           id: 'world',
           data,
-          scale: 50,
+          aspectRatio: '16 / 9',
           ariaLabel: 'World map',
           zoomEnabled: true,
-          graticule: { stroke: 'var(--border)' },
+          feature: { fill: 'var(--chart-scale-03)' },
           tooltip: {},
           ...(revision === 0
             ? {}

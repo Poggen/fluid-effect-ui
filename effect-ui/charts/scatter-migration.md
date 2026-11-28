@@ -15,8 +15,10 @@ compositor, circle groups and renderer. Native SSR renders source geometry and
 an accessible numeric table; hydration mounts the source renderer while hiding
 the fallback. Source projection ids use a separate SSR scope so hidden server
 nodes cannot collide with mounted gradients. Mount owns renderer, source
-entrance resource, media query listener, timer, configuration observer, grid masks
+entrance resource, media query listener, timer, grid masks
 and paint gradients; unmount releases them. No providers, queries or child events.
+Typed mount arguments update that renderer directly; schema equivalence suppresses
+duplicate initial argument replay. Configuration is not transported through DOM attributes.
 
 Import `./styles.css` and canonical `./renderer-styles.css` before Tailwind and
 scan installed chart source. No new renderer stylesheet copy is required.

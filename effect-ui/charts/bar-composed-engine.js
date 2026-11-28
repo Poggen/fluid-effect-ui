@@ -1,5 +1,32 @@
 // Built from shared Bklit TypeScript geometry, drawing and scoped lifecycles. MIT; see NOTICE.
 // effect-ui/charts/bar-composed-engine-entry.ts
+import { curveCatmullRom } from "d3-shape";
+
+// effect-ui/charts/plot-viewport.ts
+var responsive = (props) => props.responsive === !0 && props.width === void 0, ratio = (props) => props.height === void 0 ? props.aspectRatio : void 0;
+function plotServerSize(props, defaultHeight) {
+  let width = props.width ?? 640, aspect = ratio(props), height = props.height ?? (aspect === void 0 ? defaultHeight : width / aspect);
+  return { width, height };
+}
+function plotHostSize(props, defaultHeight) {
+  let aspect = ratio(props);
+  return {
+    ...responsive(props) ? {} : { width: props.width ?? 640 },
+    ...aspect === void 0 ? { height: props.height ?? defaultHeight } : { aspectRatio: aspect }
+  };
+}
+function plotStyle(props, defaultHeight) {
+  let aspect = ratio(props);
+  return {
+    width: responsive(props) ? "100%" : `${props.width ?? 640}px`,
+    height: aspect === void 0 ? `${props.height ?? defaultHeight}px` : "",
+    aspectRatio: aspect === void 0 ? "" : String(aspect),
+    maxWidth: "100%"
+  };
+}
+var squarePatternId = (id, index) => `square-pattern-${Array.from(id, (character) => character.codePointAt(0)?.toString(16)).join("-")}-${index}`;
+
+// effect-ui/charts/bar-composed-engine-entry.ts
 import { createChartRuntime as createChartRuntime2 } from "@tanstack/charts";
 
 // effect-ui/chart-core/cartesian/motion-renderer.ts
@@ -339,7 +366,7 @@ var resolveMarker = function(style, seriesStroke, animate = !0) {
         stroke: positive,
         strokeWidth: p.strokeWidth,
         curve: p.curve,
-        fadeEdges: !1,
+        fadeEdges: p.fadeEdges ?? !1,
         showHighlight: !1
       }, curveLinear),
       profitLoss: { positive, negative }
@@ -675,13 +702,848 @@ function loadingWipe(phase, animationDuration) {
   return { progress: 1, duration: animationDuration, conceal: !1 };
 }
 
+// effect-ui/chart-core/cartesian/guide-resources.ts
+var guideResourceId = (key) => `bklit-${Array.from(key, (character) => (character.codePointAt(0) ?? 0).toString(16)).join("-")}`;
+function guidePaintResource(svg) {
+  let signature = "", document2 = svg.ownerDocument, root = document2.createElementNS("http://www.w3.org/2000/svg", "defs"), style = document2.createElementNS("http://www.w3.org/2000/svg", "style");
+  svg.append(root, style);
+  let create = (node) => {
+    let element = document2.createElementNS("http://www.w3.org/2000/svg", node.tag);
+    for (let [key, value] of Object.entries(node.attributes))
+      element.setAttribute(key, String(value));
+    for (let child of node.children ?? [])
+      element.append(create(child));
+    return element;
+  };
+  return (resources = { nodes: [], css: [] }) => {
+    let next = JSON.stringify(resources);
+    if (next === signature)
+      return;
+    signature = next, root.replaceChildren(...resources.nodes.map(create)), style.textContent = resources.css.join("");
+  };
+}
+
+// effect-ui/chart-core/cartesian/guide-geometry.ts
+import { curveLinear as curveLinear2, curveMonotoneX as curveMonotoneX2, curveNatural as curveNatural2, line } from "d3-shape";
+function guideCurve(kind) {
+  return kind === "linear" ? curveLinear2 : kind === "monotone" ? curveMonotoneX2 : curveNatural2;
+}
+function curvePath(points, curve) {
+  return line().x((p) => p[0]).y((p) => p[1]).curve(curve)(points) ?? "";
+}
+
+// effect-ui/chart-core/cartesian/guide-patterns.ts
+var guidePatternPresets = {
+  vertical: {
+    label: "Vertical",
+    family: "lines",
+    size: 6,
+    stroke: "M5.5 0V6M-0.5 0V6"
+  },
+  "vertical-dense": {
+    label: "Vertical dense",
+    family: "lines",
+    size: 3,
+    stroke: "M2.5 0V3M-0.5 0V3"
+  },
+  horizontal: {
+    label: "Horizontal",
+    family: "lines",
+    size: 6,
+    stroke: "M0 5.5H6M0 -0.5H6"
+  },
+  "horizontal-dense": {
+    label: "Horizontal dense",
+    family: "lines",
+    size: 3,
+    stroke: "M0 2.5H3M0 -0.5H3"
+  },
+  "diagonal-up": {
+    label: "Diagonal up",
+    family: "lines",
+    size: 6,
+    stroke: "M-2 1L1 -2M-1 6L6 -1M4 7L7 4"
+  },
+  "diagonal-up-sparse": {
+    label: "Diagonal up sparse",
+    family: "lines",
+    size: 12,
+    stroke: "M-2 1L1 -2M-1 12L12 -1M10 13L13 10"
+  },
+  "diagonal-down": {
+    label: "Diagonal down",
+    family: "lines",
+    size: 6,
+    stroke: "M-1 -1L7 7M-2 4L2 8M4 -2L8 2"
+  },
+  "diagonal-down-sparse": {
+    label: "Diagonal down sparse",
+    family: "lines",
+    size: 12,
+    stroke: "M-1 -1L13 13M-2 10L2 14M10 -2L14 2"
+  },
+  grid: {
+    label: "Grid",
+    family: "grids",
+    size: 6,
+    stroke: "M5.5 0V6M-0.5 0V6M0 5.5H6M0 -0.5H6"
+  },
+  "vertical-dashed": {
+    label: "Vertical dashed",
+    family: "dashed",
+    size: 6,
+    fill: "M6 1V4H5V1H6Z"
+  },
+  "horizontal-dashed": {
+    label: "Horizontal dashed",
+    family: "dashed",
+    size: 6,
+    fill: "M4 6L1 6L1 5L4 5L4 6Z"
+  },
+  "horizontal-dashed-dense": {
+    label: "Horizontal dashed dense",
+    family: "dashed",
+    size: 6,
+    fill: "M4 6L1 6L1 5L4 5L4 6ZM4 3L1 3L1 2L4 2L4 3Z"
+  },
+  "grid-dashed": {
+    label: "Grid dashed",
+    family: "dashed",
+    size: 6,
+    fill: "M6 1V4H5V1H6ZM4 6L1 6L1 5L4 5L4 6Z"
+  },
+  "grid-dotted": {
+    label: "Grid dotted",
+    family: "dashed",
+    size: 6,
+    fill: "M1 6V5H2V6H1ZM3 6V5H4V6H3ZM5 6V5H6V6H5ZM6 4H5V3H6V4ZM6 2H5V1H6V2Z"
+  },
+  dots: { label: "Dots", family: "dots", size: 6, fill: "M6 5H5V6H6V5Z" },
+  "dots-sparse": {
+    label: "Dots sparse",
+    family: "dots",
+    size: 12,
+    fill: "M12 11H11V12H12V11ZM6 5H5V6H6V5Z"
+  },
+  "diagonal-dots-up": {
+    label: "Diagonal dots up",
+    family: "dots",
+    size: 6,
+    fill: "M5 5h1v1h-1zM3 1h1v1h-1zM1 3h1v1h-1z"
+  },
+  "diagonal-dots-up-sparse": {
+    label: "Diagonal dots up sparse",
+    family: "dots",
+    size: 12,
+    fill: "M5 5h1v1h-1zM11 11h1v1h-1zM3 7h1v1h-1zM1 9h1v1h-1zM7 3h1v1h-1zM9 1h1v1h-1z"
+  },
+  "diagonal-dots-down": {
+    label: "Diagonal dots down",
+    family: "dots",
+    size: 6,
+    fill: "M5 5h1v1h-1zM3 3h1v1h-1zM1 1h1v1h-1z"
+  },
+  "diagonal-dots-down-sparse": {
+    label: "Diagonal dots down sparse",
+    family: "dots",
+    size: 12,
+    fill: "M11 11h1v1h-1zM9 9h1v1h-1zM7 7h1v1h-1zM5 5h1v1h-1zM3 3h1v1h-1zM1 1h1v1h-1z"
+  },
+  "circles-dense": {
+    label: "Circles dense",
+    family: "circles",
+    size: 6,
+    fill: "M1 2.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0z"
+  },
+  circles: {
+    label: "Circles",
+    family: "circles",
+    size: 12,
+    fill: "M4 5.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0z"
+  },
+  "circles-sparse": {
+    label: "Circles sparse",
+    family: "circles",
+    size: 24,
+    fill: "M4 5.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0zM16 17.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0z"
+  },
+  blocks: { label: "Blocks", family: "tiles", size: 6, fill: "M1 1h3v3h-3z" },
+  "checkerboard-xs": {
+    label: "Checkerboard XS",
+    family: "tiles",
+    size: 6,
+    fill: "M0 0h3v3h-3zM3 3h3v3h-3z"
+  },
+  "checkerboard-sm": {
+    label: "Checkerboard SM",
+    family: "tiles",
+    size: 8,
+    fill: "M0 0h4v4h-4zM4 4h4v4h-4z"
+  },
+  checkerboard: {
+    label: "Checkerboard",
+    family: "tiles",
+    size: 12,
+    fill: "M0 0h6v6h-6zM6 6h6v6h-6z"
+  },
+  "checkerboard-lg": {
+    label: "Checkerboard LG",
+    family: "tiles",
+    size: 24,
+    fill: "M12 0H0V12H12V0ZM24 12H12V24H24V12Z"
+  },
+  "checkerboard-inset": {
+    label: "Checkerboard inset",
+    family: "tiles",
+    size: 12,
+    fill: "M0 0h5v5h-5zM6 6h5v5h-5z"
+  }
+};
+
+// effect-ui/chart-core/cartesian/guide-paint.ts
+var stop = (offset, opacity, color = "white") => ({
+  tag: "stop",
+  attributes: { offset, "stop-color": color, "stop-opacity": opacity }
+}), fadeStops = (start, end, size) => [
+  stop(0, start ? 0 : 1),
+  stop(size, 1),
+  stop(1 - size, 1),
+  stop(1, end ? 0 : 1)
+], presetFor = (name) => {
+  let current = name === "diagonal" || name === "accent" ? "diagonal-up" : name === "cross" ? "grid" : name;
+  return Object.entries(guidePatternPresets).find(([key]) => key === current)?.[1] ?? guidePatternPresets["diagonal-up"];
+};
+function paintGuidePolygon(key, points, paint, resources) {
+  if (points.length < 3)
+    return [];
+  let xs = points.map((p) => p[0]), ys = points.map((p) => p[1]), bounds = paint.bounds ?? {
+    left: Math.min(...xs),
+    right: Math.max(...xs),
+    top: Math.min(...ys),
+    bottom: Math.max(...ys)
+  }, width = bounds.right - bounds.left, height = bounds.bottom - bounds.top;
+  if (!(width > 0 && height > 0))
+    return [];
+  let uid = guideResourceId(paint.resourceKey ?? key), defs = [], { color: fill, opacity } = paint;
+  if (paint.fillType === "pattern") {
+    if (paint.pattern === "none")
+      return [];
+    let preset = presetFor(paint.pattern ?? "diagonal-up"), scale = paint.patternScale ?? 1.5, id = `${uid}-pattern`, color = paint.patternColor ?? paint.color, children = [];
+    if ("fill" in preset)
+      children.push({ tag: "path", attributes: { d: preset.fill, fill: color } });
+    if ("stroke" in preset)
+      children.push({
+        tag: "path",
+        attributes: {
+          d: preset.stroke,
+          fill: "none",
+          stroke: color,
+          "stroke-width": paint.patternStrokeWidth ?? 1
+        }
+      });
+    defs.push({
+      tag: "pattern",
+      attributes: {
+        id,
+        patternUnits: "userSpaceOnUse",
+        width: preset.size * scale,
+        height: preset.size * scale,
+        viewBox: `0 0 ${preset.size} ${preset.size}`
+      },
+      children
+    }), fill = `url(#${id})`, opacity = paint.patternOpacity ?? paint.opacity;
+  }
+  if (paint.fillType === "gradient") {
+    let id = `${uid}-gradient`;
+    defs.push({
+      tag: "linearGradient",
+      attributes: {
+        id,
+        gradientUnits: "userSpaceOnUse",
+        x1: bounds.left,
+        y1: bounds.top,
+        x2: bounds.left,
+        y2: bounds.bottom
+      },
+      children: [
+        stop(0, paint.opacity, paint.color),
+        stop(1, paint.gradientToOpacity ?? 0, paint.color)
+      ]
+    }), fill = `url(#${id})`, opacity = 1;
+  }
+  let fade = paint.fade, size = Math.min(0.5, Math.max(0, fade?.size ?? 0.15)), className = "";
+  if (fade && (fade.left || fade.right || fade.top || fade.bottom)) {
+    let horizontal = `${uid}-fade-x`, vertical = `${uid}-fade-y`, mask = `${uid}-mask`;
+    if (fade.left || fade.right)
+      defs.push({
+        tag: "linearGradient",
+        attributes: {
+          id: horizontal,
+          gradientUnits: "userSpaceOnUse",
+          x1: bounds.left,
+          x2: bounds.right,
+          y1: 0,
+          y2: 0
+        },
+        children: paint.fadeLength === void 0 ? fadeStops(fade.left, fade.right, size) : [stop(0, 1), stop(1 - Math.min(1, Math.max(0, paint.fadeLength)), 1), stop(1, 0)]
+      });
+    if (fade.top || fade.bottom)
+      defs.push({
+        tag: "linearGradient",
+        attributes: {
+          id: vertical,
+          gradientUnits: "userSpaceOnUse",
+          x1: 0,
+          x2: 0,
+          y1: bounds.top,
+          y2: bounds.bottom
+        },
+        children: fadeStops(fade.top, fade.bottom, size)
+      });
+    let rect = {
+      tag: "rect",
+      attributes: {
+        x: bounds.left,
+        y: bounds.top,
+        width,
+        height,
+        fill: fade.top || fade.bottom ? `url(#${vertical})` : "white"
+      }
+    };
+    if ((fade.left || fade.right) && (fade.top || fade.bottom)) {
+      let inner = `${uid}-mask-x`;
+      defs.push({
+        tag: "mask",
+        attributes: {
+          id: inner,
+          maskUnits: "userSpaceOnUse",
+          x: bounds.left,
+          y: bounds.top,
+          width,
+          height
+        },
+        children: [
+          {
+            tag: "rect",
+            attributes: {
+              x: bounds.left,
+              y: bounds.top,
+              width,
+              height,
+              fill: `url(#${horizontal})`
+            }
+          }
+        ]
+      }), defs.push({
+        tag: "mask",
+        attributes: {
+          id: mask,
+          maskUnits: "userSpaceOnUse",
+          x: bounds.left,
+          y: bounds.top,
+          width,
+          height
+        },
+        children: [{ tag: "g", attributes: { mask: `url(#${inner})` }, children: [rect] }]
+      });
+    } else
+      defs.push({
+        tag: "mask",
+        attributes: {
+          id: mask,
+          maskUnits: "userSpaceOnUse",
+          x: bounds.left,
+          y: bounds.top,
+          width,
+          height
+        },
+        children: [
+          {
+            ...rect,
+            attributes: {
+              ...rect.attributes,
+              fill: fade.left || fade.right ? `url(#${horizontal})` : `url(#${vertical})`
+            }
+          }
+        ]
+      });
+    if (className = `${uid}-paint`, !resources.css.includes(`.${className}{mask:url(#${mask})}`))
+      resources.css.push(`.${className}{mask:url(#${mask})}`);
+  }
+  for (let def of defs)
+    if (!resources.nodes.some((node) => node.attributes.id === def.attributes.id))
+      resources.nodes.push(def);
+  return [
+    {
+      kind: "area",
+      key,
+      points,
+      ...paint.path === void 0 ? {} : { path: paint.path },
+      ...className === "" ? {} : { className },
+      style: { fill, fillOpacity: opacity, stroke: "none" }
+    }
+  ];
+}
+
+// effect-ui/chart-core/cartesian/guide-band-marks.ts
+var finite = (value) => typeof value === "number" && Number.isFinite(value), rectPoints = (x, y, width, height) => [
+  [x, y],
+  [x + width, y],
+  [x + width, y + height],
+  [x, y + height]
+];
+function bandNodes(key, props, data, x, y, context) {
+  let segments = [], current = [];
+  for (let row of data) {
+    let upper = row[props.upperKey], lower = row[props.lowerKey];
+    if (finite(upper) && finite(lower))
+      current.push({ x: x(row), upper: y(upper), lower: y(lower) });
+    else if (current.length)
+      segments.push(current), current = [];
+  }
+  if (current.length)
+    segments.push(current);
+  let curve = guideCurve(props.curve), fill = props.fill ?? "var(--chart-line-primary)", result = [], all = segments.flat(), top = Math.min(...all.flatMap((p) => [p.upper, p.lower])), bottom = Math.max(...all.flatMap((p) => [p.upper, p.lower])), fade = props.fadeEdges, size = props.fadeSize ?? 0.15, sides = {
+    left: fade === !0 || fade === "left" || typeof fade === "object" && fade.left === !0,
+    right: fade === !0 || fade === "right" || typeof fade === "object" && fade.right === !0,
+    top: fade === !0 || typeof fade === "object" && fade.top === !0,
+    bottom: fade === !0 || typeof fade === "object" && fade.bottom === !0
+  };
+  for (let [i, segment] of segments.entries()) {
+    if (segment.length < 2)
+      continue;
+    let upper = segment.map((p) => [p.x, p.upper]), lower = segment.map((p) => [p.x, p.lower]), polygon = [...upper, ...lower.toReversed()], path = `${curvePath(upper, curve)}${curvePath(lower.toReversed(), curve).replace(/^M/u, "L")}Z`, paint = {
+      resourceKey: `${key}:positive`,
+      color: fill,
+      opacity: props.fillOpacity ?? 0.15,
+      fillType: props.fillType,
+      gradientToOpacity: props.gradientToOpacity,
+      pattern: props.pattern,
+      patternScale: props.patternScale ?? 1,
+      patternStrokeWidth: props.patternStrokeWidth,
+      patternColor: props.patternColor,
+      patternOpacity: props.patternOpacity ?? 1,
+      bounds: { left: 0, right: context.width, top, bottom }
+    };
+    if (props.negativeFill === void 0)
+      result.push(...paintGuidePolygon(`${key}:fill:${i}`, polygon, {
+        ...paint,
+        path
+      }, context.resources));
+    else {
+      let first = lower[0], last = lower.at(-1);
+      if (first !== void 0 && last !== void 0)
+        for (let [side, color, far] of [
+          ["above", fill, -Math.max(context.height, 1) * 3],
+          ["below", props.negativeFill, Math.max(context.height, 1) * 3]
+        ]) {
+          let id = guideResourceId(`${key}:clip:${i}:${side}`), className = `${id}-paint`;
+          context.resources.nodes.push({
+            tag: "clipPath",
+            attributes: { id },
+            children: [
+              {
+                tag: "path",
+                attributes: {
+                  d: `${curvePath(lower, curve)}L${last[0]},${far}L${first[0]},${far}Z`
+                }
+              }
+            ]
+          }), context.resources.css.push(`.${className}{clip-path:url(#${id})}`), result.push({
+            kind: "group",
+            key: `${key}:split:${i}:${side}`,
+            className,
+            children: paintGuidePolygon(`${key}:fill:${i}:${side}`, polygon, {
+              ...paint,
+              resourceKey: `${key}:${side}`,
+              color,
+              path,
+              ...side === "below" ? { patternColor: void 0 } : {}
+            }, context.resources)
+          });
+        }
+    }
+    for (let [edge, points, override] of [
+      ["upper", upper, props.upperStroke],
+      ["lower", lower, props.lowerStroke]
+    ]) {
+      if (override === !1)
+        continue;
+      let width = override?.strokeWidth ?? props.strokeWidth ?? 1;
+      if (width <= 0)
+        continue;
+      result.push({
+        kind: "polyline",
+        key: `${key}:${i}:${edge}`,
+        points,
+        path: curvePath(points, curve),
+        style: {
+          fill: "none",
+          stroke: override?.stroke ?? props.stroke ?? fill,
+          strokeWidth: width,
+          strokeOpacity: override?.strokeOpacity ?? props.strokeOpacity ?? 1,
+          lineCap: "round",
+          ...(override?.strokeDasharray ?? props.strokeDasharray) === void 0 ? {} : { strokeDasharray: override?.strokeDasharray ?? props.strokeDasharray }
+        }
+      });
+    }
+  }
+  if (sides.left || sides.right || sides.top || sides.bottom) {
+    let mask = paintGuidePolygon(`${key}:mask`, rectPoints(0, top, context.width, bottom - top), { color: "white", opacity: 1, fade: { ...sides, size } }, context.resources)[0];
+    return [
+      {
+        kind: "group",
+        key: `${key}:masked`,
+        ...mask?.className === void 0 ? {} : { className: mask.className },
+        children: result
+      }
+    ];
+  }
+  return result;
+}
+
+// effect-ui/chart-core/cartesian/guide-marks.ts
+import { createMark } from "@tanstack/charts";
+import { decorative } from "@tanstack/charts/mark/decorative";
+import { scaleLinear as scaleLinear2 } from "d3-scale";
+
+// effect-ui/chart-core/cartesian/guide-date-ranges.ts
+import { DateTime as DateTime3, Option as Option3 } from "effect";
+
+// effect-ui/chart-core/heatmap/calendar-date.ts
+import { DateTime as DateTime2 } from "effect";
+var copyCalendarDate = (date) => DateTime2.toDateUtc(DateTime2.makeUnsafe(date)), localCalendarDate = (year, zeroBasedMonth, day) => DateTime2.toDateUtc(DateTime2.makeZonedUnsafe({
+  year: year >= 0 && year <= 99 ? 1900 + year : year,
+  month: zeroBasedMonth + 1,
+  day,
+  hour: 0,
+  minute: 0,
+  second: 0,
+  millisecond: 0
+}, { timeZone: DateTime2.zoneMakeLocal(), adjustForTimeZone: !0 }));
+
+// effect-ui/chart-core/cartesian/guide-date-ranges.ts
+var DEFAULT_WEEKEND_DAYS = [6, 0], HALF_DAY_MS = 43200000, DAY_MS = 86400000, instant = (timestamp) => DateTime3.toDateUtc(DateTime3.makeUnsafe(timestamp));
+function startOfDay(date, utc) {
+  return addDays(date, 0, utc);
+}
+function addDays(date, days, utc) {
+  return utc ? instant(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + days)) : localCalendarDate(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+function isWeekendDate(date, weekendDays = DEFAULT_WEEKEND_DAYS, utc = !1) {
+  let day = utc ? date.getUTCDay() : date.getDay();
+  return weekendDays.includes(day);
+}
+function computeWeekendRanges(domainStart, domainEnd, options = {}) {
+  let {
+    weekendDays = DEFAULT_WEEKEND_DAYS,
+    utc = !1,
+    align = "calendar",
+    maxDays = 20000
+  } = options, lo = domainStart.getTime(), hi = domainEnd.getTime();
+  if (!(Number.isFinite(lo) && Number.isFinite(hi)))
+    return [];
+  if (lo > hi)
+    [lo, hi] = [hi, lo];
+  if (weekendDays.length === 0 || (hi - lo) / DAY_MS > maxDays)
+    return [];
+  let shift = align === "centered" ? HALF_DAY_MS : 0, ranges = [], runStart = null, day = addDays(startOfDay(instant(lo + shift), utc), -1, utc);
+  while (day.getTime() - shift <= hi) {
+    let next = addDays(day, 1, utc);
+    if (isWeekendDate(day, weekendDays, utc)) {
+      if (runStart === null)
+        runStart = day.getTime() - shift;
+    } else if (runStart !== null)
+      pushClipped(ranges, runStart, day.getTime() - shift, lo, hi), runStart = null;
+    day = next;
+  }
+  if (runStart !== null)
+    pushClipped(ranges, runStart, day.getTime() - shift, lo, hi);
+  return ranges;
+}
+function pushClipped(ranges, start, end, lo, hi) {
+  let s = Math.max(start, lo), e = Math.min(end, hi);
+  if (e > s)
+    ranges.push({ start: instant(s), end: instant(e) });
+}
+function computeWeekendIndexRuns(dates, options = {}) {
+  let { weekendDays = DEFAULT_WEEKEND_DAYS, utc = !1 } = options, runs = [], runStart = -1;
+  if (dates.forEach((date, index) => {
+    if (date != null && !Number.isNaN(date.getTime()) && isWeekendDate(date, weekendDays, utc)) {
+      if (runStart < 0)
+        runStart = index;
+    } else if (runStart >= 0)
+      runs.push([runStart, index - 1]), runStart = -1;
+  }), runStart >= 0)
+    runs.push([runStart, dates.length - 1]);
+  return runs;
+}
+var ISO_DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+function toValidDate(value) {
+  if (value instanceof Date)
+    return Number.isNaN(value.getTime()) ? null : value;
+  if (typeof value === "string") {
+    let match = ISO_DATE_ONLY.exec(value.trim());
+    if (match)
+      return localCalendarDate(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  }
+  if (typeof value === "number" || typeof value === "string")
+    return DateTime3.make(value).pipe(Option3.map(DateTime3.toDateUtc), Option3.getOrNull);
+  return null;
+}
+function detectDateKey(row) {
+  if (!row)
+    return null;
+  for (let [key, value] of Object.entries(row)) {
+    if (value instanceof Date)
+      return key;
+    if (typeof value === "string" && ISO_DATE_ONLY.test(value.trim()))
+      return key;
+  }
+  return null;
+}
+function firstIndexOnOrAfter(dates, target) {
+  return dates.findIndex((date) => date != null && date.getTime() >= target);
+}
+
+// effect-ui/chart-core/cartesian/guide-regression.ts
+function computeLinearRegression(points) {
+  let n = 0, sumX = 0, sumY = 0;
+  for (let { x, y } of points)
+    if (Number.isFinite(x) && Number.isFinite(y))
+      n += 1, sumX += x, sumY += y;
+  if (n < 2)
+    return null;
+  let meanX = sumX / n, meanY = sumY / n, covXY = 0, varX = 0;
+  for (let { x, y } of points)
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      let dx = x - meanX;
+      covXY += dx * (y - meanY), varX += dx * dx;
+    }
+  if (varX === 0)
+    return null;
+  let slope = covXY / varX;
+  return { slope, intercept: meanY - slope * meanX };
+}
+function computeTrendSegment(points) {
+  let fit = computeLinearRegression(points);
+  if (!fit)
+    return null;
+  let { POSITIVE_INFINITY: minX, NEGATIVE_INFINITY: maxX } = Number;
+  for (let { x, y } of points)
+    if (Number.isFinite(x) && Number.isFinite(y))
+      minX = Math.min(minX, x), maxX = Math.max(maxX, x);
+  return {
+    x1: minX,
+    y1: fit.slope * minX + fit.intercept,
+    x2: maxX,
+    y2: fit.slope * maxX + fit.intercept
+  };
+}
+
+// effect-ui/chart-core/cartesian/guide-marks.ts
+var finite2 = (value) => typeof value === "number" && Number.isFinite(value), group = (key, className, nodes, context) => ({
+  kind: "group",
+  key,
+  className: `bklit-guide ${className}`,
+  translateX: context.left,
+  translateY: context.top,
+  ariaHidden: !0,
+  clip: { x: 0, y: 0, width: context.width, height: context.height },
+  children: nodes
+}), rectPoints2 = (x, y, width, height) => [
+  [x, y],
+  [x + width, y],
+  [x + width, y + height],
+  [x, y + height]
+];
+function guideBandValues(layers, data) {
+  let result = /* @__PURE__ */ new Map;
+  for (let layer of layers)
+    if (layer.kind === "band") {
+      let axis = axisId(layer.props.yAxisId), values = result.get(axis) ?? [];
+      for (let row of data)
+        for (let key of [layer.props.upperKey, layer.props.lowerKey]) {
+          let value = row[key];
+          if (finite2(value))
+            values.push(value);
+        }
+      result.set(axis, values);
+    }
+  return result;
+}
+function guideMarks(layers, context, placement) {
+  let x = scaleLinear2().domain(context.xDomain.map((d) => d.getTime())).range([0, context.width]), nodes = [], dates = (dateKey) => context.data.map((row) => toValidDate(row[dateKey ?? detectDateKey(context.data[0]) ?? "date"]));
+  for (let [index, layer] of layers.entries()) {
+    let key = `${context.id}:guide:${layer.kind}:${index}`;
+    if (layer.kind === "band" && placement === "under" && context.categories === void 0) {
+      let props = layer.props, y = scaleLinear2().domain(context.yDomains.get(axisId(props.yAxisId)) ?? [0, 100]).range([context.height, 0]);
+      nodes.push(group(key, `${props.className ?? "chart-band"} bklit-guide-band`, bandNodes(key, props, context.data, (row) => x(context.x(row).getTime()), y, context), context));
+    }
+    if (layer.kind === "weekends" && placement === "under") {
+      let props = layer.props, categories = context.categories, fill = props.fill ?? "var(--chart-foreground-muted)", fillType = props.fillType ?? "pattern", paints = {
+        color: fill,
+        opacity: props.fillOpacity ?? (fillType === "pattern" ? 0.45 : 0.08),
+        fillType,
+        pattern: props.pattern,
+        patternScale: props.patternScale,
+        patternStrokeWidth: props.patternStrokeWidth
+      }, rectangles = [];
+      if (categories !== void 0) {
+        if (categories.step >= (props.minDayWidth ?? 2))
+          rectangles = computeWeekendIndexRuns(dates(props.dateKey), props).map(([first, last]) => categories.horizontal ? rectPoints2(0, categories.start(first), context.width, categories.step * (last - first + 1)) : rectPoints2(categories.start(first), 0, categories.step * (last - first + 1), context.height));
+      } else {
+        let [from, to] = context.xDomain, first = context.data[0], date = first === void 0 ? void 0 : context.x(first), midnight = date !== void 0 && (props.utc ? date.getUTCHours() === 0 && date.getUTCMinutes() === 0 : date.getHours() === 0 && date.getMinutes() === 0), align = props.align === void 0 || props.align === "auto" ? context.hasColumns && midnight ? "centered" : "calendar" : props.align;
+        if (context.width * 86400000 / Math.max(1, to.getTime() - from.getTime()) >= (props.minDayWidth ?? 2))
+          rectangles = computeWeekendRanges(from, to, { ...props, align }).map(({ start, end }) => rectPoints2(x(start.getTime()), 0, x(end.getTime()) - x(start.getTime()), context.height));
+      }
+      nodes.push(group(key, `${props.className ?? "chart-weekends"} bklit-guide-weekends`, rectangles.flatMap((points, i) => paintGuidePolygon(`${key}:${i}`, points, paints, context.resources)), context));
+    }
+    if (layer.kind === "deadline" && placement === "under") {
+      let props = layer.props, categories = context.categories;
+      if (categories?.horizontal)
+        continue;
+      let rowDates = dates(props.dateKey), first = categories === void 0 ? 0 : firstIndexOnOrAfter(rowDates, props.date);
+      if (first < 0)
+        continue;
+      let last = props.endDate === void 0 ? -1 : firstIndexOnOrAfter(rowDates, props.endDate), lo = categories === void 0 ? x(props.date) : categories.start(first), hi = props.endDate === void 0 ? context.width : categories === void 0 ? x(props.endDate) : last < 0 ? context.width : categories.start(last), color = props.color ?? "var(--chart-negative, var(--color-red-500))", fillType = props.fillType ?? "pattern", content = [];
+      if (fillType !== "none" && hi > lo)
+        content.push(...paintGuidePolygon(key, rectPoints2(lo, 0, hi - lo, context.height), {
+          color,
+          fillType,
+          opacity: props.fillOpacity ?? (fillType === "pattern" ? 0.6 : fillType === "gradient" ? 0.25 : 0.12),
+          gradientToOpacity: props.gradientToOpacity,
+          pattern: props.pattern,
+          patternScale: props.patternScale,
+          patternStrokeWidth: props.patternStrokeWidth,
+          ...props.fade === !1 ? {} : {
+            fade: { left: !1, right: !0, top: !1, bottom: !1, size: 0.5 },
+            fadeLength: props.fadeLength ?? 0.5
+          }
+        }, context.resources));
+      if (props.showLine !== !1)
+        content.push({
+          kind: "rule",
+          key: `${key}:line`,
+          x1: lo,
+          x2: lo,
+          y1: 0,
+          y2: context.height,
+          style: {
+            stroke: props.stroke ?? color,
+            strokeWidth: props.strokeWidth ?? 1,
+            strokeOpacity: props.strokeOpacity ?? 1,
+            ...props.strokeDasharray === void 0 ? {} : { strokeDasharray: props.strokeDasharray }
+          }
+        });
+      if (props.label !== void 0)
+        content.push({
+          kind: "label",
+          key: `${key}:label`,
+          x: lo + (lo > context.width - 96 ? -6 : 6),
+          y: props.labelPosition === "bottom" ? context.height - 6 : 6,
+          anchor: lo > context.width - 96 ? "end" : "start",
+          baseline: props.labelPosition === "bottom" ? "auto" : "hanging",
+          text: props.label,
+          fontSize: 11,
+          style: { fill: props.labelColor ?? color }
+        });
+      nodes.push(group(key, `${props.className ?? "chart-deadline"} bklit-guide-deadline`, content, context));
+    }
+    if (layer.kind === "trendLine" && placement === "over") {
+      let props = layer.props, y = scaleLinear2().domain(context.yDomains.get(axisId(props.yAxisId)) ?? [0, 100]).range([
+        context.categories?.horizontal ? 0 : context.height,
+        context.categories?.horizontal ? context.width : 0
+      ]), points = context.data.flatMap((row, i) => {
+        let value = row[props.dataKey];
+        return finite2(value) ? [{ x: context.categories === void 0 ? context.x(row).getTime() : i, y: value }] : [];
+      }), segment = computeTrendSegment(points);
+      if (segment === null)
+        continue;
+      let px = (value) => context.categories?.center(value) ?? x(value), from = context.categories?.horizontal ? [y(segment.y1), px(segment.x1)] : [px(segment.x1), y(segment.y1)], to = context.categories?.horizontal ? [y(segment.y2), px(segment.x2)] : [px(segment.x2), y(segment.y2)];
+      nodes.push(group(key, `${props.className ?? "chart-trend-line"} bklit-guide-trendLine${props.animate === !1 ? " bklit-guide-static" : ""}`, trendNodes(key, props, from, to, context.resources), context));
+    }
+  }
+  if (nodes.length === 0)
+    return [];
+  return nodes.map((node) => decorative(createMark(() => ({ id: node.key, channels: {}, render: () => ({ nodes: [node], points: [] }) }), (motion) => motion.phase === "update" && node.key.includes(":trendLine:") && !node.className?.includes("bklit-guide-static") ? { transition: { type: "tween", duration: 500, easing: "ease-in-out" } } : !1)));
+}
+function trendNodes(key, props, from, to, resources) {
+  let stroke = props.stroke ?? "var(--chart-line-primary)", uid = guideResourceId(key), paint = stroke, className = "", vector = { gradientUnits: "userSpaceOnUse", x1: from[0], y1: from[1], x2: to[0], y2: to[1] };
+  if (props.strokeStyle === "gradient") {
+    let id = `${uid}-stroke`;
+    resources.nodes.push({
+      tag: "linearGradient",
+      attributes: { id, ...vector },
+      children: [
+        { tag: "stop", attributes: { offset: 0, "stop-color": props.gradientStart ?? stroke } },
+        {
+          tag: "stop",
+          attributes: { offset: 1, "stop-color": props.gradientEnd ?? "var(--chart-5)" }
+        }
+      ]
+    }), paint = `url(#${id})`;
+  }
+  if (props.fadeEdges) {
+    let gradient = `${uid}-fade`, mask = `${uid}-mask`, fade = props.fadeEdges, size = Math.min(0.5, Math.max(0, (props.fadeEdgesLength ?? 15) / 100)), pad = (props.strokeWidth ?? 2) + 2, bounds = {
+      x: Math.min(from[0], to[0]) - pad,
+      y: Math.min(from[1], to[1]) - pad,
+      width: Math.abs(to[0] - from[0]) + pad * 2,
+      height: Math.abs(to[1] - from[1]) + pad * 2
+    };
+    resources.nodes.push({
+      tag: "linearGradient",
+      attributes: { id: gradient, ...vector },
+      children: [
+        {
+          tag: "stop",
+          attributes: {
+            offset: 0,
+            "stop-color": "white",
+            "stop-opacity": fade !== "right" ? 0 : 1
+          }
+        },
+        { tag: "stop", attributes: { offset: size, "stop-color": "white" } },
+        { tag: "stop", attributes: { offset: 1 - size, "stop-color": "white" } },
+        {
+          tag: "stop",
+          attributes: {
+            offset: 1,
+            "stop-color": "white",
+            "stop-opacity": fade !== "left" ? 0 : 1
+          }
+        }
+      ]
+    }, {
+      tag: "mask",
+      attributes: { id: mask, maskUnits: "userSpaceOnUse", ...bounds },
+      children: [{ tag: "rect", attributes: { ...bounds, fill: `url(#${gradient})` } }]
+    }), className = `${uid}-paint`, resources.css.push(`.${className}{mask:url(#${mask})}`);
+  }
+  return [
+    {
+      kind: "polyline",
+      key: `${key}:path`,
+      ...className === "" ? {} : { className },
+      points: [from, to],
+      style: {
+        fill: "none",
+        stroke: paint,
+        strokeWidth: props.strokeWidth ?? 2,
+        strokeOpacity: props.opacity ?? 1,
+        ...(props.strokeStyle ?? "dashed") === "dashed" ? { strokeDasharray: props.strokeDasharray ?? "6,4" } : {}
+      }
+    }
+  ];
+}
+
 // effect-ui/chart-core/bar/overlay-geometry.ts
 import { scaleBand } from "d3-scale";
 
 // effect-ui/chart-core/cartesian/build-state.ts
-import { decorative } from "@tanstack/charts/mark/decorative";
+import { decorative as decorative2 } from "@tanstack/charts/mark/decorative";
 var pushDecorative = (marks, mark) => {
-  marks.push(decorative(mark));
+  marks.push(decorative2(mark));
 }, keyAttr = (value) => value.replaceAll(/["\\\n]/g, String.raw`\$&`), yScaleForAxis = (value) => {
   let id = axisId(value);
   return { yScale: id === DEFAULT_Y_AXIS_ID ? "y" : `y:${id}` };
@@ -953,11 +1815,11 @@ var DEFAULT_CHART_CONFIG = {
 var useChartConfig = (environment) => environment?.config ?? DEFAULT_CHART_CONFIG;
 
 // effect-ui/chart-core/bar/marks.ts
-import { createMark } from "@tanstack/charts";
+import { createMark as createMark2 } from "@tanstack/charts";
 
 // effect-ui/chart-core/bar/model.ts
 import { Schema as Schema4 } from "effect";
-import { scaleLinear as scaleLinear2 } from "d3-scale";
+import { scaleLinear as scaleLinear3 } from "d3-scale";
 var flattenBarLayers = function(children) {
   return children.flatMap((child) => child.kind === "barDepthProvider" ? [
     { kind: "barDepthProvider", props: { ...child.props, children: [] } },
@@ -1019,7 +1881,7 @@ var flattenBarLayers = function(children) {
     for (let datum of datums)
       if (keys.has(datum.series) && Number.isFinite(datum.value) && datum.value > maximum)
         maximum = datum.value;
-    let domain = scaleLinear2().domain([0, (maximum || 100) * 1.1]).nice().domain();
+    let domain = scaleLinear3().domain([0, (maximum || 100) * 1.1]).nice().domain();
     domains.set(id, [domain[0] ?? 0, domain[1] ?? 110]);
   }
   if (!domains.has("left"))
@@ -1167,7 +2029,7 @@ var trackNode = function(input, f, seedTop) {
   return enterOrResume(input.clock, ctx.phase, plan);
 }, columnMark = function(input) {
   let { id, datums, slot, slots, groupGap, kind } = input, counts = /* @__PURE__ */ new Map;
-  return createMark(() => ({
+  return createMark2(() => ({
     id,
     channels: {
       x: { scale: "x", values: datums.map((d) => d.category) },
@@ -1278,7 +2140,7 @@ var trackNode = function(input, f, seedTop) {
 }, columnClass = (kind, seriesIndex) => `bkm-b${kind}-s${seriesIndex}`, SQUARE_GAP = 3, SQUARE_RADIUS = 0.25, scaleAt = (scales, key) => scales[key];
 
 // effect-ui/chart-core/bar/depth.ts
-import { createMark as createMark2 } from "@tanstack/charts";
+import { createMark as createMark3 } from "@tanstack/charts";
 
 // effect-ui/chart-core/bar/depth-frame.ts
 var projectDepthEntry = function(datum, provider, frame) {
@@ -1452,7 +2314,7 @@ var buildDepthMarks = function(input) {
       dim: dimTo,
       easing: "ease-out",
       ...seriesIndex === void 0 ? {} : { seriesIndex }
-    }), createMark2(() => ({
+    }), createMark3(() => ({
       id,
       channels: {
         x: { scale: "x", values: rows.map((d) => d.category) },
@@ -1686,7 +2548,7 @@ function buildBarDecorations({
 }
 
 // effect-ui/chart-core/bar/chart-bars.ts
-import { createMark as createMark3 } from "@tanstack/charts";
+import { createMark as createMark4 } from "@tanstack/charts";
 
 // effect-ui/chart-core/bar/front-precision.ts
 var encode = (value) => Array.from(value, (unit) => unit.codePointAt(0)?.toString(16)).join("-"), barFrontClass = (id, key) => `bkm-bar-front-${encode(id)}--${encode(key)}`, axes = ["x", "y", "width", "height"], currentProperty = (axis) => `--bkm-bar-current-${axis}`, barFrontTargetCss = (rectangles) => rectangles.map((rect) => `.${rect.className}{${axes.map((axis) => `--bkm-bar-target-${axis}:${rect[axis]}px`).join(";")};--bkm-bar-radius:${rect.radius ?? 0}px}`).join("");
@@ -1729,7 +2591,7 @@ function nativeBarMarks(input) {
     let totals = horizontal && datum.value < 0 ? negative : positive, previous = totals.get(datum.index) ?? 0;
     offsets.set(datum, previous), totals.set(datum.index, previous + (Number.isFinite(datum.value) ? datum.value : 0));
   }
-  let mark = createMark3(() => ({
+  let mark = createMark4(() => ({
     id: "bars",
     motion: !1,
     channels: {
@@ -1821,12 +2683,12 @@ function nativeBarMarks(input) {
 }
 
 // effect-ui/chart-core/bar/chart-scales.ts
-import { scaleLinear as scaleLinear3 } from "d3-scale";
+import { scaleLinear as scaleLinear4 } from "d3-scale";
 
 // effect-ui/chart-core/cartesian/grid-guides.ts
 import { ruleX, ruleY } from "@tanstack/charts/rule";
-import { decorative as decorative2 } from "@tanstack/charts/mark/decorative";
-import { createMark as createMark4 } from "@tanstack/charts";
+import { decorative as decorative3 } from "@tanstack/charts/mark/decorative";
+import { createMark as createMark5 } from "@tanstack/charts";
 
 // effect-ui/chart-core/cartesian/grid-mask-runtime.ts
 var sourceGridMasks = function(id, width, height, margin, grid) {
@@ -1915,7 +2777,7 @@ var withoutEdges = function(ticks, hide) {
 }, sourceGridMark = function(mark, presentation, direction) {
   if (presentation === void 0)
     return mark;
-  return createMark4((context) => {
+  return createMark5((context) => {
     let initialized = mark.initialize(context);
     return {
       ...initialized,
@@ -1960,7 +2822,7 @@ var withoutEdges = function(ticks, hide) {
   let marks = [], native = presentation === void 0 && !grid.rowTickValues && !grid.hideHorizontalEdgeLines && rows === count;
   if (!native) {
     let rowValues = withoutEdges(grid.rowTickValues ?? scale.ticks(rows), grid.hideHorizontalEdgeLines === !0), rowStyle = gridLineStyle(grid);
-    marks.push(decorative2(sourceGridMark(ruleY(rowValues, {
+    marks.push(decorative3(sourceGridMark(ruleY(rowValues, {
       id: presentation === void 0 ? "grid-rows" : "source-grid-rows",
       motion: !1,
       ...rowStyle,
@@ -1973,7 +2835,7 @@ var withoutEdges = function(ticks, hide) {
   if (!grid || grid.horizontal === !1 || !values || values.length === 0)
     return [];
   return [
-    decorative2(ruleY(values, {
+    decorative3(ruleY(values, {
       id: "grid-highlight-rows",
       motion: !1,
       stroke: grid.highlightRowStroke ?? "var(--chart-foreground-muted)",
@@ -1987,7 +2849,7 @@ var withoutEdges = function(ticks, hide) {
   if (grid?.vertical !== !0)
     return [];
   return [
-    decorative2(sourceGridMark(ruleX(withoutEdges(scale.ticks(grid.numTicksColumns ?? DEFAULT_COLUMN_TICKS), grid.hideVerticalEdgeLines === !0), {
+    decorative3(sourceGridMark(ruleX(withoutEdges(scale.ticks(grid.numTicksColumns ?? DEFAULT_COLUMN_TICKS), grid.hideVerticalEdgeLines === !0), {
       id: presentation === void 0 ? "grid-columns" : "source-grid-columns",
       motion: !1,
       ...gridLineStyle(grid),
@@ -1999,7 +2861,7 @@ var withoutEdges = function(ticks, hide) {
 // effect-ui/chart-core/bar/chart-scales.ts
 var valueScaleFor = function({ domain, horizontal }, yAxis, grid, rowGuides) {
   let valueScale = {
-    scale: scaleLinear3().domain(domain),
+    scale: scaleLinear4().domain(domain),
     grid: grid !== void 0 && (rowGuides?.native ?? grid.vertical !== !1) ? gridLineStyle(grid) : !1,
     axis: !1
   };
@@ -2019,7 +2881,7 @@ function categoryScaleFor({ categories, categoryBand, horizontal }, labelAxis) {
   }, tickValues };
 }
 function buildBarScales(input) {
-  let { domain, horizontal, xAxis, numericAxis, grid } = input, rowGuides = horizontal ? void 0 : gridRowGuides(grid, scaleLinear3().domain(domain), numericAxis !== void 0, numericAxis?.numTicks), { categoryScale, tickValues } = categoryScaleFor(input, horizontal ? void 0 : xAxis), valueScale = valueScaleFor(input, numericAxis, grid, rowGuides);
+  let { domain, horizontal, xAxis, numericAxis, grid } = input, rowGuides = horizontal ? void 0 : gridRowGuides(grid, scaleLinear4().domain(domain), numericAxis !== void 0, numericAxis?.numTicks), { categoryScale, tickValues } = categoryScaleFor(input, horizontal ? void 0 : xAxis), valueScale = valueScaleFor(input, numericAxis, grid, rowGuides);
   if (xAxis?.type === "number") {
     if (!horizontal)
       throw TypeError("Numeric BarXAxis requires horizontal orientation");
@@ -2067,7 +2929,7 @@ var userGradients = function(children) {
 import { defineChart } from "@tanstack/charts";
 
 // effect-ui/chart-core/bar/plot.ts
-import { scaleBand as scaleBand2, scaleLinear as scaleLinear4 } from "d3-scale";
+import { scaleBand as scaleBand2, scaleLinear as scaleLinear5 } from "d3-scale";
 import { Predicate } from "effect";
 
 // effect-ui/chart-core/cartesian/style.ts
@@ -2158,16 +3020,16 @@ function barPlot(categories, domain, innerWidth, innerHeight, props) {
   return {
     categoryBand,
     bandWidth: props.barWidth ?? categoryBand.bandwidth(),
-    valueScale: scaleLinear4().domain([...domain]).range(horizontal ? [0, innerWidth] : [innerHeight, 0])
+    valueScale: scaleLinear5().domain([...domain]).range(horizontal ? [0, innerWidth] : [innerHeight, 0])
   };
 }
 var barValueScales = (domains, innerWidth, innerHeight, horizontal) => Object.fromEntries(Object.entries(domains).map(([id, domain]) => [
   id,
-  scaleLinear4().domain([...domain]).range(horizontal ? [0, innerWidth] : [innerHeight, 0])
+  scaleLinear5().domain([...domain]).range(horizontal ? [0, innerWidth] : [innerHeight, 0])
 ]));
 
 // effect-ui/chart-core/cartesian/y-axis-control.ts
-import { scaleLinear as scaleLinear5 } from "d3-scale";
+import { scaleLinear as scaleLinear6 } from "d3-scale";
 var sourceYAxisControl = function({
   id,
   axes,
@@ -2188,7 +3050,7 @@ var sourceYAxisControl = function({
         let domain = horizontalBarDomains === void 0 ? scale.domain.filter((value) => typeof value === "number") : horizontalBarDomains[canonicalId] ?? horizontalBarDomains.left ?? [0, 100];
         if (domain.length === 0)
           continue;
-        let ticks = scaleLinear5().domain(domain).ticks(axis.numTicks === void 0 || !Number.isFinite(axis.numTicks) ? 5 : axis.numTicks), low = Math.min(domain[0] ?? 0, domain.at(-1) ?? 100), high = Math.max(domain[0] ?? 0, domain.at(-1) ?? 100), side = axis.orientation ?? (canonicalId === DEFAULT_Y_AXIS_ID ? "left" : "right"), map = scale.map;
+        let ticks = scaleLinear6().domain(domain).ticks(axis.numTicks === void 0 || !Number.isFinite(axis.numTicks) ? 5 : axis.numTicks), low = Math.min(domain[0] ?? 0, domain.at(-1) ?? 100), high = Math.max(domain[0] ?? 0, domain.at(-1) ?? 100), side = axis.orientation ?? (canonicalId === DEFAULT_Y_AXIS_ID ? "left" : "right"), map = scale.map;
         for (let value of ticks) {
           let reference = referenceAreas.find((area) => {
             if (area.yAxisId !== canonicalId || area.axisLabelColor === null || area.axisLabelColor === "")
@@ -2225,9 +3087,10 @@ var sourceYAxisControl = function({
 };
 
 // effect-ui/chart-core/cartesian/reference-area.ts
-import { DateTime as DateTime2, Predicate as Predicate2 } from "effect";
-import { createMark as createMark5, lineY, rect } from "@tanstack/charts";
-import { decorative as decorative3 } from "@tanstack/charts/mark/decorative";
+import { DateTime as DateTime4, Predicate as Predicate2 } from "effect";
+import { createMark as createMark6, lineY, rect } from "@tanstack/charts";
+import { text } from "@tanstack/charts/text";
+import { decorative as decorative4 } from "@tanstack/charts/mark/decorative";
 
 // effect-ui/chart-core/kit/pattern/presets.ts
 import { Match } from "effect";
@@ -2292,7 +3155,7 @@ function referenceMarkers({ id, mid, size, fill, yScaleId, top, bottom }) {
     ],
     style: { fill, stroke: "none" }
   });
-  return decorative3(createMark5(() => ({
+  return decorative4(createMark6(() => ({
     id,
     channels: {},
     render: ({ scales }) => {
@@ -2318,7 +3181,7 @@ function referenceMarkers({ id, mid, size, fill, yScaleId, top, bottom }) {
 }
 function referenceAreaMarks(props, { index, uid, xDomain, yDomain }) {
   let x1 = props.x1 === void 0 ? xDomain[0] : toDate(props.x1), x2 = props.x2 === void 0 ? xDomain[1] : toDate(props.x2), top = props.y2 ?? yDomain[1], bottom = props.y1 ?? yDomain[0], axis = yScaleForAxis(props.yAxisId), fade = props.fadeEdges === !1 ? "-solid" : "", dash = (props.strokeStyle ?? "dashed") === "dashed" ? (props.strokeDasharray ?? "4,4").replace(",", " ") : void 0, marks = [
-    decorative3(rect([props], {
+    decorative4(rect([props], {
       id: `refarea${fade}:${index}:fill`,
       ...axis,
       x1: () => x1,
@@ -2339,16 +3202,29 @@ function referenceAreaMarks(props, { index, uid, xDomain, yDomain }) {
         strokeWidth: props.strokeWidth ?? 1,
         lineCap: "butt"
       };
-      return decorative3(lineY([x1, x2], dash === void 0 ? options : { ...options, strokeDasharray: dash }));
+      return decorative4(lineY([x1, x2], dash === void 0 ? options : { ...options, strokeDasharray: dash }));
     })
+  ], label = props.label === void 0 ? [] : [
+    decorative4(text([props.label], {
+      id: `refarea-label:${index}`,
+      ...axis,
+      x: () => x2,
+      y: () => top,
+      dy: -6,
+      fontSize: 11,
+      anchor: "end",
+      fill: props.axisLabelColor ?? "var(--chart-label)",
+      text: (label) => label
+    }))
   ];
   if (props.showMarkers !== !0)
-    return marks;
+    return [...marks, ...label];
   return [
     ...marks,
+    ...label,
     referenceMarkers({
       id: `refarea-marker:${index}`,
-      mid: DateTime2.toDateUtc(DateTime2.makeUnsafe((x1.getTime() + x2.getTime()) / 2)),
+      mid: DateTime4.toDateUtc(DateTime4.makeUnsafe((x1.getTime() + x2.getTime()) / 2)),
       size: props.markerSize ?? 6,
       fill: props.markerColor ?? "var(--chart-1)",
       yScaleId: axis.yScale,
@@ -2359,7 +3235,7 @@ function referenceAreaMarks(props, { index, uid, xDomain, yDomain }) {
 }
 
 // effect-ui/chart-core/bar/definition.ts
-import { Option as Option3 } from "effect";
+import { Option as Option4 } from "effect";
 
 // effect-ui/chart-core/cartesian/tooltip-carriers.ts
 var mergeTooltipCarriers = function(children) {
@@ -2602,7 +3478,7 @@ var buildBarDefinition = function(data, options) {
     width,
     height
   }) => {
-    let innerWidth = width - margin.left - margin.right, innerHeight = height - margin.top - margin.bottom;
+    let guideResources = { nodes: [], css: [] }, innerWidth = width - margin.left - margin.right, innerHeight = height - margin.top - margin.bottom;
     plot = { left: margin.left, top: margin.top, width: innerWidth, height: innerHeight };
     let {
       categoryBand,
@@ -2631,7 +3507,7 @@ var buildBarDefinition = function(data, options) {
       uid: options.id,
       stacked,
       seed,
-      clock: { at: Option3.getOrNull(state.phaseClockAt), now: clock }
+      clock: { at: Option4.getOrNull(state.phaseClockAt), now: clock }
     }, { marks, hover, gradients, pulseClips, depthTargets } = buildBarDecorations({
       common,
       bars,
@@ -2655,6 +3531,7 @@ var buildBarDefinition = function(data, options) {
     function publish(frontCss) {
       options.onBuilt?.({
         frontCss,
+        guideResources,
         categoryStarts,
         labelXs,
         focusXs,
@@ -2691,8 +3568,27 @@ var buildBarDefinition = function(data, options) {
     });
     if (nativeBars.length === 0)
       publish("");
+    let guideContext = {
+      id: options.id,
+      data,
+      x: (row) => toDate(row[props.xDataKey ?? "date"]),
+      xDomain: [toDate(0), toDate(1)],
+      yDomains: new Map(Object.entries(domains)),
+      left: margin.left,
+      top: margin.top,
+      width: innerWidth,
+      height: innerHeight,
+      gradients,
+      resources: guideResources,
+      categories: {
+        horizontal,
+        center: (index) => (categoryBand(categories[Math.round(index)] ?? "") ?? 0) + bandWidth / 2,
+        start: (index) => (categoryBand(categories[index] ?? "") ?? 0) - Math.max(0, categoryBand.step() - bandWidth) / 2,
+        step: categoryBand.step()
+      }
+    }, guideLayers = props.children.filter((child) => child.kind === "weekends" || child.kind === "deadline" || child.kind === "trendLine"), underGuides = guideMarks(guideLayers, guideContext, "under"), overGuides = guideMarks(guideLayers, guideContext, "over");
     return {
-      marks: [...rowGuides?.marks ?? [], ...nativeBars, ...marks],
+      marks: [...rowGuides?.marks ?? [], ...underGuides, ...nativeBars, ...marks, ...overGuides],
       margin,
       gradients: [
         ...gradients,
@@ -2734,6 +3630,45 @@ var buildBarDefinition = function(data, options) {
   };
   return defineChart({ chart }, chartOptions);
 };
+
+// effect-ui/chart-core/cartesian/guide-motion-resource.ts
+function guideMotionResource(element) {
+  let entries = /* @__PURE__ */ new Map;
+  return {
+    update(state, bar = !1) {
+      let reduced = element.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches === !0, phase = timeSeriesChartPhase(state);
+      for (let node of element.querySelectorAll(".bklit-guide")) {
+        let trend = node.classList.contains("bklit-guide-trendLine"), band = node.classList.contains("bklit-guide-band"), enabled = !node.classList.contains("bklit-guide-static") && !reduced && state.configuration.animationDuration > 0, visible = ["revealing", "ready", "exitingReady"].includes(phase) && (!trend || !bar || state.revealReady || !enabled), entry = entries.get(node);
+        if (entry === void 0)
+          entry = { visible: !1, generation: state.generation }, entries.set(node, entry);
+        if (entry.generation !== state.generation)
+          entry.animation?.cancel(), entry.animation = void 0, entry.visible = !1, entry.generation = state.generation;
+        if (!visible) {
+          entry.animation?.cancel(), entry.animation = void 0, node.style.opacity = "0", entry.visible = !1;
+          continue;
+        }
+        if (!entry.visible) {
+          if (entry.animation?.cancel(), node.style.opacity = "1", enabled && !band)
+            entry.animation = node.animate([{ opacity: 0 }, { opacity: 1 }], {
+              duration: 420,
+              easing: "ease-out",
+              fill: "both"
+            });
+          entry.visible = !0;
+        } else if (!enabled && entry.animation !== void 0)
+          entry.animation.cancel(), entry.animation = void 0, node.style.opacity = "1";
+      }
+      for (let [node, entry] of entries)
+        if (!node.isConnected)
+          entry.animation?.cancel(), entries.delete(node);
+    },
+    destroy() {
+      for (let entry of entries.values())
+        entry.animation?.cancel();
+      entries.clear();
+    }
+  };
+}
 
 // effect-ui/chart-core/cartesian/pill-font-measurement.ts
 function pillFontMeasurement(element, limit = 256) {
@@ -3268,11 +4203,11 @@ function barEntranceResource(element, props) {
 import { Predicate as Predicate9 } from "effect";
 
 // effect-ui/chart-core/bar/view-context.ts
-import { DateTime as DateTime3, Predicate as Predicate6, Schema as Schema5 } from "effect";
+import { DateTime as DateTime5, Predicate as Predicate6, Schema as Schema5 } from "effect";
 import { scaleUtc as scaleUtc2 } from "d3-scale";
 
 // effect-ui/chart-core/cartesian/context-bridge.ts
-import { scaleLinear as scaleLinear6, scaleUtc } from "d3-scale";
+import { scaleLinear as scaleLinear7, scaleUtc } from "d3-scale";
 
 // effect-ui/chart-core/cartesian/chart-context.ts
 import { Predicate as Predicate5 } from "effect";
@@ -3434,7 +4369,7 @@ class HoverMotion {
 }
 
 // effect-ui/chart-core/cartesian/crosshair-paint.ts
-var fadeStops = function(rule) {
+var fadeStops2 = function(rule) {
   let fade = Math.min(40, Math.max(2, rule.fadeLength ?? 10));
   return {
     none: [],
@@ -3469,7 +4404,7 @@ var fadeStops = function(rule) {
   }
   let bar = owner.createElementNS(SVG_NS, "rect");
   bar.setAttribute("x", String(-rule.width / 2)), bar.setAttribute("width", String(rule.width)), bar.setAttribute("height", String(height)), bar.classList.add("[fill:var(--bkm-rule-fill)]");
-  let values = fadeStops(rule);
+  let values = fadeStops2(rule);
   if (values.length === 0)
     return {
       mark: bar,
@@ -3813,13 +4748,99 @@ function barLoading(element, id, observe) {
   };
 }
 
+// effect-ui/chart-core/bar/hover-indicator.ts
+import { attachSpring, motionValue as motionValue4 } from "motion-dom";
+var svgNamespace = "http://www.w3.org/2000/svg";
+function mountBarHoverIndicator(host) {
+  let svg = host.ownerDocument.createElementNS(svgNamespace, "svg");
+  svg.classList.add("absolute", "inset-0", "pointer-events-none", "z-50", "w-full", "h-full"), svg.setAttribute("aria-hidden", "true"), svg.dataset.barHoverIndicator = "";
+  let reduced = host.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)"), byCategory = /* @__PURE__ */ new Map, rectangles = /* @__PURE__ */ new Map, focus = null;
+  function rectangle() {
+    let node = host.ownerDocument.createElementNS(svgNamespace, "rect");
+    node.classList.add("fill-[var(--chart-indicator-color)]"), node.setAttribute("height", "2"), node.setAttribute("opacity", "0");
+    let offset = motionValue4(0), opacity = motionValue4(0), spring = { stiffness: 300, damping: 30 }, releaseOffset = attachSpring(offset, 0, spring), releaseOpacity = attachSpring(opacity, 0, spring), releaseTransform = offset.on("change", (value) => node.setAttribute("transform", `translate(0 ${value})`)), releaseAlpha = opacity.on("change", (value) => node.setAttribute("opacity", String(value)));
+    return {
+      node,
+      rise: 0,
+      active(active) {
+        node.toggleAttribute("data-active", active);
+        let nextOffset = active ? this.rise : 0, nextOpacity = active ? 1 : 0;
+        if (reduced?.matches)
+          offset.jump(nextOffset), opacity.jump(nextOpacity);
+        else
+          offset.set(nextOffset), opacity.set(nextOpacity);
+      },
+      destroy() {
+        releaseTransform(), releaseAlpha(), releaseOffset(), releaseOpacity(), offset.stop(), opacity.stop(), node.remove();
+      }
+    };
+  }
+  function show(category, active) {
+    if (category === null)
+      return;
+    for (let rect of byCategory.get(category) ?? [])
+      rect.active(active);
+  }
+  let preferenceChanged = () => show(focus, !0);
+  return reduced?.addEventListener("change", preferenceChanged), {
+    configure(snapshot, props) {
+      if (!props.hoverIndicator || props.orientation === "horizontal" || props.stacked) {
+        svg.remove();
+        for (let rect of rectangles.values())
+          rect.destroy();
+        byCategory.clear(), rectangles.clear();
+        return;
+      }
+      if (!svg.isConnected)
+        host.append(svg);
+      svg.setAttribute("viewBox", `0 0 ${snapshot.width} ${snapshot.height}`);
+      let { margin, bandWidth, width, height, datums } = snapshot, innerWidth = width - margin.left - margin.right, innerHeight = height - margin.top - margin.bottom, scales = barValueScales(snapshot.valueDomains, innerWidth, innerHeight, !1), series = resolveBarSeries(props.children), slot = bandWidth / Math.max(1, series.length), retained = /* @__PURE__ */ new Set;
+      byCategory.clear();
+      for (let datum of datums) {
+        let start = snapshot.categoryStarts[datum.index], item = series[datum.seriesIndex], scale = item === void 0 ? void 0 : scales[item.yAxisId] ?? scales.left;
+        if (start === void 0 || !Number.isFinite(start) || scale === void 0)
+          continue;
+        let key = `${datum.index}:${datum.seriesIndex}`;
+        retained.add(key);
+        let rect = rectangles.get(key) ?? rectangle();
+        if (!rect.node.isConnected)
+          svg.append(rect.node), rectangles.set(key, rect);
+        rect.node.setAttribute("x", String(margin.left + start + datum.seriesIndex * slot)), rect.node.setAttribute("y", String(margin.top + innerHeight)), rect.node.setAttribute("width", String(slot)), rect.rise = scale(datum.value) - innerHeight;
+        let category = byCategory.get(datum.index) ?? [];
+        category.push(rect), byCategory.set(datum.index, category);
+      }
+      for (let [key, rect] of rectangles) {
+        if (retained.has(key))
+          continue;
+        rect.destroy(), rectangles.delete(key);
+      }
+      show(focus, !0);
+    },
+    focus(category) {
+      if (focus === category)
+        return;
+      show(focus, !1), focus = category, show(focus, !0);
+    },
+    destroy() {
+      reduced?.removeEventListener("change", preferenceChanged);
+      for (let rect of rectangles.values())
+        rect.destroy();
+      svg.remove();
+    }
+  };
+}
+
 // effect-ui/chart-core/bar/resource.ts
 var mountBarResource = function(element, observe, initialProps, id, clock) {
-  let releaseCssScope = mountCartesianCssScope(element, id), props = initialProps, entrance = barEntranceResource(element, () => props), previousStyle = element.getAttribute("style");
+  let guideMotion = guideMotionResource(element), releaseCssScope = mountCartesianCssScope(element, id), props = initialProps, entrance = barEntranceResource(element, () => props), previousStyle = element.getAttribute("style");
   element.dataset.bkmKit = id, element.dataset.bkmBar = "", applyChartStyle(element, { ...bklitSurfaceStyle, ...props.style });
-  let overlay = new HoverOverlay(id, clock), categoryYAxis = mountBarCategoryYAxis(element), categoryXAxis = mountBarCategoryXAxis(element), pulseClips = pulseClipResource(element), stylesheet = document.createElement("style"), scope = cartesianCssScope(id).selector, viewportClip = "";
+  let overlay = new HoverOverlay(id, clock), categoryYAxis = mountBarCategoryYAxis(element), categoryXAxis = mountBarCategoryXAxis(element), pulseClips = pulseClipResource(element), guideSvg = element.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
+  guideSvg.setAttribute("width", "0"), guideSvg.setAttribute("height", "0"), guideSvg.style.position = "absolute";
+  let drawGuides = guidePaintResource(guideSvg);
+  element.append(guideSvg);
+  let stylesheet = document.createElement("style"), scope = cartesianCssScope(id).selector, viewportClip = "";
   stylesheet.textContent = viewportClip, element.append(stylesheet, overlay.root);
-  let loading = barLoading(element, `${id}-bar-sweep`, observe), pillFonts = pillFontMeasurement(element), textWidth = pillFonts.measure, snapshot, domainKey = "", generation = -1, timer = 0, cancelled = !1;
+  let loading = barLoading(element, `${id}-bar-sweep`, observe), pillFonts = pillFontMeasurement(element), textWidth = pillFonts.measure, snapshot, domainKey = "", indicator = mountBarHoverIndicator(element), generation = -1, timer = 0, cancelled = !1;
   return {
     get fontMetricsChanged() {
       return props.renderContext === void 0 ? pillFonts.changed : void 0;
@@ -3834,7 +4855,7 @@ var mountBarResource = function(element, observe, initialProps, id, clock) {
       entrance.attach(...args);
     },
     draw: (next) => {
-      if (pillFonts.begin(), snapshot = next, entrance.draw(next), categoryYAxis.draw(next, props), categoryXAxis.draw(next, props), pulseClips.draw(next.pulseClips), props.renderContext !== void 0 || hasSquarePaints(props)) {
+      if (pillFonts.begin(), snapshot = next, drawGuides(next.guideResources), entrance.draw(next), categoryYAxis.draw(next, props), categoryXAxis.draw(next, props), pulseClips.draw(next.pulseClips), indicator.configure(next, props), props.renderContext !== void 0 || hasSquarePaints(props)) {
         let key = JSON.stringify([
           next.width,
           next.height,
@@ -3880,7 +4901,7 @@ var mountBarResource = function(element, observe, initialProps, id, clock) {
       pillFonts.commit();
     },
     update: (state, data, focusedIndex) => {
-      if (entrance.update(state), loading.update(state), state.revealReady && state.configuration.status === "ready")
+      if (entrance.update(state), guideMotion.update(state, !0), loading.update(state), state.revealReady && state.configuration.status === "ready")
         element.dataset.bkmReady = "";
       else
         delete element.dataset.bkmReady;
@@ -3894,7 +4915,7 @@ var mountBarResource = function(element, observe, initialProps, id, clock) {
           element.style.setProperty("--bkm-bfx", String(snapshot.focusXs[focusedIndex] ?? snapshot.margin.left));
       } else
         delete element.dataset.hover, delete element.dataset.bkmOn;
-      if (overlay.focus(active ? focusedIndex : null, active ? row : null), categoryYAxis.focus(active ? focusedIndex : null), categoryXAxis.focus(active ? focusedIndex : null), generation === state.generation)
+      if (overlay.focus(active ? focusedIndex : null, active ? row : null), categoryYAxis.focus(active ? focusedIndex : null), categoryXAxis.focus(active ? focusedIndex : null), indicator.focus(active ? focusedIndex : null), generation === state.generation)
         return;
       ({ generation } = state), window.clearTimeout(timer);
       let current = state.generation;
@@ -3910,7 +4931,7 @@ var mountBarResource = function(element, observe, initialProps, id, clock) {
         }, Math.max(0, state.configuration.animationDuration * (data.length > 1 ? 1.4 : 1)));
     },
     destroy: () => {
-      if (cancelled = !0, entrance.destroy(), window.clearTimeout(timer), loading.destroy(), overlay.destroy(), categoryYAxis.destroy(), categoryXAxis.destroy(), pulseClips.destroy(), stylesheet.remove(), releaseCssScope(), delete element.dataset.hover, delete element.dataset.bkmBar, delete element.dataset.bkmKit, previousStyle === null)
+      if (cancelled = !0, entrance.destroy(), window.clearTimeout(timer), loading.destroy(), guideMotion.destroy(), overlay.destroy(), categoryYAxis.destroy(), categoryXAxis.destroy(), indicator.destroy(), pulseClips.destroy(), stylesheet.remove(), guideSvg.remove(), releaseCssScope(), delete element.dataset.hover, delete element.dataset.bkmBar, delete element.dataset.bkmKit, previousStyle === null)
         element.removeAttribute("style");
       else
         element.setAttribute("style", previousStyle);
@@ -3919,7 +4940,7 @@ var mountBarResource = function(element, observe, initialProps, id, clock) {
 };
 
 // effect-ui/chart-core/composed/definition.ts
-import { Option as Option4 } from "effect";
+import { Option as Option5 } from "effect";
 
 // effect-ui/chart-core/composed/hover.ts
 var composedBarHoverCss = function(id, bars, order) {
@@ -3936,7 +4957,7 @@ var composedBarHoverCss = function(id, bars, order) {
 
 // effect-ui/chart-core/composed/bars.ts
 import { rect as rect2 } from "@tanstack/charts";
-import { DateTime as DateTime4 } from "effect";
+import { DateTime as DateTime6 } from "effect";
 var barRowsOf = function(input, geo, bar, seriesIndex) {
   let { bars, stacked, stackGap, barGap } = input, isLast = seriesIndex === bars.length - 1;
   return input.data.flatMap((row, rowIndex) => {
@@ -4056,7 +5077,7 @@ var barRowsOf = function(input, geo, bar, seriesIndex) {
     let values = keys.flatMap((key) => numberValue(row[key]) ?? []);
     return stacked ? [values.reduce((sum, v) => sum + v, 0)] : values;
   });
-}, numberValue = (value) => typeof value === "number" && Number.isFinite(value) ? value : void 0, date = (milliseconds) => DateTime4.toDateUtc(DateTime4.makeUnsafe(milliseconds)), barEasing = cubicBezier(0.85, 0, 0.15, 1), Y_DOMAIN_GLIDE = {
+}, numberValue = (value) => typeof value === "number" && Number.isFinite(value) ? value : void 0, date = (milliseconds) => DateTime6.toDateUtc(DateTime6.makeUnsafe(milliseconds)), barEasing = cubicBezier(0.85, 0, 0.15, 1), Y_DOMAIN_GLIDE = {
   transition: { type: "tween", duration: 500, easing: barEasing }
 };
 
@@ -4073,6 +5094,37 @@ class ComposedBarDatum {
   constructor(source, i, t, x1, x2, y1, y2, value, top) {
     this.source = source, this.i = i, this.t = t, this.x1 = x1, this.x2 = x2, this.y1 = y1, this.y2 = y2, this.value = value, this.top = top;
   }
+}
+
+// effect-ui/chart-core/cartesian/guide-band-interaction.ts
+import { dot } from "@tanstack/charts";
+function bandFocusMarks(layers, data, x) {
+  return layers.flatMap((layer, index) => layer.kind === "band" && layer.props.showInTooltip !== !1 ? [layer.props.lowerKey, layer.props.upperKey].map((key, edge) => dot(data.filter((row) => typeof row[key] === "number" && Number.isFinite(row[key])), {
+    id: `band-focus:${index}:${edge}`,
+    x,
+    y: (row) => Number(row[key]),
+    ...yScaleForAxis(layer.props.yAxisId),
+    r: 0,
+    fill: "transparent"
+  })) : []);
+}
+function bandOverlayDots(layers) {
+  return layers.flatMap((layer) => layer.kind === "band" && layer.props.showInTooltip !== !1 ? [layer.props.lowerKey, layer.props.upperKey].map((key) => ({
+    yAxis: axisId(layer.props.yAxisId),
+    valueOf: (row) => {
+      let value = row[key];
+      return typeof value === "number" && Number.isFinite(value) ? value : void 0;
+    },
+    glide: !0,
+    shapes: [
+      {
+        r: 5,
+        fill: layer.props.fill ?? "var(--chart-line-primary)",
+        stroke: "var(--chart-background)",
+        strokeWidth: 2
+      }
+    ]
+  })) : []);
 }
 
 // effect-ui/chart-core/cartesian/reveal.ts
@@ -4138,7 +5190,7 @@ var timeSeriesMotion = function(options) {
       return context.phase === "update" && moves ? glide : !1;
     }
     if (context.phase === "enter")
-      return instant;
+      return instant2;
     if (options.updateStep === "snap")
       return !1;
     return options.updateStep === "glide" ? glide : update;
@@ -4149,7 +5201,7 @@ var timeSeriesMotion = function(options) {
   return wipeMotion(options.wipe?.duration ?? options.animationDuration ?? 1100, options.wipeArmedAt === void 0 ? void 0 : { current: options.wipeArmedAt }, options.clock?.() ?? 0);
 }, glide = {
   transition: { type: "tween", duration: 500, easing: REVEAL_EASING }
-}, instant = { transition: { type: "tween", duration: 0 } }, update = {
+}, instant2 = { transition: { type: "tween", duration: 0 } }, update = {
   transition: { type: "tween", duration: 200, easing: "ease-in-out" }
 };
 function createTimeSeriesWrap(options, plot, margin) {
@@ -4177,10 +5229,10 @@ function createTimeSeriesWrap(options, plot, margin) {
 
 // effect-ui/chart-core/cartesian/projection-marks.ts
 import { constVoid } from "effect/Function";
-import { lineY as lineY2, dot } from "@tanstack/charts";
-import { decorative as decorative4 } from "@tanstack/charts/mark/decorative";
+import { lineY as lineY2, dot as dot2 } from "@tanstack/charts";
+import { decorative as decorative5 } from "@tanstack/charts/mark/decorative";
 import { d3Curve } from "@tanstack/charts/d3/shape";
-import { curveLinear as curveLinear2 } from "d3-shape";
+import { curveLinear as curveLinear3 } from "d3-shape";
 var hidesLegacyEndpoint = function(props) {
   return props.showEndpoints === !1;
 }, visibleTail = function(props, xDomain, innerWidth) {
@@ -4264,14 +5316,14 @@ function projectionMarks(children, context) {
       ...yScaleForAxis(props.yAxisId),
       x: (point) => toDate(point.date),
       y: (point) => point.value,
-      curve: d3Curve(props.curveKind === "bezier" ? curveProjectionBezier : curveLinear2),
+      curve: d3Curve(props.curveKind === "bezier" ? curveProjectionBezier : curveLinear3),
       stroke: paint,
       strokeWidth: props.strokeWidth ?? 2,
       strokeOpacity: props.strokeOpacity ?? 1,
       strokeDasharray: (props.strokeDasharray ?? "6,4").replaceAll(",", " "),
       lineCap: "round"
     });
-    return [decorative4(context.wrap(mark, `p${projectionIndex}`))];
+    return [decorative5(context.wrap(mark, `p${projectionIndex}`))];
   });
 }
 function terminalMarker(props, index, last, x) {
@@ -4279,7 +5331,7 @@ function terminalMarker(props, index, last, x) {
     ...yScaleForAxis(props.yAxisId),
     x,
     y: (row) => Number(row[props.dataKey])
-  }, ring = decorative4(dot([last], {
+  }, ring = decorative5(dot2([last], {
     id: `terminal:${index}:ring`,
     ...xy,
     r: radius + (props.ringGap ?? 0) + strokeWidth / 2,
@@ -4291,7 +5343,7 @@ function terminalMarker(props, index, last, x) {
     return [ring];
   return [
     ring,
-    decorative4(dot([last], {
+    decorative5(dot2([last], {
       id: `terminal:${index}:core`,
       ...xy,
       r: radius,
@@ -4307,10 +5359,10 @@ function terminalMarks(children, rows, x) {
 }
 
 // effect-ui/chart-core/cartesian/time-series-scales.ts
-import { scaleLinear as scaleLinear7, scaleUtc as scaleUtc3 } from "d3-scale";
+import { scaleLinear as scaleLinear8, scaleUtc as scaleUtc3 } from "d3-scale";
 
 // effect-ui/chart-core/cartesian/data-ticks.ts
-import { DateTime as DateTime5 } from "effect";
+import { DateTime as DateTime7 } from "effect";
 
 // effect-ui/chart-core/cartesian/tick-layout.ts
 var selectEvenlySpacedIndices = function(length, targetCount, labels, xPx) {
@@ -4442,7 +5494,7 @@ var dataTickValues = function(rows, x, count, brushed) {
     }
   }
   return out;
-}, fromMillis = (value) => DateTime5.toDateUtc(DateTime5.makeUnsafe(value)), shortDateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+}, fromMillis = (value) => DateTime7.toDateUtc(DateTime7.makeUnsafe(value)), shortDateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 
 // effect-ui/chart-core/cartesian/time-series-scales.ts
 var axisFormat = function(axis) {
@@ -4452,7 +5504,7 @@ function timeSeriesYScales(domains, axes, rowGuides, grid) {
   let scales = {}, primaryY;
   for (let [id, domain] of domains) {
     let axis = axes.find((child) => axisId(child.yAxisId) === id), primary = id === DEFAULT_Y_AXIS_ID, ticks = { count: primary ? rowGuides.count : axis?.numTicks ?? 5, size: 0 }, scale = {
-      scale: scaleLinear7().domain(domain),
+      scale: scaleLinear8().domain(domain),
       axis: {
         line: !1,
         ticks: axis === void 0 ? ticks : { ...ticks, format: axisFormat(axis) },
@@ -4527,8 +5579,8 @@ function timeSeriesYDomains(values, extras, projections, from, fixed = {}) {
 
 // effect-ui/chart-core/cartesian/event-marker-marks.ts
 import { Predicate as Predicate10 } from "effect";
-import { createMark as createMark6 } from "@tanstack/charts";
-import { decorative as decorative5 } from "@tanstack/charts/mark/decorative";
+import { createMark as createMark7 } from "@tanstack/charts";
+import { decorative as decorative6 } from "@tanstack/charts/mark/decorative";
 var groupMarkerItems = function(items) {
   let byDate = /* @__PURE__ */ new Map;
   for (let item of items) {
@@ -4562,7 +5614,7 @@ var groupMarkerItems = function(items) {
   if (props.isMuted !== void 0)
     Object.assign(set, { isMuted: props.isMuted });
   return set;
-}, SHADOW_FILL = "black", MARKER_BORDER = "var(--chart-marker-border)", FAN_RADIUS = 50, FAN_ANGLE = 160, ICON_DY = 1;
+}, hasMarkerAction = (item) => item.onClick !== void 0 || item.href !== void 0 && item.href !== "", SHADOW_FILL = "black", MARKER_BORDER = "var(--chart-marker-border)", FAN_RADIUS = 50, FAN_ANGLE = 160, ICON_DY = 1;
 function eventMarker({ id, mi, groups, set }) {
   let size = set.size ?? 28, showLines = set.showLines !== !1, { maxFanned } = set, r = size / 2, icon = (x, y, v) => ({
     kind: "label",
@@ -4598,7 +5650,7 @@ function eventMarker({ id, mi, groups, set }) {
       ...shadows(itemKey),
       { ...disc(0, 0, it.color), key: `${itemKey}:disc`, className: "bkm-evt-item-disc" },
       { ...icon(0, ICON_DY, it.icon), key: `${itemKey}:icon` }
-    ], hasAction = it.onClick !== void 0 || it.href !== void 0 && it.href !== "", press = {
+    ], hasAction = hasMarkerAction(it), press = {
       kind: "group",
       key: `${itemKey}:press`,
       className: `bkm-evt-act bkm-evt-act-${mi}-${gi}-${k}`,
@@ -4689,7 +5741,7 @@ function eventMarker({ id, mi, groups, set }) {
     if (children.push(restBody, {
       kind: "rect",
       key: `${key}:hit`,
-      className: "bkm-evt-hit",
+      className: n === 1 && first !== void 0 && hasMarkerAction(first) ? `bkm-evt-hit bkm-evt-act bkm-evt-act-${mi}-${gi}-0` : "bkm-evt-hit",
       x: -size * 0.75,
       y: -size,
       width: size * 1.5,
@@ -4727,7 +5779,7 @@ function eventMarker({ id, mi, groups, set }) {
       children
     };
   };
-  return decorative5(createMark6(() => ({
+  return decorative6(createMark7(() => ({
     id,
     channels: {},
     render: ({ scales, chart }) => {
@@ -4753,17 +5805,17 @@ function eventMarkerMarks(children) {
 }
 
 // effect-ui/chart-core/cartesian/skeleton.ts
-import { DateTime as DateTime6, Schema as Schema6 } from "effect";
+import { DateTime as DateTime8, Schema as Schema6 } from "effect";
 var generateChartSkeletonData = function(options = {}) {
-  let key = options.dataKey ?? "value", baseDate = options.baseDate ?? DateTime6.toDateUtc(DateTime6.makeUnsafe("2025-01-01"));
+  let key = options.dataKey ?? "value", baseDate = options.baseDate ?? DateTime8.toDateUtc(DateTime8.makeUnsafe("2025-01-01"));
   return Array.from({ length: options.pointCount ?? 7 }, (_, index) => {
-    let date = DateTime6.toDateUtc(DateTime6.makeUnsafe(baseDate.getTime()));
+    let date = DateTime8.toDateUtc(DateTime8.makeUnsafe(baseDate.getTime()));
     return date.setDate(baseDate.getDate() + index), { date, [key]: Math.round(110 + Math.sin(index * 1.15) * 36 + index * 9) };
   });
 }, SkeletonRow = Schema6.Struct({ date: Schema6.DateFromString, value: Schema6.Finite });
 
 // effect-ui/chart-core/cartesian/background.ts
-import { createMark as createMark7 } from "@tanstack/charts";
+import { createMark as createMark8 } from "@tanstack/charts";
 var activeBackground = function(children) {
   let props = children.find((child) => child.kind === "background")?.props;
   return props?.showFill !== !1 && props?.pattern !== "none" ? props : void 0;
@@ -4781,7 +5833,7 @@ function backgroundMarks(children, uid) {
     return [];
   let fill = `url(#${scopedPatternId(uid, BACKGROUND_PATTERN_ID)})`;
   return [
-    createMark7(() => ({
+    createMark8(() => ({
       id: "background-fill",
       channels: {},
       render: ({ chart }) => ({
@@ -4815,7 +5867,7 @@ function backgroundMarks(children, uid) {
 // effect-ui/chart-core/cartesian/segment-marks.ts
 import { Match as Match2, SchemaGetter } from "effect";
 import { rect as rect3, ruleX as ruleX2 } from "@tanstack/charts";
-import { decorative as decorative6 } from "@tanstack/charts/mark/decorative";
+import { decorative as decorative7 } from "@tanstack/charts/mark/decorative";
 var readSegmentProps = function(children) {
   return {
     background: children.find((child) => child.kind === "segmentBackground")?.props,
@@ -4843,7 +5895,7 @@ function gradientRule(line, index, perPx, { uid, xDomain, yDomain: [lo, hi], gra
       color,
       opacity: offset === 0 || offset === 1 ? 0 : 1
     }))
-  }), decorative6(rect3([xDomain[0]], {
+  }), decorative7(rect3([xDomain[0]], {
     x1: (date) => segmentDate(date.getTime() - half),
     x2: (date) => segmentDate(date.getTime() + half),
     y1: () => lo,
@@ -4863,7 +5915,7 @@ function plainRule(line, index, { xDomain, yDomain: [lo, hi] }) {
     stroke: line.stroke ?? "var(--chart-segment-line)",
     strokeWidth: line.strokeWidth ?? 1
   };
-  return decorative6(ruleX2([xDomain[0]], (line.variant ?? "dashed") === "dashed" ? { ...options, strokeDasharray: "4 4" } : options));
+  return decorative7(ruleX2([xDomain[0]], (line.variant ?? "dashed") === "dashed" ? { ...options, strokeDasharray: "4 4" } : options));
 }
 function segmentMarks(props, context) {
   let {
@@ -4871,7 +5923,7 @@ function segmentMarks(props, context) {
     yDomain: [lo, hi],
     plotWidth
   } = context, { background } = props, band = background === void 0 ? [] : [
-    decorative6(rect3([xDomain], {
+    decorative7(rect3([xDomain], {
       x1: (domain) => domain[0],
       x2: (domain) => domain[1],
       y1: () => lo,
@@ -4891,9 +5943,9 @@ function segmentMarks(props, context) {
 }
 
 // effect-ui/chart-core/cartesian/definition.ts
-import { Predicate as Predicate11, DateTime as DateTime8 } from "effect";
+import { Predicate as Predicate11, DateTime as DateTime10 } from "effect";
 import { defineChart as defineChart2, areaY as importedArea, lineY as importedLine } from "@tanstack/charts";
-import { decorative as decorative7 } from "@tanstack/charts/mark/decorative";
+import { decorative as decorative8 } from "@tanstack/charts/mark/decorative";
 
 // effect-ui/chart-core/cartesian/decimate.ts
 var decimateTimeSeries = function(data, maxPoints, valueKeys = []) {
@@ -4960,7 +6012,7 @@ var decimateTimeSeries = function(data, maxPoints, valueKeys = []) {
 };
 
 // effect-ui/chart-core/cartesian/definition.ts
-import { scaleLinear as scaleLinear8, scaleTime, scaleUtc as scaleUtc4 } from "d3-scale";
+import { scaleLinear as scaleLinear9, scaleTime, scaleUtc as scaleUtc4 } from "d3-scale";
 
 // effect-ui/chart-core/cartesian/focus.ts
 import { focusGroupX } from "@tanstack/charts/focus";
@@ -4993,11 +6045,11 @@ function cartesianFocus(margin, size) {
 }
 
 // effect-ui/chart-core/cartesian/series-fade.ts
-import { DateTime as DateTime7 } from "effect";
+import { DateTime as DateTime9 } from "effect";
 var fadePaint = function(ctx, s, fade, yValue) {
   let { input, rows } = ctx, [d0, d1] = ctx.fadeDomain ?? [
-    DateTime7.toDateUtc(DateTime7.makeUnsafe(0)),
-    DateTime7.toDateUtc(DateTime7.makeUnsafe(1))
+    DateTime9.toDateUtc(DateTime9.makeUnsafe(0)),
+    DateTime9.toDateUtc(DateTime9.makeUnsafe(1))
   ], { POSITIVE_INFINITY: vLo, NEGATIVE_INFINITY: vHi } = Number, lastRow;
   for (let row of rows) {
     let v = ctx.valueOf(row, s);
@@ -5047,7 +6099,7 @@ var fadePaint = function(ctx, s, fade, yValue) {
 }, clamp01 = (value) => Math.min(1, Math.max(0, value)), FLAT_LINE_RISE_PX = 0.002;
 
 // effect-ui/chart-core/cartesian/series-marks.ts
-import { dot as dot2 } from "@tanstack/charts";
+import { dot as dot3 } from "@tanstack/charts";
 import { d3Curve as d3Curve2 } from "@tanstack/charts/d3/shape";
 var areaFill = function(ctx, area) {
   if (isGradientRef(area.fill))
@@ -5206,7 +6258,7 @@ var areaFill = function(ctx, area) {
     let part = [row], marker = (mark) => ctx.wrap(mark, "marker");
     if (mk.outlineWidth > 0) {
       let ringOuter = mk.strokeWidth > 0 ? r + mk.ringGap + mk.strokeWidth : r;
-      pushDecorative(state.marks, marker(dot2(part, {
+      pushDecorative(state.marks, marker(dot3(part, {
         ...xy,
         id: `${s.id}:marker-out:${index}`,
         r: ringOuter + mk.outlineWidth / 2,
@@ -5216,7 +6268,7 @@ var areaFill = function(ctx, area) {
       })));
     }
     if (mk.strokeWidth > 0)
-      pushDecorative(state.marks, marker(dot2(part, {
+      pushDecorative(state.marks, marker(dot3(part, {
         ...xy,
         id: `${s.id}:marker-ring:${index}`,
         r: r + mk.ringGap + mk.strokeWidth / 2,
@@ -5224,7 +6276,7 @@ var areaFill = function(ctx, area) {
         stroke: mk.stroke,
         strokeWidth: mk.strokeWidth
       })));
-    pushDecorative(state.marks, marker(dot2(part, { ...xy, id: `${s.id}:marker:${index}`, r, fill: mk.fill })));
+    pushDecorative(state.marks, marker(dot3(part, { ...xy, id: `${s.id}:marker:${index}`, r, fill: mk.fill })));
   }
 }, pushHighlight = function(ctx, s, dashAt) {
   let hlRows = dashAt === void 0 ? ctx.rows : ctx.input.data.slice(0, dashAt + 1);
@@ -5276,7 +6328,10 @@ var requireTimeSeriesLayers = function(children) {
 }, buildTimeSeriesDefinition = function(data, options) {
   let margin = { top: 40, right: 40, bottom: 40, left: 40, ...options.margin };
   requireTimeSeriesLayers(options.children);
-  let projections = projectionExtents(options.children), series = resolveSeries(options.children, options.chartLoading), xAxis = options.children.find((child) => child.kind === "xAxis")?.props, yAxes = options.children.filter((child) => child.kind === "yAxis").map((child) => child.props), gridCarrier = options.children.find((child) => child.kind === "grid")?.props, grid = (options.gridLoading ?? options.chartLoading) === !0 ? loadingGridProps(gridCarrier) : gridCarrier, rows = visibleRows(data, options.x, options.xDomain), skeletonKey = series.find((item) => item.kind !== "pattern")?.dataKey, emptySkeleton = emptySkeletonRows(data.length, options.skeletonRows, skeletonKey), valueOf = (row, item) => options.skeletonRows === !0 && item.dataKey === skeletonKey ? Math.round(95 + Math.sin(data.indexOf(row) * 1.05) * 28 + data.indexOf(row) * 7) : seriesValueOf(item.kind)(row[item.dataKey]), values = seriesYValues(rows, emptySkeleton, series, valueOf), references = options.children.flatMap((child, position) => child.kind === "referenceArea" ? [{ props: child.props, position }] : []), referenceValues = references.flatMap(({ props }) => [props.y1, props.y2].filter((value) => value !== void 0)), fixed = fixedYDomains(yAxes, options.yDomain), { targetY, yDomains: targetDomains } = timeSeriesYDomains(values, [...options.extraYValues ?? [], ...referenceValues], projections.yValues, options.yDomainFrom, fixed), yDomains = options.domainFrame?.resolve(targetY, fixed) ?? targetDomains, times = [
+  let projections = projectionExtents(options.children), series = resolveSeries(options.children, options.chartLoading), xAxis = options.children.find((child) => child.kind === "xAxis")?.props, yAxes = options.children.filter((child) => child.kind === "yAxis").map((child) => child.props), gridCarrier = options.children.find((child) => child.kind === "grid")?.props, grid = (options.gridLoading ?? options.chartLoading) === !0 ? loadingGridProps(gridCarrier) : gridCarrier, rows = visibleRows(data, options.x, options.xDomain), skeletonKey = series.find((item) => item.kind !== "pattern")?.dataKey, emptySkeleton = emptySkeletonRows(data.length, options.skeletonRows, skeletonKey), valueOf = (row, item) => options.skeletonRows === !0 && item.dataKey === skeletonKey ? Math.round(95 + Math.sin(data.indexOf(row) * 1.05) * 28 + data.indexOf(row) * 7) : seriesValueOf(item.kind)(row[item.dataKey]), values = seriesYValues(rows, emptySkeleton, series, valueOf);
+  for (let [axis, bandValues] of guideBandValues(options.children, rows))
+    values.set(axis, [...values.get(axis) ?? [], ...bandValues]);
+  let references = options.children.flatMap((child, position) => child.kind === "referenceArea" ? [{ props: child.props, position }] : []), referenceValues = references.flatMap(({ props }) => [props.y1, props.y2].filter((value) => value !== void 0)), fixed = fixedYDomains(yAxes, options.yDomain), { targetY, yDomains: targetDomains } = timeSeriesYDomains(values, [...options.extraYValues ?? [], ...referenceValues], projections.yValues, options.yDomainFrom, fixed), yDomains = options.domainFrame?.resolve(targetY, fixed) ?? targetDomains, times = [
     ...data.map((row) => options.x(row).getTime()),
     ...projections.xValues.map((value) => value.getTime()),
     ...emptySkeleton.map((row) => toDate(row.date).getTime())
@@ -5296,7 +6351,7 @@ var requireTimeSeriesLayers = function(children) {
       innerWidth: width - margin.left - margin.right,
       innerHeight: height - margin.top - margin.bottom
     };
-    let primaryAxis = yAxes.find((axis) => axisId(axis.yAxisId) === DEFAULT_Y_AXIS_ID), primaryDomain = yDomains.get(DEFAULT_Y_AXIS_ID) ?? [0, 100], rowGuides = gridRowGuides(grid, scaleLinear8().domain(primaryDomain), primaryAxis !== void 0, primaryAxis?.numTicks), wrap = createTimeSeriesWrap(options, plotSize, margin), state = {
+    let primaryAxis = yAxes.find((axis) => axisId(axis.yAxisId) === DEFAULT_Y_AXIS_ID), primaryDomain = yDomains.get(DEFAULT_Y_AXIS_ID) ?? [0, 100], rowGuides = gridRowGuides(grid, scaleLinear9().domain(primaryDomain), primaryAxis !== void 0, primaryAxis?.numTicks), wrap = createTimeSeriesWrap(options, plotSize, margin), state = {
       marks: [],
       gradients: userGradients(options.children.filter((child) => child.kind === "gradient")),
       hoverDim: [],
@@ -5356,11 +6411,26 @@ var requireTimeSeriesLayers = function(children) {
         xDomain,
         yDomain: yDomains.get(DEFAULT_Y_AXIS_ID) ?? [0, 100]
       })
-    })), marks = [
+    })), guideResources = { nodes: [], css: [] }, guides = {
+      id: options.id,
+      data,
+      x: options.x,
+      xDomain,
+      yDomains,
+      hasColumns: options.hasColumns,
+      left: margin.left,
+      top: margin.top,
+      width: plotSize.innerWidth,
+      height: plotSize.innerHeight,
+      gradients: state.gradients,
+      resources: guideResources
+    }, marks = [
       ...backgroundMarks(options.children, options.id),
       ...rowGuides.marks,
       ...gridColumnGuides(grid, scaleTime().domain(xDomain)),
       ...referenceMarks.filter((entry) => entry.before).flatMap((entry) => entry.marks),
+      ...guideMarks(options.children, guides, "under"),
+      ...bandFocusMarks(options.children, data, options.x),
       ...state.marks,
       ...referenceMarks.filter((entry) => !entry.before).flatMap((entry) => entry.marks),
       ...projectionMarks(options.children, {
@@ -5371,6 +6441,7 @@ var requireTimeSeriesLayers = function(children) {
         wrap
       }),
       ...terminalMarks(options.children, data, options.x),
+      ...guideMarks(options.children, guides, "over"),
       ...eventMarkerMarks(options.children),
       ...options.extraMarks?.({
         ...plotSize,
@@ -5384,16 +6455,20 @@ var requireTimeSeriesLayers = function(children) {
         plotWidth: plotSize.innerWidth,
         gradients: state.gradients
       }) : [],
-      ...skeletonState.marks.map((mark) => decorative7(mark))
+      ...skeletonState.marks.map((mark) => decorative8(mark))
     ], { scales, primaryY } = timeSeriesYScales(yDomains, yAxes, rowGuides, grid), ticks = timeSeriesTicks(rows, options.x, xAxis, xDomain, options.xDomain, projections.xValues.length > 0), xScale = timeSeriesXScale(xAxis, xDomain, ticks, formatX, plotSize.innerHeight, options.xDomain !== void 0);
     if (options.onBuilt !== void 0) {
-      let extra = options.extraDots === void 0 ? void 0 : {
-        extraDots: options.extraDots({
-          ...plotSize,
-          xDomain,
-          yDomain: yDomains.get(DEFAULT_Y_AXIS_ID) ?? [0, 100]
-        })
+      let extra = options.extraDots === void 0 && !options.children.some((child) => child.kind === "band") ? void 0 : {
+        extraDots: [
+          ...bandOverlayDots(options.children),
+          ...options.extraDots?.({
+            ...plotSize,
+            xDomain,
+            yDomain: yDomains.get(DEFAULT_Y_AXIS_ID) ?? [0, 100]
+          }) ?? []
+        ]
       }, snapshot = {
+        guideResources,
         resourceCss: backgroundCss(cartesianCssScope(options.id).selector, options.children),
         width,
         height,
@@ -5443,7 +6518,7 @@ var requireTimeSeriesLayers = function(children) {
       scales: {
         ...scales,
         x: xScale,
-        y: primaryY ?? { scale: scaleLinear8().domain([0, 100]), axis: !1 }
+        y: primaryY ?? { scale: scaleLinear9().domain([0, 100]), axis: !1 }
       }
     };
   }, chartOptions = {
@@ -5460,7 +6535,7 @@ var requireTimeSeriesLayers = function(children) {
     motion: timeSeriesMotion(options)
   };
   return defineChart2({ chart }, chartOptions);
-}, date2 = (milliseconds) => DateTime8.toDateUtc(DateTime8.makeUnsafe(milliseconds)), emptySkeletonRows = (length, enabled, key) => length === 0 && enabled === !0 ? generateChartSkeletonData({ dataKey: key ?? "value" }) : [];
+}, date2 = (milliseconds) => DateTime10.toDateUtc(DateTime10.makeUnsafe(milliseconds)), emptySkeletonRows = (length, enabled, key) => length === 0 && enabled === !0 ? generateChartSkeletonData({ dataKey: key ?? "value" }) : [];
 
 // effect-ui/chart-core/composed/definition.ts
 var composedDefinition = function(id, props) {
@@ -5487,7 +6562,7 @@ var composedDefinition = function(id, props) {
       animationDuration: state.configuration.animationDuration,
       entered: state.phaseClockReady,
       glide: state.updateStep === "glide",
-      growingSince: () => Option4.getOrNull(state.phaseClockAt),
+      growingSince: () => Option5.getOrNull(state.phaseClockAt),
       clock,
       ...props.barSize === void 0 ? {} : { barSize: props.barSize },
       ...props.maxBarSize === void 0 ? {} : { maxBarSize: props.maxBarSize },
@@ -5505,7 +6580,7 @@ var composedDefinition = function(id, props) {
       tooltipSpring: useChartConfig(props.environment).tooltipSpring,
       ...props.margin === void 0 ? {} : { margin: props.margin },
       ...props.xDomain === void 0 ? {} : { xDomain: props.xDomain },
-      wipeArmedAt: Option4.getOrNull(state.phaseClockAt),
+      wipeArmedAt: Option5.getOrNull(state.phaseClockAt),
       wipePadding: (innerWidth) => {
         let width = seriesBarWidth({
           innerWidth,
@@ -5518,6 +6593,7 @@ var composedDefinition = function(id, props) {
         });
         return bars.length === 0 ? 0 : Math.ceil((props.stacked === !0 || bars.length <= 1 ? width : bars.length * width + (bars.length - 1) * (props.barGap ?? 4)) / 2);
       },
+      hasColumns: bars.length > 0,
       extraYValues: barYValues(data, bars.map((bar) => bar.dataKey), props.stacked === !0),
       extraMarks: (plot) => buildBarMarks(layout(plot)),
       extraDots: (plot) => buildBarDots(layout(plot)),
@@ -5822,14 +6898,14 @@ function candleEntranceResource(element, props) {
 }
 
 // effect-ui/chart-core/kit/loading/pulse-clip-motion.ts
-import { animateSingleValue as animateSingleValue3, motionValue as motionValue4, SVGVisualElement as SVGVisualElement4, transformValue } from "motion-dom";
+import { animateSingleValue as animateSingleValue3, motionValue as motionValue5, SVGVisualElement as SVGVisualElement4, transformValue } from "motion-dom";
 var EASE = [0.85, 0, 0.15, 1], CYCLE_SECONDS = 2.2;
 function pulseClipGeometry(innerWidth, progress) {
   let full = innerWidth + 20;
   return progress <= 0.5 ? { width: progress * 2 * full, x: -10 } : { width: (2 - progress * 2) * full, x: innerWidth + 10 - (2 - progress * 2) * full };
 }
 function createPulseClipMotion(rect, completed) {
-  let progress = motionValue4(0), plotWidth = motionValue4(0), left = motionValue4(0), width = transformValue(() => pulseClipGeometry(plotWidth.get(), progress.get()).width), x = transformValue(() => left.get() + pulseClipGeometry(plotWidth.get(), progress.get()).x), props = { style: { width, x } }, visual = new SVGVisualElement4({
+  let progress = motionValue5(0), plotWidth = motionValue5(0), left = motionValue5(0), width = transformValue(() => pulseClipGeometry(plotWidth.get(), progress.get()).width), x = transformValue(() => left.get() + pulseClipGeometry(plotWidth.get(), progress.get()).x), props = { style: { width, x } }, visual = new SVGVisualElement4({
     visualState: {
       latestValues: { width: width.get(), x: x.get() },
       renderState: { style: {}, transform: {}, transformOrigin: {}, vars: {}, attrs: {} }
@@ -5998,7 +7074,7 @@ function loadingPulses(element, id, observe) {
 }
 
 // effect-ui/chart-core/cartesian/reveal-clip-resource.ts
-import { animateVisualElement as animateVisualElement4, motionValue as motionValue5, SVGVisualElement as SVGVisualElement5 } from "motion-dom";
+import { animateVisualElement as animateVisualElement4, motionValue as motionValue6, SVGVisualElement as SVGVisualElement5 } from "motion-dom";
 
 // effect-ui/chart-core/cartesian/reveal-transition.ts
 import { Predicate as Predicate12, Schema as Schema7 } from "effect";
@@ -6047,7 +7123,7 @@ function revealClipResource(element, id, props, observe) {
   svg.setAttribute("width", "0"), svg.setAttribute("height", "0"), svg.setAttribute("aria-hidden", "true"), svg.classList.add("absolute");
   let clip = document.createElementNS(NS2, "clipPath");
   clip.id = `${id}-series-reveal`, clip.setAttribute("clipPathUnits", "userSpaceOnUse");
-  let rect = document.createElementNS(NS2, "rect"), width = motionValue5(0), x = motionValue5(0), activeDefinition, concealGeneration, disposed = !1, visual = new SVGVisualElement5({
+  let rect = document.createElementNS(NS2, "rect"), width = motionValue6(0), x = motionValue6(0), activeDefinition, concealGeneration, disposed = !1, visual = new SVGVisualElement5({
     visualState: {
       latestValues: { width: 0, x: 0 },
       renderState: { style: {}, transform: {}, transformOrigin: {}, vars: {}, attrs: {} }
@@ -6409,7 +7485,7 @@ var writePillSameLabel = function(host, times, time, px) {
 }, date3 = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 
 // effect-ui/chart-core/cartesian/time-series-paint.ts
-import { Option as Option5 } from "effect";
+import { Option as Option6 } from "effect";
 var timeSeriesResourceCss = function(id, next, props, tooltip, focusTicks = !1) {
   let scope = cartesianCssScope(id).selector, [first, last] = next.domains.x, span = last.getTime() - first.getTime() || 1, stagger = next.series.filter((series) => series.showMarkers).flatMap((series) => {
     let { marker } = series, ring = marker.strokeWidth > 0 ? marker.ringGap + marker.strokeWidth : 0, extent = marker.radius + ring + marker.outlineWidth + (marker.showActiveHighlight ? marker.radius * 0.35 : 0) + 2;
@@ -6446,7 +7522,7 @@ var timeSeriesResourceCss = function(id, next, props, tooltip, focusTicks = !1) 
     element.dataset.bkmHover = "";
   else
     delete element.dataset.bkmHover;
-  if (Option5.getOrNull(state.selection)?.active === !0)
+  if (Option6.getOrNull(state.selection)?.active === !0)
     element.dataset.bkmDrag = "";
   else
     delete element.dataset.bkmDrag;
@@ -6479,7 +7555,7 @@ var timeSeriesResourceCss = function(id, next, props, tooltip, focusTicks = !1) 
   return margin;
 };
 function focusBandRange(snapshot, selection, activeRow, x) {
-  let range = Option5.getOrNull(selection), dragging = range?.active === !0, time = activeRow === void 0 ? 0 : x(activeRow).getTime(), index = snapshot.rows.findIndex((item) => x(item).getTime() === time), previous = snapshot.rows[Math.max(0, index - 1)], next = snapshot.rows[Math.min(snapshot.rows.length - 1, index + 1)], left = time, right = time;
+  let range = Option6.getOrNull(selection), dragging = range?.active === !0, time = activeRow === void 0 ? 0 : x(activeRow).getTime(), index = snapshot.rows.findIndex((item) => x(item).getTime() === time), previous = snapshot.rows[Math.max(0, index - 1)], next = snapshot.rows[Math.min(snapshot.rows.length - 1, index + 1)], left = time, right = time;
   if (dragging)
     left = range.startX, right = range.endX;
   else {
@@ -6899,10 +7975,10 @@ function crosshairModel(tooltip, hasMarks) {
 import { constVoid as constVoid2 } from "effect/Function";
 
 // effect-ui/chart-core/cartesian/time-series-publication.ts
-import { Option as Option6 } from "effect";
+import { Option as Option7 } from "effect";
 function timeSeriesPublication(observe, state, snapshot, needsViewport) {
   let domainKey = "", viewportKey, demanded = needsViewport(), demandGeneration = 0, disposed = !1, draw = (next, activate = !1) => {
-    let current = state(), viewport = needsViewport() ? chartViewport(next) : void 0, nextDomainKey = JSON.stringify([next.domains.y, next.targetY]), nextViewportKey = viewport === void 0 ? void 0 : JSON.stringify(viewport), semantic = nextDomainKey !== domainKey || current === void 0 || current.updateStep === "snap", geometry = viewport !== void 0 && (activate || nextViewportKey !== viewportKey || current === void 0 || Option6.isNone(current.viewport));
+    let current = state(), viewport = needsViewport() ? chartViewport(next) : void 0, nextDomainKey = JSON.stringify([next.domains.y, next.targetY]), nextViewportKey = viewport === void 0 ? void 0 : JSON.stringify(viewport), semantic = nextDomainKey !== domainKey || current === void 0 || current.updateStep === "snap", geometry = viewport !== void 0 && (activate || nextViewportKey !== viewportKey || current === void 0 || Option7.isNone(current.viewport));
     if (!semantic && !geometry)
       return;
     domainKey = nextDomainKey, viewportKey = nextViewportKey;
@@ -7052,7 +8128,7 @@ function loadingSweeps(element, id, observe) {
 }
 
 // effect-ui/chart-core/cartesian/time-series-resource.ts
-import { Option as Option7 } from "effect";
+import { Option as Option8 } from "effect";
 
 // effect-ui/chart-core/cartesian/loading-label.ts
 function loadingLabel(text) {
@@ -7158,7 +8234,7 @@ function bandSpring(rect, clock) {
 
 // effect-ui/chart-core/cartesian/time-series-resource.ts
 var mountTimeSeriesResource = function(target, observe, initialProps, id, clock, phases) {
-  let { drawingHost: element, visualRoot } = target, releaseCssScope = mountCartesianCssScope(element, id), props = initialProps, releaseMarkers = mountEventMarkerResource(element, () => props.children, clock), originalStyle = element.getAttribute("style"), hadRelativeClass = element.classList.contains("relative"), hadSelectionClass = element.classList.contains("select-none"), hadWidthClass = element.classList.contains("[width:var(--bkm-native-width)]"), hadHeightClass = element.classList.contains("[height:var(--bkm-native-height)]"), originalAttributes = new Map(element.getAttributeNames().filter((name) => name.startsWith("data-bkm-")).map((name) => [name, element.getAttribute(name) ?? ""])), overlay = new HoverOverlay(id, clock), stylesheet = document.createElement("style"), bandSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), gridMasks = gridMaskResource(bandSvg), drawScatterPaint = scatterPaintResource(bandSvg);
+  let { drawingHost: element, visualRoot } = target, guideMotion = guideMotionResource(element), releaseCssScope = mountCartesianCssScope(element, id), props = initialProps, releaseMarkers = mountEventMarkerResource(element, () => props.children, clock), originalStyle = element.getAttribute("style"), hadRelativeClass = element.classList.contains("relative"), hadSelectionClass = element.classList.contains("select-none"), hadWidthClass = element.classList.contains("[width:var(--bkm-native-width)]"), hadHeightClass = element.classList.contains("[height:var(--bkm-native-height)]"), originalAttributes = new Map(element.getAttributeNames().filter((name) => name.startsWith("data-bkm-")).map((name) => [name, element.getAttribute(name) ?? ""])), overlay = new HoverOverlay(id, clock), stylesheet = document.createElement("style"), bandSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), drawGuides = guidePaintResource(bandSvg), gridMasks = gridMaskResource(bandSvg), drawScatterPaint = scatterPaintResource(bandSvg);
   bandSvg.setAttribute("width", "0"), bandSvg.setAttribute("height", "0"), bandSvg.classList.add("absolute");
   let clip = document.createElementNS("http://www.w3.org/2000/svg", "clipPath");
   clip.id = `${id}-hlband`, clip.setAttribute("clipPathUnits", "userSpaceOnUse");
@@ -7199,7 +8275,7 @@ var mountTimeSeriesResource = function(target, observe, initialProps, id, clock,
   let clear = () => {
     window.clearTimeout(timer), window.cancelAnimationFrame(frame), window.clearTimeout(revealTimer), timer = 0, frame = 0, revealTimer = 0, delete element.dataset.bkmExit;
   }, tooltip = mergeTooltipCarriers(props.children), draw = (next) => {
-    pillFonts.begin(), snapshot = next, gridMasks.draw(next.sourceGrid), drawScatterPaint(next.scatterPaint), domain?.draw(), sweeps.draw(next), pulses?.draw(next), reveal?.draw(next), markers?.draw(next), candles?.draw(next), scatter?.draw(next), queueMicrotask(() => {
+    pillFonts.begin(), snapshot = next, gridMasks.draw(next.sourceGrid), drawScatterPaint(next.scatterPaint), drawGuides(next.guideResources), domain?.draw(), sweeps.draw(next), pulses?.draw(next), reveal?.draw(next), markers?.draw(next), candles?.draw(next), scatter?.draw(next), queueMicrotask(() => {
       if (cancelled)
         return;
       candles?.refresh(), scatter?.refresh();
@@ -7210,7 +8286,7 @@ var mountTimeSeriesResource = function(target, observe, initialProps, id, clock,
     let margin = paintTimeSeriesGeometry(element, next, current?.configuration.animationDuration ?? props.animationDuration ?? 1100), css = timeSeriesResourceCss(id, next, props, tooltip, phases.compile !== void 0);
     if (stylesheet.textContent !== css)
       stylesheet.textContent = css;
-    if (props.xDomain !== void 0 || current !== void 0 && Option7.isSome(current.brush))
+    if (props.xDomain !== void 0 || current !== void 0 && Option8.isSome(current.brush))
       element.dataset.bkmClip = "";
     else
       delete element.dataset.bkmClip;
@@ -7309,13 +8385,13 @@ var mountTimeSeriesResource = function(target, observe, initialProps, id, clock,
       let flags = loadingFlags(state.phase);
       if (labelView.update(flags.chartLoading, state.phase === "exiting"), state.phase !== "ready" || state.revealReady)
         delete element.dataset.bkmWipeIn;
-      reportPhase(state), paintTimeSeriesStatus(element, state, props.children, flags), beginGeneration(state), markers?.update(state, markerEpoch), candles?.update(state), scatter?.update(state), schedulePhase(state), updateFocus(state, data, focusedIndex);
+      reportPhase(state), paintTimeSeriesStatus(element, state, props.children, flags), beginGeneration(state), guideMotion.update(state), markers?.update(state, markerEpoch), candles?.update(state), scatter?.update(state), schedulePhase(state), updateFocus(state, data, focusedIndex);
     },
     attach: (renderer, redrawHost) => {
       domain?.attach(redrawHost), releasePointer(), releasePointer = pointerObservations(element, renderer, () => snapshot, () => current, observe, () => latestData);
     },
     destroy: () => {
-      releaseMarkers(), cancelled = !0, publication.destroy(), domain?.destroy(), releasePointer(), clear(), overlay.destroy(), sweeps.destroy(), pulses?.destroy(), reveal?.destroy(), markers?.destroy(), candles?.destroy(), scatter?.destroy(), band.destroy(), gridMasks.draw(), drawScatterPaint(), element.removeEventListener("animationstart", animate), element.removeEventListener("animationiteration", animate), element.removeEventListener("animationend", animate), stylesheet.remove(), releaseCssScope(), bandSvg.remove(), label.remove(), legend.remove();
+      releaseMarkers(), cancelled = !0, publication.destroy(), domain?.destroy(), releasePointer(), clear(), overlay.destroy(), sweeps.destroy(), pulses?.destroy(), reveal?.destroy(), markers?.destroy(), candles?.destroy(), scatter?.destroy(), band.destroy(), gridMasks.draw(), drawScatterPaint(), guideMotion.destroy(), element.removeEventListener("animationstart", animate), element.removeEventListener("animationiteration", animate), element.removeEventListener("animationend", animate), stylesheet.remove(), releaseCssScope(), bandSvg.remove(), label.remove(), legend.remove();
       for (let name of element.getAttributeNames())
         if (name.startsWith("data-bkm-"))
           element.removeAttribute(name);
@@ -7333,13 +8409,13 @@ var mountTimeSeriesResource = function(target, observe, initialProps, id, clock,
 };
 
 // effect-ui/charts/bar-composed-engine-entry.ts
-import { Option as Option8 } from "effect";
+import { Option as Option9 } from "effect";
 
 // effect-ui/chart-core/cartesian/native-tooltip.ts
 import { orderChartTooltipPoints, resolveChartTooltipAnchor } from "@tanstack/charts/tooltip/model";
 
 // effect-ui/chart-core/cartesian/tooltip-box-resource.ts
-import { attachSpring, cancelFrame as cancelFrame2, frame as frame2, motionValue as motionValue6 } from "motion-dom";
+import { attachSpring as attachSpring2, cancelFrame as cancelFrame2, frame as frame2, motionValue as motionValue7 } from "motion-dom";
 
 // effect-ui/chart-core/cartesian/tooltip-box-geometry.ts
 function tooltipBoxTarget(props, size) {
@@ -7356,7 +8432,7 @@ function measurementChanged(previous, next) {
   return !Object.is(previous.x, next.x) || !Object.is(previous.y, next.y) || !Object.is(previous.containerWidth, next.containerWidth) || !Object.is(previous.containerHeight, next.containerHeight) || !Object.is(previous.offset ?? 16, next.offset ?? 16) || !Object.is(previous.left, next.left) || !Object.is(previous.top, next.top) || previous.animate !== !1 !== (next.animate !== !1);
 }
 function mountOccurrence(element, body, first, capabilities) {
-  let reducedMotion = capabilities.reducedMotion ?? "never", size = { width: 180, height: 80 }, measured = !1, disposed = !1, pendingFlipReconciliation = !0, observesSize = typeof ResizeObserver < "u", props = first, target = tooltipBoxTarget(props, size), flip = target.flipped, left = motionValue6(target.left), top = motionValue6(target.top), spring = props.springConfig ?? { stiffness: 100, damping: 20 }, releaseLeft = attachSpring(left, target.left, spring), releaseTop = attachSpring(top, target.top, spring), staticPosition = { left: props.x, top: props.y }, position = () => {
+  let reducedMotion = capabilities.reducedMotion ?? "never", size = { width: 180, height: 80 }, measured = !1, disposed = !1, pendingFlipReconciliation = !0, observesSize = typeof ResizeObserver < "u", props = first, target = tooltipBoxTarget(props, size), flip = target.flipped, left = motionValue7(target.left), top = motionValue7(target.top), spring = props.springConfig ?? { stiffness: 100, damping: 20 }, releaseLeft = attachSpring2(left, target.left, spring), releaseTop = attachSpring2(top, target.top, spring), staticPosition = { left: props.x, top: props.y }, position = () => {
     if (props.entrance === !1)
       return staticPosition;
     return props.animate === !1 ? staticPosition : {
@@ -7435,7 +8511,7 @@ function mountOccurrence(element, body, first, capabilities) {
     props = next;
     let nextFlip = tooltipBoxTarget(props, size).flipped, nextSpring = props.springConfig ?? { stiffness: 100, damping: 20 };
     if (spring.stiffness !== nextSpring.stiffness || spring.damping !== nextSpring.damping)
-      releaseLeft(), releaseTop(), spring = nextSpring, releaseLeft = attachSpring(left, left.get(), spring), releaseTop = attachSpring(top, top.get(), spring);
+      releaseLeft(), releaseTop(), spring = nextSpring, releaseLeft = attachSpring2(left, left.get(), spring), releaseTop = attachSpring2(top, top.get(), spring);
     if (measure)
       size = readPositiveSize(), measured = !0;
     if (retarget(), entranceChanged)
@@ -7585,7 +8661,7 @@ var composedTooltipRows = function(children) {
 };
 
 // effect-ui/charts/time-series-format.ts
-import { DateTime as DateTime9 } from "effect";
+import { DateTime as DateTime11 } from "effect";
 var resolvedSeries = (props) => props.series ?? [
   { dataKey: "value", kind: props.kind, color: props.color ?? "var(--chart-1, #6366f1)" }
 ], number = new Intl.NumberFormat("en", { maximumFractionDigits: 2 }), currency = new Intl.NumberFormat("en", {
@@ -7606,7 +8682,7 @@ function timeSeriesTooltipRows(props, row) {
       return [
         {
           label,
-          color: item.color ?? series?.color ?? "",
+          color: item.colorDataKey === void 0 ? item.color ?? series?.color ?? "" : String(row[item.colorDataKey] ?? ""),
           value: typeof raw === "string" ? raw : formatTimeSeriesValue(raw, item.unit ?? (series === void 0 ? props.unit : seriesUnit(props, series)))
         }
       ];
@@ -7617,6 +8693,21 @@ function timeSeriesTooltipRows(props, row) {
       color: item.color ?? props.color ?? "var(--chart-1, #6366f1)",
       value: formatTimeSeriesValue(row[item.dataKey], seriesUnit(props, item))
     })),
+    ...(props.bands ?? []).flatMap((band) => {
+      if (band.showInTooltip === !1)
+        return [];
+      let low = row[band.lowerKey], high = row[band.upperKey];
+      if (typeof low !== "number" || !Number.isFinite(low) || typeof high !== "number" || !Number.isFinite(high))
+        return [];
+      let unit = props.yAxes?.find((axis) => String(axis.yAxisId ?? "left") === String(band.yAxisId ?? "left"))?.unit ?? props.unit;
+      return [
+        {
+          label: band.label ?? (band.upperKey === band.lowerKey ? band.upperKey : `${band.lowerKey} – ${band.upperKey}`),
+          color: band.fill ?? "var(--chart-line-primary)",
+          value: `${formatTimeSeriesValue(low, unit)} – ${formatTimeSeriesValue(high, unit)}`
+        }
+      ];
+    }),
     ...props.tooltip?.includeDetail !== !1 && typeof detail === "string" ? [{ label: detail, color: "", value: "" }] : []
   ];
 }
@@ -7672,9 +8763,20 @@ function barReferenceAreas(props) {
 }
 
 // effect-ui/charts/bar-composed-engine-entry.ts
-var options = (props) => ({
+var options = (props, resourceId = props.id) => ({
   ...props,
-  children: props.layers.map((layer) => {
+  children: props.layers.map((layer, index) => {
+    if (layer.kind === "barSquares" && layer.props.patternPreset === "diagonal") {
+      let fill = `url(#${squarePatternId(resourceId, index)})`;
+      return {
+        ...layer,
+        props: { ...layer.props, fill, stroke: layer.props.fill }
+      };
+    }
+    if ((layer.kind === "area" || layer.kind === "line") && layer.props.catmullRomAlpha !== void 0) {
+      let { catmullRomAlpha, ...presentation } = layer.props;
+      return { ...layer, props: { ...presentation, curve: curveCatmullRom.alpha(catmullRomAlpha) } };
+    }
     if (layer.kind === "tooltip") {
       let {
         rows: _rows,
@@ -7703,12 +8805,12 @@ var options = (props) => ({
 }), interaction = (kind, props, server = !1) => ({
   ...initialInteraction(configuration(kind, props, server)),
   ...server ? { phaseClockReady: !0, revealReady: props.status !== "loading" } : {}
-}), compile = (kind, props, state, draw, clock, tooltipExtension) => {
+}), compile = (kind, props, state, draw, clock, tooltipExtension, resourceId) => {
   if (kind === "composed")
     return composedDefinition(props.id, options(props))(props.data, state, draw, clock, tooltipExtension);
   let definition = buildBarDefinition(props.data, {
     id: props.id,
-    props: options(props),
+    props: options(props, resourceId),
     state,
     onBuilt: draw,
     clock,
@@ -7722,7 +8824,8 @@ function cartesianFrame(kind, props) {
     return {
       scene: runtime.render(compile(kind, props, interaction(kind, props, !0), (value) => {
         snapshot = value;
-      }, () => 0), { width: props.width ?? 640, height: props.height ?? 320 }),
+      }, () => 0), plotServerSize(props, 320)),
+      guideResources: snapshot?.guideResources ?? { nodes: [], css: [] },
       scope: cartesianCssScope(props.id).className,
       frontCss: snapshot?.frontCss ?? "",
       pulseCss: pulseClipCss(props.id, snapshot?.pulseClips ?? []),
@@ -7744,7 +8847,12 @@ function mountCartesian(kind, element, initial, panel, notify = () => {}) {
   let props = initial, state = interaction(kind, props), snapshot, focused = null, disposed = !1, frame = 0, clock = () => performance.now(), surface = element.ownerDocument.createElement("div");
   surface.className = "ts-chart-host", surface.style.width = "100%", surface.style.height = "100%";
   let size = () => {
-    element.style.position = "relative", element.style.width = `${props.width ?? 640}px`, element.style.height = `${props.height ?? 320}px`, element.style.maxWidth = "100%";
+    element.style.position = "relative", Object.assign(element.style, plotStyle(props, 320));
+    let legend = props.legendHoveredIndex, key = kind === "bar" ? "legend" : "bkmLegend";
+    if (legend === null || legend === void 0)
+      delete element.dataset[key];
+    else
+      element.dataset[key] = String(legend);
   };
   size(), element.append(surface);
   let schedule = () => {
@@ -7767,11 +8875,11 @@ function mountCartesian(kind, element, initial, panel, notify = () => {}) {
         ...changes
       } = observeDrag(state, { kind, x, index });
       if (state = { ...state, ...changes }, focusedIndex !== void 0)
-        focused = Option8.getOrNull(focusedIndex), notify({ index: focused, phase: timeSeriesChartPhase(state) });
+        focused = Option9.getOrNull(focusedIndex), notify({ index: focused, phase: timeSeriesChartPhase(state) });
       schedule();
     },
     domains: (current, target, viewport) => {
-      let tween = yDomainsTween(current, target), nextViewport = viewport === void 0 ? state.viewport : Option8.some(viewport);
+      let tween = yDomainsTween(current, target), nextViewport = viewport === void 0 ? state.viewport : Option9.some(viewport);
       if (state.updateStep !== "snap" && JSON.stringify(state.domains) === JSON.stringify(current) && state.yTweens === tween && JSON.stringify(state.viewport) === JSON.stringify(nextViewport))
         return;
       state = {
@@ -7790,7 +8898,7 @@ function mountCartesian(kind, element, initial, panel, notify = () => {}) {
     candidates: (indices) => {
       state = {
         ...state,
-        focusCandidates: Option8.some(indices.filter((index) => index >= 0 && index < props.data.length))
+        focusCandidates: Option9.some(indices.filter((index) => index >= 0 && index < props.data.length))
       };
     },
     timing: (generation, elapsed, at) => {
@@ -7802,14 +8910,13 @@ function mountCartesian(kind, element, initial, panel, notify = () => {}) {
     }
   }, resource = kind === "bar" ? mountBarResource(element, observe, options(props), `${props.id}-live`, clock) : mountTimeSeriesResource({ drawingHost: element, visualRoot: void 0 }, observe, options(props), `${props.id}-live`, clock, { modelViewport: "RenderContext" }), attachment = panel === void 0 ? void 0 : acquireTooltipAttachment(surface, panel), tooltipExtension = panel === void 0 ? void 0 : nativeTooltip(panel, () => kind === "bar" && props.orientation === "horizontal", attachment?.park), renderer = new CartesianMotionRenderer, drawing = () => compile(kind, { ...props, id: `${props.id}-live` }, state, (next) => {
     snapshot = next;
-  }, clock, tooltipExtension), hostOptions = () => ({
+  }, clock, tooltipExtension, props.id), hostOptions = () => ({
     definition: drawing(),
     renderer: renderer.get(void 0, props.animationDuration ?? 1100),
     idPrefix: `${props.id}-live`,
     ariaLabel: props.ariaLabel,
     ariaDescription: props.ariaDescription,
-    width: props.width ?? 640,
-    height: props.height ?? 320,
+    ...plotHostSize(props, 320),
     onFocusChange: (focus) => {
       let at = focus == null ? -1 : props.data.indexOf(focus.datum?.source ?? focus.datum);
       focused = at < 0 ? null : at, notify({ index: focused, phase: timeSeriesChartPhase(state) }), resource.update(state, props.data, focused);
@@ -7877,7 +8984,7 @@ function cartesianTooltipRows(kind, props, row, includeMissing = !1) {
 function cartesianSquareGradients(props) {
   if (props.orientation === "horizontal" || props.stacked === !0)
     return [];
-  let config = options(props), series = resolveBarSeries(config.children), categories = props.data.map((row) => String(row[props.xDataKey ?? "name"])), datums = buildBarData(props.data, props.xDataKey ?? "name", series, props.missingValues), domains = configuredBarDomains(datums, categories, series, config), domain = domains.left ?? [0, 100], margin = { top: 40, right: 40, bottom: 40, left: 40, ...props.margin }, innerWidth = (props.width ?? 640) - margin.left - margin.right, innerHeight = (props.height ?? 320) - margin.top - margin.bottom;
+  let config = options(props), series = resolveBarSeries(config.children), categories = props.data.map((row) => String(row[props.xDataKey ?? "name"])), datums = buildBarData(props.data, props.xDataKey ?? "name", series, props.missingValues), domains = configuredBarDomains(datums, categories, series, config), domain = domains.left ?? [0, 100], margin = { top: 40, right: 40, bottom: 40, left: 40, ...props.margin }, viewport = plotServerSize(props, 320), innerWidth = viewport.width - margin.left - margin.right, innerHeight = viewport.height - margin.top - margin.bottom;
   if (innerHeight <= 0)
     return [];
   let valueScales = barValueScales(domains, innerWidth, innerHeight, !1), plot = barPlot(categories, domain, innerWidth, innerHeight, config);

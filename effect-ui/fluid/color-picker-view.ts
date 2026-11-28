@@ -19,6 +19,7 @@ export function colorPickerParts<M>(
   h: Html.H<M>,
   props: ColorPickerProps,
   formatControl: View.Content<M>,
+  showEyedropper: boolean,
 ) {
   const shape = shapeMap[props.shape ?? 'rounded']
   const size = sizeMap[props.size ?? 'default']
@@ -211,7 +212,45 @@ export function colorPickerParts<M>(
       .class('sr-only')
       .children('Arrow keys adjust saturation and brightness. Shift uses larger steps.'),
     h.div.class('flex flex-col [&>*]:mb-0 [&>*+*]:-mt-px').children(rail('hue'), rail('alpha')),
-    h.div.class('grid grid-cols-2 gap-2').children(formatControl),
+    h.div.class('grid grid-cols-2 gap-2').children(
+      formatControl,
+      showEyedropper &&
+        h.button
+          .attrs({
+            type: 'button',
+            'aria-label': 'Pick color from screen',
+            'data-color-eyedropper': '',
+          })
+          .disabled(props.disabled === true)
+          .class(
+            cn(
+              'flex items-center justify-center text-muted-foreground bg-transparent hover:bg-hover hover:text-foreground active:bg-active transition-colors duration-80 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] cursor-pointer disabled:opacity-50',
+              size.control,
+              size.px,
+              shape.input,
+            ),
+          )
+          .children(
+            h.svg
+              .attrs({
+                width: String(size.icon),
+                height: String(size.icon),
+                viewBox: '0 0 24 24',
+                fill: 'none',
+                stroke: 'currentColor',
+                'stroke-width': '1.5',
+                'stroke-linecap': 'round',
+                'stroke-linejoin': 'round',
+                'aria-hidden': 'true',
+              })
+              .children(
+                h.path.attr(
+                  'd',
+                  'm2 22 1-1m8.5-7.5 6-6m-4 0 3 3M4 20l4-1 11-11a3 3 0 0 0-4-4L4 15l-1 4a1 1 0 0 0 1 1Z',
+                ),
+              ),
+          ),
+    ),
     h.div
       .attr('data-color-fields', '')
       .class(format === 'hex' ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-4 gap-1')
@@ -224,7 +263,12 @@ export function colorPickerParts<M>(
               'data-color-input': spec.channel,
               'data-color-draft': spec.value,
               'aria-label': spec.label,
-              inputmode: spec.channel === 'hex' ? 'text' : 'numeric',
+              inputmode:
+                spec.channel === 'hex'
+                  ? 'text'
+                  : spec.channel === 'C' || spec.channel === 'L'
+                    ? 'decimal'
+                    : 'numeric',
               autocomplete: 'off',
               autocorrect: 'off',
               spellcheck: 'false',

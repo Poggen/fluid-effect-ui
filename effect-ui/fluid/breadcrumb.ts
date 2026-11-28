@@ -97,37 +97,45 @@ export const Breadcrumb = Html.component({
         'data-hidden-count': String(hiddenCount),
         'data-collapse': collapse,
       })
-      .class(`relative min-w-0 w-full ${props.className ?? ''}`)
+      .class(
+        `relative min-w-0 w-full ${props.expanded ? 'overflow-x-auto' : ''} ${props.className ?? ''}`,
+      )
       .onMount(ObserveBreadcrumb({ count: props.items.length, expanded: props.expanded, collapse }))
       .children(
-        BreadcrumbList(h, {
-          ...common,
-          children: [
-            ...props.items.map((item, index) =>
-              BreadcrumbItem(h, {
-                children: [
-                  BreadcrumbMeasurement(h, {
-                    ...common,
-                    ...item,
-                    current: index === props.items.length - 1,
-                  }).attr('data-breadcrumb-measure-item', ''),
-                ],
-              }),
-            ),
-            BreadcrumbItem(h, {
+        // Contain only the invisible mirror: its full widths remain measurable without widening the document.
+        h.div
+          .attrs({ 'aria-hidden': 'true', inert: '' })
+          .class('absolute inset-0 overflow-hidden pointer-events-none invisible')
+          .children(
+            BreadcrumbList(h, {
+              ...common,
               children: [
-                BreadcrumbMeasurement(h, {
-                  ...common,
-                  id: '',
-                  label: '',
-                  children: [BreadcrumbEllipsis(h)],
-                }).attr('data-breadcrumb-measure-ellipsis', ''),
+                ...props.items.map((item, index) =>
+                  BreadcrumbItem(h, {
+                    children: [
+                      BreadcrumbMeasurement(h, {
+                        ...common,
+                        ...item,
+                        current: index === props.items.length - 1,
+                      }).attr('data-breadcrumb-measure-item', ''),
+                    ],
+                  }),
+                ),
+                BreadcrumbItem(h, {
+                  children: [
+                    BreadcrumbMeasurement(h, {
+                      ...common,
+                      id: '',
+                      label: '',
+                      children: [BreadcrumbEllipsis(h)],
+                    }).attr('data-breadcrumb-measure-ellipsis', ''),
+                  ],
+                }),
               ],
-            }),
-          ],
-        })
-          .attrs({ 'data-breadcrumb-measure': '', 'aria-hidden': 'true', inert: '' })
-          .class('absolute invisible pointer-events-none w-max max-w-none'),
+            })
+              .attrs({ 'data-breadcrumb-measure': '', 'aria-hidden': 'true', inert: '' })
+              .class('w-max max-w-none'),
+          ),
         BreadcrumbList(h, {
           ...common,
           children: props.items.flatMap((item, index) => {

@@ -121,8 +121,21 @@ export const Lightbox = Html.component({
         p.part('div', (node) => node.attrs(parts.thumbnailGroup(id))),
       thumbnailStripTrack: (id?: string) =>
         p.part('div', (node) => node.attrs(parts.thumbnailGroup(id, true))),
-      trigger: (index: number, id?: string, crossfade?: 'open' | 'close' | 'both') =>
-        p.part('button', (node) => node.attrs(parts.trigger(index, id, crossfade))),
+      trigger: (
+        index: number,
+        id?: string,
+        crossfade?: 'open' | 'close' | 'both',
+        overflowItemIds?: readonly string[],
+      ) =>
+        p.part('button', (node) =>
+          node.attrs(parts.trigger(index, id, crossfade, overflowItemIds)),
+        ),
+      openAt: (index: number) =>
+        p.part('button', (node) =>
+          node
+            .attrs({ type: 'button', 'aria-haspopup': 'dialog' })
+            .on('click', Message.RequestedOpen({ index })),
+        ),
       slide: (index: number) => p.part('div', (node) => node.attrs(parts.slide(index))),
       item: (index: number, label?: string) =>
         p.part('div', (node) => node.attrs(parts.item(index, label))),

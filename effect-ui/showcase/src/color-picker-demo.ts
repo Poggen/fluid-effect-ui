@@ -12,7 +12,7 @@ const Message = UiSchema.TaggedEnum({
 
 export const ColorPickerDemo = Html.component({
   name: 'Showcase.ColorPickerDemo',
-  props: Schema.Struct({ appearance: Appearance }),
+  props: Schema.Struct({ appearance: Appearance, variant: Schema.optionalKey(Schema.String) }),
   model: Schema.Struct({
     value: Schema.String,
     hex: Schema.String,
@@ -21,7 +21,12 @@ export const ColorPickerDemo = Html.component({
   }),
   message: Message,
 }).make({
-  init: () => ({ value: '#4f6fd2', hex: '#4f6fd2', format: 'hex', committed: '#4f6fd2' }),
+  init: ({ props }) => ({
+    value: '#6B97FF',
+    hex: '#6B97FF',
+    format: props.variant === 'oklch-format' ? 'oklch' : 'hex',
+    committed: '#6B97FF',
+  }),
   update: {
     Changed: ($, { value, hex }) => $.evolve({ value, hex }),
     Committed: ($, { hex }) => $.evolve({ committed: hex }),
@@ -30,9 +35,9 @@ export const ColorPickerDemo = Html.component({
   view: (h, { value, hex, format, committed }) =>
     h.div.class('mx-auto grid w-fit max-w-full gap-3').children(
       ColorPicker(h, {
-        key: 'accent-picker',
+        key: `accent-picker-${h.props.variant ?? 'default'}`,
         props: {
-          id: 'accent-picker',
+          id: `accent-picker-${h.props.variant ?? 'default'}`,
           value,
           format,
           shape: h.props.appearance.shape,
@@ -44,20 +49,21 @@ export const ColorPickerDemo = Html.component({
           FormatChangeRequested: Message.FormatChanged,
         },
       }),
-      h.div
-        .class('flex items-center justify-between text-sm text-muted-foreground')
-        .children(
-          h.span
-            .class('flex items-center gap-2')
-            .children(
-              h.span
-                .attr('aria-hidden', 'true')
-                .class('size-3 rounded-full')
-                .style({ background: hex })
-                .children(),
-              hex,
-            ),
-          h.output.attr('aria-label', 'Committed color').children(committed),
-        ),
+      h.props.variant !== 'default' &&
+        h.div
+          .class('flex items-center justify-between text-sm text-muted-foreground')
+          .children(
+            h.span
+              .class('flex items-center gap-2')
+              .children(
+                h.span
+                  .attr('aria-hidden', 'true')
+                  .class('size-3 rounded-full')
+                  .style({ background: hex })
+                  .children(),
+                hex,
+              ),
+            h.output.attr('aria-label', 'Committed color').children(committed),
+          ),
     ),
 })

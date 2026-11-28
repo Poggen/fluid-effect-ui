@@ -59,7 +59,16 @@ Application data remains unchanged for tooltip and accessible table output.
   The original physical reveal and original domain frame share one renderer.
 - `responsive: true` with omitted width opts into source container measurement
   and ResizeObserver. The existing fixed default remains 640 × 300. Report
-  consumers should pass responsive true and height 280 or 460.
+  consumers should pass responsive true and height 280 or 460. With no height,
+  a positive numeric `aspectRatio` reserves and measures the plot at that ratio
+  in SSR and the live renderer. Explicit height takes precedence.
+- `loadingLabel` labels a loading chart. Pass an empty string to hide it.
+- `eventMarkers.items` accepts epoch-millisecond `date`, text `icon`, `title`,
+  optional `description`, `color`, `href` and `target`. The renderer groups items
+  at the same timestamp and uses its existing hover fan and pointer activation.
+  `size`, `showLines` and `maxFanned` configure the marker layer. To expose
+  marker titles and links to keyboard and assistive technology users, compose
+  a semantic event list alongside the chart using the same items.
 
 ```ts
 TimeSeriesChart(h, {
@@ -109,6 +118,12 @@ original eight phase names. This is a regular native child: no Foldkit recipe,
 Block, Layer, RequestedConfigure message or application query/cache is owned
 by the chart. Stable component key/id retain renderer and SVG across props,
 status and dimension changes. Scoped Mount.makeStream follows typed props.
+
+## Additional layers
+
+`patternAreas` adds hatched overlays to a series. `projectionLines` takes finite epoch-millisecond forecast points and can pair them with `terminalMarkers`. A reference band can display a label at its right edge.
+
+Use `SegmentTimeSeriesChart` for drag selection. It uses the same data, tooltip and renderer contract. Its `SelectionChanged` event reports inclusive row indices while the gesture is active and reports `null` when the selection clears.
 
 ## Ownership and source provenance
 

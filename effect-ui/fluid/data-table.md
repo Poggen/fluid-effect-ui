@@ -1,98 +1,81 @@
-# Native DataTable contract
+# DataTable
 
-Local Effect UI cohort; not a published replacement for the full Foldkit spreadsheet.
+Use `DataTable(h, { key, props, onEmit })` under an Effect UI host. Include Fluid
+`styles.css` and `data-table.css` in your stylesheet and include the component
+directory in Tailwind's source scan. The table's menus, editors, focus and pointer
+resources share the host scope.
 
-`DataTable` from `./data-table.js` is an `Html.component`. Call it as
-`DataTable(h, { key, props, onEmit })`. Import Fluid `styles.css` and
-`data-table.css`, and include this directory in Tailwind's source scan.
-No extra application Layer or detached runtime is required. Its native Select,
-Menu and Checkbox children mount under the caller's Effect UI host scope.
+## Controlled state
 
-Pinned cohort: `@effect/ui` and `@effect/ui-kit` at
-`22128c656d2aa86ced33a2d28abe1e226de52bad` (`pkg.pr.new` short pin `22128c6`),
-with Effect `4.1.6`. The actual installed Menu and Select source determines
-keyboard, focus, positioning, and outside-dismiss behavior.
+The parent owns rows, columns, filters, sorting, search, selection, expanded
+rows and pagination. Handle typed proposals in `onEmit` and pass accepted values
+back on the next render. Parent handlers can reject changes. A filter or search
+change can reset the page index while retaining the selection.
 
-## Ownership and migration
+| Event                             | Parent state or action                                                            |
+| --------------------------------- | --------------------------------------------------------------------------------- |
+| `FiltersRequested`                | Apply `filters`.                                                                  |
+| `SortingRequested`                | Apply `sorting`.                                                                  |
+| `SelectionRequested`              | Apply `selectedIds`.                                                              |
+| `SearchRequested`                 | Apply `search`.                                                                   |
+| `PageRequested`                   | Apply `pageIndex`.                                                                |
+| `CellEditRequested`               | Update the value for `rowId` and `columnId`.                                      |
+| `ColumnsRequested`                | Apply the proposed column widths, order or visibility.                            |
+| `RowsRequested`                   | Apply the proposed row order. Manual ordering can also request a sorting reset.   |
+| `ExpandedRequested`               | Apply `expandedIds`.                                                              |
+| `RowActionRequested`              | Run the named action for the stable row ID.                                       |
+| `UndoRequested` / `RedoRequested` | Apply an undo or redo to parent-owned history. Enable with `history`.             |
+| `BatchActionRequested`            | Open parent-owned actions for the current selection. Enable with `batchShortcut`. |
 
-The caller owns `rows`, `columns`, `filters`, `sorting`, `selectedIds`, `search`
-and `pageIndex`. Optional controlled collections default to empty. The child
-owns open menus, the hovered row, and filter-chip visibility. `restore:false`
-prevents those transient values from surviving an unmount. Use a different
-component key when replacing a dataset and wanting a fresh interaction owner.
+Rows use `{ id, values, parentId? }`. A child references its parent's stable ID.
+Values can be strings, finite numbers, booleans, null or string arrays.
+Columns support explicit width, left or right pinning, wrapping, filter options
+and optional text, number, date, select or tag editors. Column and row schemas
+are exported with the filter and sorting schemas for parent-owned models.
 
-Handle these complete, typed proposals in `onEmit`:
+Use `editable`, `reorderRows`, `reorderColumns`, `resizable` and
+`columnVisibility` to enable those controls. The page checkbox selects the
+visible page. Ctrl/Cmd+A in a focused row selects all matching rows. Arrow keys
+navigate the rows and expand or collapse groups. From a row control, ArrowUp,
+ArrowDown, Home and End retain the same column. The body remembers one row tab
+stop. Shift+Arrow grows or shrinks an anchored range while preserving unrelated
+selected rows. Shift+click on a row checkbox or its cell selects or clears the
+range from the last clicked checkbox. F2 edits a focused cell. Alt+Arrow moves a row or column. Resize separators
+support ArrowLeft and ArrowRight. Shift+click on a sortable header adds it to
+the current sort. Use `reducedMotion` for per-table motion policy.
 
-| Event                | Payload           | Accept by updating  |
-| -------------------- | ----------------- | ------------------- |
-| `FiltersRequested`   | `filters`         | `props.filters`     |
-| `SortingRequested`   | `sorting`         | `props.sorting`     |
-| `SelectionRequested` | `selectedIds`     | `props.selectedIds` |
-| `SearchRequested`    | `search`          | `props.search`      |
-| `PageRequested`      | `pageIndex`       | `props.pageIndex`   |
-| `RowActionRequested` | `rowId`, `action` | application action  |
+Saved views are parent composition. The showcase uses native Tabs and saves
+each view's filters, sorting, search and column visibility in the parent model.
+The table keeps menu state, hover, row focus and the current editor local. Changing the
+component key recreates that interaction state. The saved-view example supports
+pointer dragging and Alt+Arrow reordering. Everyone stays fixed and the active
+view retains its identity after reordering. Escape cancels an active drag.
 
-Requests can be rejected. The native checkboxes remain controlled, including
-mixed page-selection state. A filter/search acceptance should also reset the
-caller's page index to zero; the fixture demonstrates that policy. Selection
-across pages is retained; the header checkbox selects only the current page.
+Text editors retain native text selection, copy and paste, including pasting
+between cell editors. Clipboard shortcuts stay with the active input. The
+pinned upstream has no spreadsheet-style rectangular cell selection or
+multi-cell paste API. The frozen-table example's copy actions use the scoped
+InputCopy service.
 
-Rows retain the `{ id, values }` shape and stable keys. Values support strings,
-finite numbers, booleans, null and string arrays. Columns retain `id`, `header`,
-`width`, `sortable`, and `filter`; use `pin: 'left' | 'right'` on each column.
-Filter options are `column.options` rather than `column.editor.options`.
-Filter objects are explicit discriminated values: text requires `query` and
-`op`, date requires `op`, `from`, and `to`, options requires `values` and `op`.
-Legacy bare-string filters need conversion. `Filters`, `Sorting`, row/column,
-value and props schemas are exported for parent message/model definitions.
+The playground's configuration link stores its eight rail flags. It does not
+serialize edited rows, selection, filter text or history. Generated Effect UI
+source includes labelled sample rows and parent-owned update handlers.
 
-`rowActions` is an array of `{ value, label }`; actions report the stable row id.
-The pinned Menu only accepts a div for `contextTrigger`. Native context surfaces
-therefore fill data cells within semantic table cells; the first data cell is
-keyboard-focusable and supports Shift+F10/ContextMenu. Action buttons also open
-the same shared menu. Native context menus are always modal at this pin, even
-with `modal:false`: outside content is temporarily hidden from assistive
-technology and its first pointer press dismisses the menu. This is different
-from the nonmodal column menus and Add filter Select. Escape restores the
-context cell's focus. No global listener or dependency patch was added.
+## Browser verification
 
-The pinned native Select retains hidden popup DOM after close. Consumers/tests
-must check visibility and `aria-expanded`, rather than requiring DOM removal.
-
-## Implemented and measured
-
-Production fixture: `data-table-browser/`. Chromium and WebKit exercise combined
-number/date/text/options filters, Add filter mouse/outside and Enter/Escape,
-column-menu outside dismissal, sort requests/aria-sort, checkable selection,
-rejected checkbox proposals, search, pagination, loading/empty/disabled states,
-and cleanup while a Select is open.
-
-The sticky regression checks horizontal scrolling plus all cells in the hovered
-row: all eight hover layers have opacity above 0.95 and the same top and height
-as the row (less than 1px tolerance), including four sticky layers. Covering the
-cell's 1px bottom border is necessary to preserve full row-height coverage.
-Reduced-motion transitions measure `0s` in both engines. Data cells and pinned
-layers share the same `is-active` row owner; CSS opacity transitions are 80ms.
-These are behavior and geometry receipts, not a pixel-perfect upstream claim.
-
-Run from repository root:
+The production fixture covers Add filter keyboard and outside dismissal, typed
+filters, pinned hover geometry, context menu focus, controlled selection,
+sorting, pagination and cleanup. It also renders the showcase's complete set of
+DataTable specimens for browser verification by variant.
 
 ```sh
-bunx effect-tsrs diagnostics --project effect-ui/fluid/tsconfig.json --strict --type-check
-bunx vite build effect-ui/fluid/data-table-browser
-bunx vite preview effect-ui/fluid/data-table-browser --host 127.0.0.1 --port 4189 --strictPort
-# In a separate command session:
-bunx --no-install playwright test --config effect-ui/fluid/data-table-browser/playwright.config.mjs
+bunx --no-install effect-tsrs diagnostics --project effect-ui/fluid/tsconfig.json --strict --type-check
+bunx --no-install vite build effect-ui/fluid/data-table-browser
+bunx --no-install vite preview effect-ui/fluid/data-table-browser --host 127.0.0.1 --port 4189 --strictPort
 ```
 
-## Remaining full-spreadsheet gaps
+Run the suite in another command session.
 
-No inline cell editors/validation, undo/redo, clipboard/cell-range selection,
-arrow-key spreadsheet navigation, row/column drag and reorder, resize handles,
-dynamic column visibility/pinning menus, hierarchical row expansion, saved-view
-tabs/persistence, configurable action confirmations, custom rich cell renderers,
-or direct multi-sort UI. Supplied multi-sort state is applied, but picking a
-header sort proposes one sort. There is no continuously sliding shared hover
-rectangle: per-cell layers preserve whole-row coverage with opacity transitions.
-There are no screenshot pixel-diff receipts against upstream in this owned
-fixture. The broader migration must not count this as full spreadsheet parity.
+```sh
+bunx --no-install playwright test --config effect-ui/fluid/data-table-browser/playwright.config.mjs
+```

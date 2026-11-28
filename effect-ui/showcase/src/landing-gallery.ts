@@ -112,6 +112,7 @@ export const LandingGallery = Html.component({
         )
         .children(
           h.div
+            .attr('data-keyboard-scope', '')
             .class('flex min-h-0 flex-1 items-center justify-center px-6 py-6')
             .children(h.div.class('w-full min-w-0 ' + width).children(body)),
           h.div.class('shrink-0 border-t border-border/40').children(

@@ -1,11 +1,14 @@
 import { Command, Component, Router, Subscription, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Effect, Schema, Stream } from 'effect'
+import { CuratedGrid } from '../../ramka/examples/curated-grid'
 import { EditorialExamples } from '../../ramka/examples/editorial'
 import { FeedExample } from '../../ramka/examples/feed'
 import { ModelExamples } from '../../ramka/examples/models'
 import { PhotoExamples, photoEnvironmentLayer } from '../../ramka/examples/photos'
 import { RoutingEvent, RoutingExamples } from '../../ramka/examples/routing'
+import { ShareableAlbumEvent, ShareableAlbums } from '../../ramka/examples/shareable-albums'
+import { SharedLightbox } from '../../ramka/examples/shared-lightbox'
 import { Routes } from './routes'
 
 const Photos = Component.provide(PhotoExamples, photoEnvironmentLayer)
@@ -13,6 +16,7 @@ const Photos = Component.provide(PhotoExamples, photoEnvironmentLayer)
 const Message = UiSchema.TaggedEnum({
   LocationChanged: { sameDocument: Schema.Boolean },
   Routing: { event: RoutingEvent },
+  Album: { event: ShareableAlbumEvent },
 })
 
 const ObserveLocation = Subscription.make(
@@ -37,6 +41,21 @@ export const RamkaDemos = Html.component({
   subscriptions: () => [ObserveLocation],
   update: {
     LocationChanged: ($, { sameDocument }) => $.set(sameDocument),
+    Album: ($, { event: { id } }) => {
+      const { route } = $.props
+      const previous = route.search.photo
+      if (id === (previous ?? null)) return $.model
+      return $.run(
+        Router.patchSearch(
+          Routes,
+          route,
+          { photo: id ?? undefined },
+          {
+            history: previous === undefined && id !== null ? 'push' : 'replace',
+          },
+        ).pipe(Command.asNoop),
+      )
+    },
     Routing: ($, { event }) => {
       const { route } = $.props
       if (event._tag === 'CloseCompleted') {
@@ -63,6 +82,13 @@ export const RamkaDemos = Html.component({
     h.div.class('space-y-16').children(
       h.h1.class('text-3xl font-semibold tracking-tight').children('Lightbox'),
       Photos(h, { key: 'photos', props: {} }),
+      CuratedGrid(h, { key: 'curated-grid' }),
+      ShareableAlbums(h, {
+        key: 'shareable-albums',
+        props: { photoId: h.props.route.search.photo ?? null },
+        onEmit: (event) => Message.Album({ event }),
+      }),
+      SharedLightbox(h, { key: 'shared-lightbox' }),
       FeedExample(h, { key: 'feed' }),
       RoutingExamples(h, {
         key: 'routing',

@@ -24,9 +24,9 @@ export interface FieldProps<Msg, R = never> extends Presentation {
 const orientations = {
   vertical: 'flex-col gap-1',
   horizontal:
-    'flex-row items-center has-[>[data-slot=field-content]]:items-start has-[>[data-slot=field-content]]:[&>[data-slot=checkbox]]:mt-0.5',
+    'flex-row items-center has-[>[data-slot=field-content]]:items-start has-[>[data-slot=field-content]]:[&>[data-slot=checkbox-control]]:mt-0.5',
   responsive:
-    'flex-col gap-1 @md/field-group:flex-row @md/field-group:items-center @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:has-[>[data-slot=field-content]]:[&>[data-slot=checkbox]]:mt-0.5',
+    'flex-col gap-1 @md/field-group:flex-row @md/field-group:items-center @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:has-[>[data-slot=field-content]]:[&>[data-slot=checkbox-control]]:mt-0.5',
 }
 /** Native Field owns generated labels, descriptions, invalidity and focus lifetime. */
 export function Field<Msg, R = never>(h: Html.H<Msg>, options: FieldProps<Msg, R>) {

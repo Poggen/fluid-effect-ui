@@ -1,3 +1,6 @@
+import type { GuideResources } from '../cartesian/guide-resources'
+import { guideMarks } from '../cartesian/guide-marks'
+import { toDate } from '../cartesian/series'
 import { barEndValues } from './overlay-geometry'
 import type { PulseClip } from './pulse-clips-runtime'
 import type { DepthMotionTarget } from './depth-motion'
@@ -124,6 +127,7 @@ export const buildBarDefinition: <Row extends Readonly<Record<string, unknown>>>
     width: number
     height: number
   }) => {
+    const guideResources: GuideResources = { nodes: [], css: [] }
     const innerWidth = width - margin.left - margin.right
     const innerHeight = height - margin.top - margin.bottom
     plot = { left: margin.left, top: margin.top, width: innerWidth, height: innerHeight }
@@ -200,6 +204,7 @@ export const buildBarDefinition: <Row extends Readonly<Record<string, unknown>>>
     function publish(frontCss: string) {
       options.onBuilt?.({
         frontCss,
+        guideResources,
         categoryStarts,
         labelXs,
         focusXs,
@@ -245,8 +250,44 @@ export const buildBarDefinition: <Row extends Readonly<Record<string, unknown>>>
       publish('')
     }
 
+    const guideContext = {
+      id: options.id,
+      data,
+      x: (row: Row) => toDate(row[props.xDataKey ?? 'date']),
+      xDomain: [toDate(0), toDate(1)] satisfies readonly [Date, Date],
+      yDomains: new Map(Object.entries(domains)),
+      left: margin.left,
+      top: margin.top,
+      width: innerWidth,
+      height: innerHeight,
+      gradients,
+      resources: guideResources,
+      categories: {
+        horizontal,
+        center: (index: number) =>
+          (categoryBand(categories[Math.round(index)] ?? '') ?? 0) + bandWidth / 2,
+        start: (index: number) =>
+          (categoryBand(categories[index] ?? '') ?? 0) -
+          Math.max(0, categoryBand.step() - bandWidth) / 2,
+        step: categoryBand.step(),
+      },
+    }
+    const guideLayers = props.children.filter(
+      (child) =>
+        child.kind === 'weekends' || child.kind === 'deadline' || child.kind === 'trendLine',
+    )
+    const underGuides = guideMarks<Row, BarDatum<Row>, BarValue, BarValue>(
+      guideLayers,
+      guideContext,
+      'under',
+    )
+    const overGuides = guideMarks<Row, BarDatum<Row>, BarValue, BarValue>(
+      guideLayers,
+      guideContext,
+      'over',
+    )
     return {
-      marks: [...(rowGuides?.marks ?? []), ...nativeBars, ...marks],
+      marks: [...(rowGuides?.marks ?? []), ...underGuides, ...nativeBars, ...marks, ...overGuides],
       margin,
       gradients: [
         ...gradients,
@@ -321,6 +362,7 @@ export interface BarSnapshot<Row> {
   readonly valueDomain: readonly [number, number]
   readonly valueDomains: Domains
   readonly bandWidth: number
+  readonly guideResources?: GuideResources
   readonly pulseClips: ReadonlyArray<PulseClip>
   readonly depthTargets: ReadonlyArray<DepthMotionTarget>
   readonly categoryStarts: ReadonlyArray<number>

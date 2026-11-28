@@ -37,6 +37,8 @@ export const LiveLineProps = Schema.Struct({
   badge: boolean,
   tooltip: boolean,
   valueDecimals: number,
+  valuePrefix: string,
+  axisLabel: string,
   momentumColors: Schema.optionalKey(
     Schema.Struct({ up: Schema.String, down: Schema.String, flat: Schema.String }),
   ),

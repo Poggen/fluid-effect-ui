@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
-const { chromium, webkit } = require('@playwright/test')
+const { chromium, webkit, expect } = require('@playwright/test')
 const origin = process.argv[2] ?? 'http://127.0.0.1:5399'
 const href = new URL('/ramka/lightbox', origin).href
 
@@ -61,6 +61,65 @@ for (const [engine, launcher, options] of [
     await page.goto(href + '?ramka-photo=2')
     await page.locator('#app[data-adopted]').waitFor()
     await viewer.locator('[data-ramka-caption]').getByText('Open road', { exact: true }).waitFor()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(href)
+    await page.locator('#app[data-adopted]').waitFor()
+    const curated = page.getByRole('region', { name: 'Curated grid' })
+    const tour = page.getByRole('dialog', { name: 'Casa Alba photo tour' })
+    const overflow = curated.getByRole('button', { name: 'Open Soaking tub' })
+    await curated.getByRole('button', { name: 'Show all 21 photos' }).click()
+    await expect(tour).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(tour.locator('[data-ramka-caption]')).toHaveText('Outdoors · Front elevation')
+    await expect(overflow).toHaveAttribute('data-morph-target', '')
+    await page.keyboard.press('Escape')
+    await expect(overflow).toBeFocused()
+
+    const chat = page.getByRole('region', { name: 'Shared lightbox', exact: true })
+    const messages = chat.getByRole('region', { name: 'Messages' })
+    await expect(messages.getByRole('listitem').last()).toHaveAttribute('aria-posinset', '1000')
+    assert.ok((await messages.getByRole('listitem').count()) < 30)
+    await messages.evaluate((viewport) => {
+      viewport.scrollTop = -viewport.scrollHeight * 0.1
+    })
+    const overflowTile = chat.locator('[data-ramka-item-id="m893-p3"]')
+    await overflowTile.click()
+    const group = page.getByRole('dialog', { name: 'Photos from Ola Nowak' })
+    const active = group.locator('[data-ramka-item][data-active] img')
+    await expect(chat.locator('[data-ramka-root]')).toHaveAttribute(
+      'data-ramka-model',
+      /"phase":"Open"/u,
+    )
+    await expect(active).toHaveAttribute('alt', 'Photo 602')
+    await page.keyboard.press('ArrowRight')
+    await expect(active).toHaveAttribute('alt', 'Photo 603')
+    await chat.locator('[data-ramka-chat-viewport]').evaluate((viewport) => {
+      viewport.scrollTop = -viewport.scrollHeight
+    })
+    await expect(overflowTile).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(group).toHaveCount(0)
+    await expect(overflowTile).toBeFocused()
+
+    const photoPage = await browser.newPage({
+      javaScriptEnabled: false,
+      viewport: { width: 390, height: 844 },
+    })
+    const sharedHref = href + '?photo=forest-5'
+    await photoPage.goto(sharedHref)
+    await expect(photoPage).toHaveURL(sharedHref)
+    await expect(photoPage).toHaveTitle(/Meadow crossing · Forest mornings/u)
+    await expect(photoPage.locator('meta[property="og:image:alt"]')).toHaveAttribute(
+      'content',
+      'Footpath through a meadow at sunset',
+    )
+    const shared = photoPage.getByRole('dialog', { name: 'Forest mornings by Theo Lindqvist' })
+    await expect(shared).toBeVisible()
+    await expect(shared.locator('[data-ramka-item][data-active] img')).toHaveAttribute(
+      'alt',
+      'Footpath through a meadow at sunset',
+    )
+    await photoPage.close()
     assert.deepEqual(errors, [])
     console.log(
       JSON.stringify({
@@ -69,6 +128,9 @@ for (const [engine, launcher, options] of [
         history: true,
         intercepted: true,
         hardReload: true,
+        curatedMobileNavigation: true,
+        sharedVirtualFocus: true,
+        shareableAlbumServerDocument: true,
         errors,
       }),
     )

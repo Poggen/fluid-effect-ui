@@ -41,6 +41,7 @@ export function CommandMenuFooter<Msg>(
     readonly size?: SizeVariant
     readonly mac?: boolean
     readonly inDialog?: boolean
+    readonly withTabs?: boolean
     readonly activeItem?: CommandMenuItem | undefined
     readonly hints?: ReadonlyArray<CommandMenuHint>
   },
@@ -48,6 +49,7 @@ export function CommandMenuFooter<Msg>(
   const compact = options.size === 'compact'
   const hints = options.hints ?? [
     { label: 'Select', keys: ['up', 'down'] },
+    ...(options.withTabs ? [{ label: 'Tabs', keys: ['left', 'right'] }] : []),
     ...(options.inDialog ? [{ label: 'Close', keys: 'esc' }] : []),
   ]
   return h.div

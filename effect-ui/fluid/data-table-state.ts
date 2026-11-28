@@ -12,7 +12,34 @@ export const DataTableValue = Schema.Union([
 export const DataTableRow = Schema.Struct({
   id: Schema.String,
   values: Schema.Record(Schema.String, DataTableValue),
+  parentId: Schema.optionalKey(Schema.String),
 })
+const Option = Schema.Struct({
+  value: Schema.String,
+  label: Schema.optionalKey(Schema.String),
+  color: Schema.optionalKey(Schema.Literals(['gray', 'blue', 'amber', 'green', 'red'])),
+})
+export const DataTableEditor = Schema.Union([
+  Schema.Struct({
+    type: Schema.Literal('text'),
+    placeholder: Schema.optionalKey(Schema.String),
+    link: Schema.optionalKey(Schema.Boolean),
+  }),
+  Schema.Struct({
+    type: Schema.Literal('number'),
+    placeholder: Schema.optionalKey(Schema.String),
+    options: Schema.optionalKey(Schema.Array(Schema.Finite)),
+  }),
+  Schema.Struct({ type: Schema.Literal('date'), placeholder: Schema.optionalKey(Schema.String) }),
+  Schema.Struct({
+    type: Schema.Literal('tags'),
+    placeholder: Schema.optionalKey(Schema.String),
+    options: Schema.optionalKey(Schema.Array(Schema.String)),
+    creatable: Schema.optionalKey(Schema.Boolean),
+  }),
+  Schema.Struct({ type: Schema.Literal('select'), options: Schema.Array(Option) }),
+])
+export type DataTableEditor = typeof DataTableEditor.Type
 export const DataTableColumn = Schema.Struct({
   id: Schema.String,
   header: Schema.String,
@@ -25,6 +52,14 @@ export const DataTableColumn = Schema.Struct({
     Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
   ),
   pin: Schema.optionalKey(Schema.Literals(['left', 'right'])),
+  editor: Schema.optionalKey(DataTableEditor),
+  hidden: Schema.optionalKey(Schema.Boolean),
+  hideable: Schema.optionalKey(Schema.Boolean),
+  lines: Schema.optionalKey(Schema.Literals([1, 2, 'wrap'])),
+  display: Schema.optionalKey(Schema.Literals(['dollars', 'euros', 'day', 'kilobytes', 'keys'])),
+  badges: Schema.optionalKey(
+    Schema.Record(Schema.String, Schema.Literals(['gray', 'blue', 'amber', 'green', 'red'])),
+  ),
 })
 export const TextOperator = Schema.Literals([
   'is',
@@ -59,16 +94,39 @@ export const Filters = Schema.Array(
   Schema.Struct({ id: Schema.String, value: DataTableFilterValue }),
 )
 export const Sorting = Schema.Array(Schema.Struct({ id: Schema.String, desc: Schema.Boolean }))
+export const TableColumns = Schema.Array(DataTableColumn)
+export const TableRows = Schema.Array(DataTableRow)
+const Cell = Schema.Struct({ rowId: Schema.String, columnId: Schema.String })
+const Move = Schema.Struct({
+  id: Schema.String,
+  target: Schema.String,
+  placement: Schema.Literals(['before', 'after']),
+})
+export type Move = typeof Move.Type
 export const DataTableProps = Schema.Struct({
   id: Schema.String,
   label: Schema.String,
-  rows: Schema.Array(DataTableRow),
-  columns: Schema.Array(DataTableColumn),
+  rows: TableRows,
+  columns: TableColumns,
   filters: Schema.optionalKey(Filters),
   sorting: Schema.optionalKey(Sorting),
   selectedIds: Schema.optionalKey(Schema.Array(Schema.String)),
   search: Schema.optionalKey(Schema.String),
   selectable: Schema.optionalKey(Schema.Boolean),
+  editable: Schema.optionalKey(Schema.Boolean),
+  resizable: Schema.optionalKey(Schema.Boolean),
+  reorderColumns: Schema.optionalKey(Schema.Boolean),
+  reorderRows: Schema.optionalKey(Schema.Boolean),
+  columnVisibility: Schema.optionalKey(Schema.Boolean),
+  expandedIds: Schema.optionalKey(Schema.Array(Schema.String)),
+  searchColumn: Schema.optionalKey(Schema.String),
+  searchPlaceholder: Schema.optionalKey(Schema.String),
+  showTitle: Schema.optionalKey(Schema.Boolean),
+  rowHover: Schema.optionalKey(Schema.Boolean),
+  showFilters: Schema.optionalKey(Schema.Boolean),
+  showSearch: Schema.optionalKey(Schema.Boolean),
+  history: Schema.optionalKey(Schema.Boolean),
+  batchShortcut: Schema.optionalKey(Schema.Boolean),
   disabled: Schema.optionalKey(Schema.Boolean),
   loading: Schema.optionalKey(Schema.Boolean),
   empty: Schema.optionalKey(Schema.Boolean),
@@ -93,6 +151,13 @@ export const DataTableEvents = UiSchema.TaggedEnum({
   SearchRequested: { search: Schema.String },
   PageRequested: { pageIndex: Schema.Natural },
   RowActionRequested: { rowId: Schema.String, action: Schema.String },
+  CellEditRequested: { ...Cell.fields, value: DataTableValue },
+  ColumnsRequested: { columns: TableColumns },
+  RowsRequested: { rows: TableRows },
+  ExpandedRequested: { expandedIds: Schema.Array(Schema.String) },
+  UndoRequested: {},
+  RedoRequested: {},
+  BatchActionRequested: {},
 })
 export const Message = UiSchema.TaggedEnum({
   FilterOpen: { id: Schema.NullOr(Schema.String) },
@@ -100,15 +165,48 @@ export const Message = UiSchema.TaggedEnum({
   FilterChanged: { id: Schema.String, value: Schema.NullOr(DataTableFilterValue) },
   FiltersToggled: {},
   ColumnOpen: { id: Schema.NullOr(Schema.String) },
-  Sorted: { id: Schema.String, direction: Schema.NullOr(Schema.Literals(['asc', 'desc'])) },
+  Sorted: {
+    id: Schema.String,
+    direction: Schema.NullOr(Schema.Literals(['asc', 'desc'])),
+    append: Schema.optionalKey(Schema.Boolean),
+  },
   Selected: { id: Schema.String, checked: Schema.Boolean },
   SelectedPage: { checked: Schema.Boolean },
+  SelectAll: { checked: Schema.Boolean },
+  SelectRange: {
+    from: Schema.String,
+    to: Schema.String,
+    previous: Schema.optionalKey(Schema.String),
+    checked: Schema.optionalKey(Schema.Boolean),
+  },
   Searched: { search: Schema.String },
   Paged: { pageIndex: Schema.Natural },
   ContextOpened: { triggerId: Schema.NullOr(Schema.String) },
   ContextClosed: {},
   ActionPicked: { action: Schema.String },
   Hovered: { id: Schema.NullOr(Schema.String) },
+  RowFocused: { id: Schema.String },
+  EditOpened: Cell.fields,
+  EditClosed: { ...Cell.fields, restore: Schema.Boolean },
+  EditCommitted: {
+    ...Cell.fields,
+    value: DataTableValue,
+    close: Schema.Boolean,
+    restore: Schema.Boolean,
+  },
+  Expanded: { id: Schema.String, expanded: Schema.Boolean },
+  Resize: { id: Schema.String, width: Schema.Finite },
+  ResizeStep: { id: Schema.String, delta: Schema.Finite },
+  ColumnMove: Move.fields,
+  ColumnStep: { id: Schema.String, step: Schema.Literals([-1, 1]) },
+  RowMove: Move.fields,
+  RowStep: { id: Schema.String, step: Schema.Literals([-1, 1]) },
+  ConfirmMove: { accept: Schema.Boolean },
+  ColumnsMenu: { open: Schema.Boolean },
+  ToggleColumn: { id: Schema.String },
+  Freeze: { id: Schema.String, pin: Schema.NullOr(Schema.Literals(['left', 'right'])) },
+  History: { redo: Schema.Boolean },
+  BatchRequested: {},
 })
 export type Message = typeof Message.Type
 export const Model = Schema.Struct({
@@ -116,14 +214,24 @@ export const Model = Schema.Struct({
   columnOpen: Schema.NullOr(Schema.String),
   contextRow: Schema.NullOr(Schema.String),
   activeRow: Schema.NullOr(Schema.String),
+  focusedRow: Schema.NullOr(Schema.String),
   filtersHidden: Schema.Boolean,
+  edit: Schema.NullOr(Cell),
+  focus: Schema.NullOr(Cell),
+  pendingMove: Schema.NullOr(Move),
+  columnsOpen: Schema.Boolean,
 })
 export type Model = typeof Model.Type
 export function text(value: typeof DataTableValue.Type | undefined) {
   return value == null ? '' : Array.isArray(value) ? value.join(' ') : String(value)
 }
 export const initialFilter: (column: DataTableColumn) => DataTableFilterValue = (column) => {
-  switch (column.filter) {
+  const kind =
+    column.filter ??
+    (column.editor?.type === 'select' || column.editor?.type === 'tags'
+      ? 'options'
+      : column.editor?.type)
+  switch (kind) {
     case 'number':
       return { kind: 'number' }
     case 'date':
@@ -189,8 +297,10 @@ export function matchingRows(props: DataTableProps) {
     .filter(
       (row) =>
         (!query ||
-          props.columns.some((column) =>
-            text(row.values[column.id]).toLowerCase().includes(query),
+          props.columns.some(
+            (column) =>
+              (!props.searchColumn || props.searchColumn === column.id) &&
+              text(row.values[column.id]).toLowerCase().includes(query),
           )) &&
         (props.filters ?? []).every((filter) => matches(row.values[filter.id], filter.value)),
     )

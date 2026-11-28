@@ -23,6 +23,10 @@ export type SelectOptions<Msg, R = never> = View.Child.Options<
   NoInfer<Msg>
 > &
   MenuPresentation & {
+    readonly groups?: ReadonlyArray<{
+      readonly label: string
+      readonly values: ReadonlyArray<string>
+    }>
     readonly ariaLabel: string
     readonly variant?: 'default' | 'borderless'
     readonly invalid?: boolean
@@ -37,6 +41,15 @@ export function Select<Msg, R = never>(h: Html.H<Msg>, options: SelectOptions<Ms
   const size = sizeMap[options.size ?? 'default']
   const shape = shapeMap[options.shape ?? 'rounded']
   const errorId = `${options.props.id ?? options.key ?? 'fluid-select'}-error`
+  // Keep native keyboard order and DOM order identical, even when group declarations overlap.
+  const groups: Array<{ label: string | undefined; items: Array<SelectProps['items'][number]> }> =
+    []
+  for (const item of options.props.items) {
+    const label = options.groups?.find((group) => group.values.includes(item.value))?.label
+    const previous = groups[groups.length - 1]
+    if (previous !== undefined && previous.label === label) previous.items.push(item)
+    else groups.push({ label, items: [item] })
+  }
   return NativeSelect(h, {
     ...options,
     props: {
@@ -111,29 +124,42 @@ export function Select<Msg, R = never>(h: Html.H<Msg>, options: SelectOptions<Ms
               })
               .class(cn(panelClass(options), 'max-h-[min(300px,var(--available-height))]'))
               .children(
-                options.props.items.map((item) =>
-                  parts
-                    .item({ element: h.div, value: item.value })
-                    .attrs({ 'data-fluid-dropdown-row': '', 'data-value': item.value })
-                    .class(rowClass(options))
-                    .children(
-                      options.renderIcon?.(item),
-                      parts
-                        .itemText(h.div)
-                        .class(
-                          'flex-1 min-w-0 truncate [text-box:trim-both_cap_alphabetic] py-1 -my-1',
-                        )
-                        .children(item.label),
-                      h.span
-                        .class('shrink-0')
-                        .style({ width: `${size.icon}px` })
-                        .children(
+                groups.flatMap(({ label, items }, index) => {
+                  const rows = items.map((item) =>
+                    parts
+                      .item({ element: h.div, value: item.value })
+                      .attrs({ 'data-fluid-dropdown-row': '', 'data-value': item.value })
+                      .class(rowClass(options))
+                      .children(
+                        options.renderIcon?.(item),
+                        parts
+                          .itemText(h.div)
+                          .class(
+                            'flex-1 min-w-0 truncate [text-box:trim-both_cap_alphabetic] py-1 -my-1',
+                          )
+                          .children(item.label),
+                        h.span
+                          .class('shrink-0')
+                          .style({ width: `${size.icon}px` })
+                          .children(
+                            parts
+                              .itemIndicator({ element: h.span, value: item.value })
+                              ?.children(checkIcon(h, size.icon)),
+                          ),
+                      ),
+                  )
+                  return label === undefined
+                    ? rows
+                    : [
+                        parts.group({ element: h.div, group: String(index) }).children(
                           parts
-                            .itemIndicator({ element: h.span, value: item.value })
-                            ?.children(checkIcon(h, size.icon)),
+                            .groupLabel({ element: h.div, group: String(index) })
+                            .class('px-2 py-1 text-xs text-muted-foreground')
+                            .children(label),
+                          rows,
                         ),
-                    ),
-                ),
+                      ]
+                }),
               ),
           ),
         options.error &&

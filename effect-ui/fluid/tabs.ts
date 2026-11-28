@@ -92,6 +92,8 @@ export function Tabs<Msg, R = never>(h: Html.H<Msg>, props: TabsProps<Msg, R>) {
                   .class(
                     cn(
                       'fluid-tabs-item relative z-10 flex items-center cursor-pointer bg-transparent border-none outline-none',
+                      '[[data-tabs-selected-pill][hidden]~&]:aria-selected:bg-active',
+                      !selected && '[&:not([aria-disabled=true])]:hover:bg-foreground/5',
                       'aria-disabled:opacity-50 aria-disabled:cursor-default focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
                       size.control,
                       size.px,

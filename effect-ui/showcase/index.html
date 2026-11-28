@@ -6,6 +6,37 @@
     <link rel="icon" href="data:," />
     <!--title-->
     <!--route-css-->
+    <!--route-preload-->
+    <script>
+      ;(() => {
+        const clicks = []
+        const capture = (event) => {
+          if (event.defaultPrevented || !event.isTrusted || event.button !== 0) return
+          const button =
+            event.target instanceof Element && event.target.closest('button[type="button"]')
+          const app = document.getElementById('app')
+          if (
+            !button ||
+            !app?.contains(button) ||
+            app.hasAttribute('data-adopted') ||
+            button.disabled
+          )
+            return
+          event.preventDefault()
+          event.stopImmediatePropagation()
+          if (clicks.length < 8) clicks.push(button)
+        }
+        document.addEventListener('click', capture, true)
+        document.addEventListener(
+          'showcase:adopted',
+          () => {
+            document.removeEventListener('click', capture, true)
+            for (const button of clicks) if (button.isConnected) button.click()
+          },
+          { once: true },
+        )
+      })()
+    </script>
   </head>
   <body>
     <div id="app"><!--app-html--></div>

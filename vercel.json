@@ -19,5 +19,28 @@
       ]
     }
   ],
-  "cleanUrls": true
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/ramka/lightbox",
+      "has": [
+        {
+          "type": "query",
+          "key": "photo",
+          "value": "^(?<photo>mountains-[1-7]|forest-[1-7]|oldtown-[1-5]|coast-[1-6]|fog-[1-4]|city-[1-5])$"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "ramka-photo"
+        },
+        {
+          "type": "query",
+          "key": "ramka-route"
+        }
+      ],
+      "destination": "/ramka/album-share/:photo"
+    }
+  ]
 }

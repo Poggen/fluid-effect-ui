@@ -3,7 +3,7 @@ import { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
 import { Appearance } from './preferences'
 import { narrative } from './system-docs-narrative'
-import { systemDemo, systemSupplement } from './system-docs-demos'
+import { systemSupplement } from './system-docs-demos'
 
 export const SystemDoc = Schema.Literals([
   'fluid-hover',
@@ -17,23 +17,19 @@ export const SystemDoc = Schema.Literals([
 ])
 export type SystemDoc = typeof SystemDoc.Type
 
-export const systemDocGaps: Readonly<Record<SystemDoc, string>> = {
+export const systemDocGaps: Readonly<Record<Exclude<SystemDoc, 'reveal' | 'motion'>, string>> = {
   'fluid-hover':
-    'The checked blink/glide comparison, nearest-dot math, 3-axis grid, split-list and 200-row measurement demonstrations used the historical Foldkit implementation. The native menu below demonstrates the available shared hover treatment; it does not replace those measurements.',
-  motion:
-    'The checked spring tracks and side-by-side modal exit comparison used the historical motion and presence owners. The native dialog below exercises the available Effect UI dialog; it does not reproduce the timing comparison.',
-  reveal:
-    'The checked replay, Default/Subtle tabs, skeleton/data swap and scroll-owned landing/product demonstrations used the historical Foldkit implementation. The static specimen below uses the same shipped reveal CSS, without those original controls.',
+    'The cursors demonstrate the same nearest-row behavior as a mouse. The 200-row list measures the actual pick and changes to the highlight’s layout.',
   scrollbars:
-    'The native ScrollArea below replaces the primitive. The checked problem comparison, horizontal-overflow and double-overflow demonstrations have not been ported to this editorial page.',
+    'These examples use native Effect UI ScrollArea. The comparison pauses while the reader uses either list or has reduced motion enabled.',
   sizes:
-    'The native toolbar below uses explicit size props. The checked live hover/focus token measurement and SizeProvider presentation context have not been ported. This cohort has no SizeProvider export.',
+    'The region owner supplies explicit size props to its controls and menus. The inspector measures the actual control geometry on pointer hover or keyboard focus.',
   skill:
-    'The checked generic/Fluid tab, menu and clipboard comparison used the historical Foldkit implementation. The upstream agent skill is not an Effect UI install contract.',
+    'The examples compare generic controls with the Fluid implementations. Both copy controls write to the clipboard only when activated.',
   surfaces:
-    'The checked draggable nesting ladder, invite dialog and color picker demonstrations used the historical presentation context. The native Elevated example below demonstrates nested levels and independently set shadows through explicit presentation props.',
+    'The native previews use explicit presentation props for nesting. The invite demo keeps its email and role selections local.',
   typography:
-    'The five-style table and spacing reference are preserved below. The checked font picker, editable markdown, optical-weight, rolling count, trim and wrapping comparisons used the historical Foldkit implementation and are not mounted here. F/S shortcuts are not installed in this preview.',
+    'The live text measurements use the active browser font and size. Markdown editing uses vanilla Tiptap, and its Inspect control shows the selected block’s line boxes and top margin.',
 }
 
 const headingId = (title: string) =>
@@ -45,6 +41,7 @@ const headingId = (title: string) =>
 export const SystemDocs = Html.component({
   name: 'Showcase.SystemDocs',
   props: Schema.Struct({ slug: SystemDoc, appearance: Appearance }),
+  slots: ['typographyHeadingFont'],
   model: Schema.Void,
   message: Schema.Never,
 }).make({
@@ -71,9 +68,10 @@ export const SystemDocs = Html.component({
             .id(headingId(section.title))
             .class('flex flex-col gap-4 pt-6')
             .children(
-              h.h2
-                .class('-mb-2 text-site-title text-foreground leading-none')
-                .children(section.title),
+              !(slug === 'reveal' && section.title === 'Setup and behavior') &&
+                h.h2
+                  .class('-mb-2 text-site-title text-foreground leading-none')
+                  .children(section.title),
               section.paragraphs.map((paragraph) =>
                 h.p.class('text-site-body text-muted-foreground').children(paragraph),
               ),
@@ -91,18 +89,25 @@ export const SystemDocs = Html.component({
                   .children(
                     h.h3.class('text-site-subtitle text-foreground').children(title),
                     h.p.class('text-site-body text-muted-foreground').children(paragraph),
+                    slug === 'surfaces' ? systemSupplement(h, slug, title, appearance) : undefined,
+                    (slug === 'typography' || slug === 'skill') &&
+                      systemSupplement(h, slug, title, appearance),
                   ),
               ),
+              slug === 'typography' &&
+                section.title === 'Heading font' &&
+                h.slots.typographyHeadingFont,
               systemSupplement(h, slug, section.title, appearance),
             ),
         ),
-        systemDemo(h, slug, appearance),
-        h.details
-          .class('text-site-body text-muted-foreground')
-          .children(
-            h.summary.class('cursor-pointer text-foreground').children('Effect UI port notes'),
-            h.p.attr('data-system-gap', slug).children(systemDocGaps[slug]),
-          ),
+        slug !== 'reveal' &&
+          slug !== 'motion' &&
+          h.details
+            .class('text-site-body text-muted-foreground')
+            .children(
+              h.summary.class('cursor-pointer text-foreground').children('Effect UI port notes'),
+              h.p.attr('data-system-gap', slug).children(systemDocGaps[slug]),
+            ),
         h.nav
           .attr('aria-label', 'System pages')
           .class('flex flex-wrap gap-x-4 gap-y-2 text-site-caption')
