@@ -182,7 +182,7 @@ for (const [name, launch, options] of [
         await expect(line).not.toBeInViewport()
         await expect(linePreview).toHaveCount(0)
         await line.scrollIntoViewIfNeeded()
-        await expect(lineChart).toBeVisible()
+        await linePreview.locator('[data-chart-surface] svg[role="img"]').waitFor()
         const input = gallery.locator('[data-component="fluid/input"]').getByRole('textbox')
         await gallery.locator('[data-component="fluid/input"]').scrollIntoViewIfNeeded()
         await input.fill('you@example.com')
