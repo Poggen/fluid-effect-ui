@@ -18,6 +18,7 @@ change can reset the page index while retaining the selection.
 | `SortingRequested`                | Apply `sorting`.                                                                  |
 | `SelectionRequested`              | Apply `selectedIds`.                                                              |
 | `SearchRequested`                 | Apply `search`.                                                                   |
+| `PageSizeRequested`               | Apply `pageSize` and `pageIndex` together.                                        |
 | `PageRequested`                   | Apply `pageIndex`.                                                                |
 | `CellEditRequested`               | Update the value for `rowId` and `columnId`.                                      |
 | `ColumnsRequested`                | Apply the proposed column widths, order or visibility.                            |
@@ -26,6 +27,17 @@ change can reset the page index while retaining the selection.
 | `RowActionRequested`              | Run the named action for the stable row ID.                                       |
 | `UndoRequested` / `RedoRequested` | Apply an undo or redo to parent-owned history. Enable with `history`.             |
 | `BatchActionRequested`            | Open parent-owned actions for the current selection. Enable with `batchShortcut`. |
+
+Pass `pageSizes` alongside `pageSize` to expose a rows-per-page picker. When the
+size changes, the requested zero-based page still contains the previous first
+row. Pass the accepted size and page back together.
+
+Use `slots.toolbarEnd` for an action beside the table's tools, and
+`slots.beforeTable` for a view control beneath the toolbar. `showFooter: false`
+hides the row summary and pagination. In the icon toolbar, set
+`searchCollapsible: false` to keep search expanded. `filtersInitiallyHidden`
+starts with the active chips tucked away while the filters still apply.
+Set `emptyState` for context-specific empty text.
 
 Rows use `{ id, values, parentId? }`. A child references its parent's stable ID.
 Values can be strings, finite numbers, booleans, null or string arrays.

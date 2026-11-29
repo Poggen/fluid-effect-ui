@@ -21,6 +21,8 @@ InputMessage(h, {
 })
 ```
 
+Set `MessageFile.previewUrl` to a site-relative or HTTP(S) image URL to show an attachment tile. The caller owns the preview resource. `fileTrigger: "focus-only"` keeps the picker keyboard-reachable in a drag-and-drop layout.
+
 Exports: `InputMessage`, `InputMessageWithActions`, `InputMessageProps`, `InputMessageEvents`, `MessageFile`, `QueuedMessage`. Composition parts are in `input-message-parts.ts`; optional capability owner is `InputMessageFiles` in `input-message-files.ts`.
 
 ## Ownership and install contract

@@ -7,7 +7,7 @@ import { DateTime, Schema, Stream } from 'effect'
 import { calendarContent } from './calendar-parts.js'
 import { sizeMap } from './lib/size.js'
 import { cn } from './lib/utils.js'
-import { shapeMap } from './lib/shape.js'
+import { popupShape, shapeMap } from './lib/shape.js'
 import { datePickerLabelSizer } from './date-picker-label.js'
 import { DatePickerTextField } from './date-picker-field.js'
 import { parsePickerRange } from './date-picker-parse.js'
@@ -271,6 +271,7 @@ export const RangeDatePicker = Html.component({
               h.props.variant === 'outline' &&
                 cn(
                   'gap-0.5 border border-border p-0.5',
+                  h.props.compact ? 'min-w-32' : 'min-w-40',
                   shapeMap[h.props.shape ?? 'rounded'].input,
                 ),
               h.props.className,
@@ -285,6 +286,8 @@ export const RangeDatePicker = Html.component({
                     cn(
                       'inline-flex items-center gap-1.5 rounded px-2 hover:bg-hover focus-within:ring-1 focus-within:ring-[color:var(--focus-ring,#6B97FF)]',
                       h.props.compact ? 'h-6 text-[12px]' : 'h-7 text-[13px]',
+                      h.props.variant === 'outline' &&
+                        (h.props.compact ? 'h-[22px] flex-1' : 'h-[30px] flex-1'),
                     ),
                   )
                   .children(
@@ -330,23 +333,44 @@ export const RangeDatePicker = Html.component({
                         cn(
                           'group/date-picker relative inline-flex items-center gap-2 border border-border bg-transparent p-0.5 rounded-lg min-w-[160px] text-[13px] outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] disabled:opacity-50 disabled:cursor-default',
                           h.props.variant === 'ghost' && 'border-transparent hover:bg-hover',
-                          h.props.variant === 'outline' && 'min-w-0 border-0 hover:bg-hover',
                           h.props.shape !== undefined && shapeMap[h.props.shape].input,
                           h.props.compact ? 'h-7' : 'h-8',
+                          h.props.variant === 'outline' &&
+                            cn(
+                              'min-w-0 flex-1 gap-1.5 border-0 hover:bg-hover',
+                              h.props.compact ? 'h-[22px] px-1.5' : 'h-[30px] px-2',
+                              {
+                                sharp: 'rounded-none',
+                                rounded: 'rounded-[5px]',
+                                pill: 'rounded-[17px]',
+                              }[h.props.shape ?? 'rounded'],
+                            ),
                         ),
                       ),
                   })
                   .children(
-                    h.props.variant !== 'ghost' &&
-                      h.span.class('px-2').children(calendarIcon(h, h.props.compact === true)),
+                    h.props.variant === 'outline'
+                      ? calendarIcon(h, h.props.compact === true)
+                      : h.props.variant !== 'ghost' &&
+                          h.span.class('px-2').children(calendarIcon(h, h.props.compact === true)),
                     h.span
                       .class(
-                        h.props.variant === 'ghost'
-                          ? 'inline-grid px-2 whitespace-nowrap'
-                          : 'inline-grid pr-2 whitespace-nowrap',
+                        cn(
+                          'inline-grid items-center whitespace-nowrap text-left tabular-nums',
+                          h.props.variant === 'ghost'
+                            ? 'px-2'
+                            : h.props.variant === undefined && 'pr-2',
+                        ),
                       )
                       .children(
-                        h.span.class('col-start-1 row-start-1').children(label(h.props)),
+                        h.span
+                          .class(
+                            cn(
+                              'col-start-1 row-start-1 [text-box:trim-both_cap_alphabetic]',
+                              h.props.value === null && 'text-muted-foreground',
+                            ),
+                          )
+                          .children(label(h.props)),
                         datePickerLabelSizer(h, {
                           today: h.props.today,
                           dates:
@@ -376,7 +400,10 @@ export const RangeDatePicker = Html.component({
                         'data-reduced-motion': h.props.reducedMotion ?? 'user',
                       })
                       .class(
-                        'fluid-date-popup rounded-xl border border-border bg-background text-foreground shadow-lg outline-none max-h-[min(560px,var(--available-height,560px))] overflow-y-auto p-2',
+                        cn(
+                          'fluid-date-popup select-none bg-surface-3 p-1 text-foreground shadow-surface-3 outline-none max-h-[min(560px,var(--available-height,560px))] overflow-y-auto',
+                          popupShape(h.props.shape ?? 'rounded').container,
+                        ),
                       ),
                   )
                   .children(
@@ -402,7 +429,7 @@ export const RangeDatePicker = Html.component({
                           h.div
                             .class(
                               cn(
-                                'flex gap-1 max-sm:flex-col',
+                                'flex max-sm:flex-col',
                                 h.props.orientation === 'vertical' && 'flex-col',
                               ),
                             )

@@ -82,12 +82,17 @@ export const overlayExampleCatalog = {
       description:
         '3 widths: sm for a confirmation, lg for a short form, xl for a layout of its own.',
     },
-    { id: 'sidebar', title: 'With a sidebar' },
+    {
+      id: 'sidebar',
+      title: 'With a sidebar',
+      description:
+        'The extra-wide dialog uses a sidebar on desktop and a section picker on small screens.',
+    },
   ],
   tooltip: [
     { id: 'basic', title: 'Basic' },
     { id: 'placement', title: 'Placement' },
-    { id: 'rich', title: 'Rich content' },
+    { id: 'rich', title: 'Rich Content' },
     { id: 'shortcut', title: 'Keyboard shortcut' },
     {
       id: 'group',
@@ -113,14 +118,36 @@ export const overlayExampleCatalog = {
     { id: 'layout-inset', title: 'Layouts — Inset', layout: 'full' },
     { id: 'nesting', title: 'Nesting', layout: 'full' },
     { id: 'actions', title: 'Actions & badges', layout: 'full' },
-    { id: 'basic', title: 'Header & footer', layout: 'full' },
-    { id: 'header-vertical', title: 'Header & footer — Vertical stacking', layout: 'full' },
-    { id: 'header-horizontal', title: 'Header & footer — Horizontal stacking', layout: 'full' },
-    { id: 'callout-inlines', title: 'Callouts — Stacked inlines', layout: 'full' },
-    { id: 'callout-banners', title: 'Callouts — Stacked banners', layout: 'full' },
-    { id: 'inset', title: 'Resize, collapse & peek', layout: 'full' },
-    { id: 'collapse-hover', title: 'Resize, collapse & peek — On hover', layout: 'full' },
-    { id: 'collapse-click', title: 'Resize, collapse & peek — On click', layout: 'full' },
+    {
+      id: 'header-vertical',
+      title: 'Header & footer',
+      description: 'Stack the header and footer content vertically or horizontally.',
+      caption: 'Vertical stacking',
+      layout: 'full',
+    },
+    {
+      id: 'header-horizontal',
+      title: 'Horizontal stacking',
+      caption: 'Horizontal stacking',
+      layout: 'full',
+    },
+    {
+      id: 'callout-inlines',
+      title: 'Callouts',
+      description: 'Elevate and promote news with stackable banners or inlines.',
+      caption: 'Stacked inlines',
+      layout: 'full',
+    },
+    { id: 'callout-banners', title: 'Stacked banners', caption: 'Stacked banners', layout: 'full' },
+    {
+      id: 'collapse-hover',
+      title: 'Resize, collapse & peek',
+      description:
+        'Drag to resize, click to collapse, or press [. Open the sidebar on click or hover.',
+      caption: 'On hover',
+      layout: 'full',
+    },
+    { id: 'collapse-click', title: 'On click', caption: 'On click', layout: 'full' },
     { id: 'settings', title: 'Inside a dialog' },
     { id: 'icon-rail', title: 'No icon rail version?', layout: 'full' },
     { id: 'alignment', title: 'Functional and perfectly aligned', layout: 'full' },
@@ -131,9 +158,22 @@ export const overlayExampleCatalog = {
   ],
   'command-menu': [
     { id: 'playground', title: 'Playground' },
-    { id: 'basic', title: 'Basic' },
-    { id: 'details', title: 'Descriptions, shortcuts, disabled rows' },
-    { id: 'suggestions', title: 'Suggestions' },
+    {
+      id: 'basic',
+      title: 'Basic',
+      description: 'Type to filter, use the arrow keys to move, and press Enter to run a command.',
+    },
+    {
+      id: 'details',
+      title: 'Descriptions, shortcuts, disabled rows',
+      description: 'Arrow keys skip disabled rows. Type clipboard to match a command by keyword.',
+    },
+    {
+      id: 'suggestions',
+      title: 'Suggestions',
+      description:
+        'Recent commands appear first until you type. The remaining matches stay in their groups.',
+    },
     {
       id: 'tabs',
       title: 'Tabs',

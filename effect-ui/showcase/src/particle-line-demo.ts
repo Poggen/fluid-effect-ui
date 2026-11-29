@@ -72,7 +72,7 @@ export const ParticleLineDemo = Html.component({
       },
       { dataKey: 'visitors', label: 'Visitors', effect, ...primary },
     ]
-    return h.div.class('min-w-0 space-y-3 p-4').children(
+    return h.div.class('mx-auto w-full min-w-0 max-w-[684px] space-y-3 px-5 py-4 sm:px-4').children(
       Button(h, {
         variant: 'secondary',
         buttonSize: 'compact',

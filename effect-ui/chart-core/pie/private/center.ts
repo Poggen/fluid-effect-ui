@@ -50,6 +50,9 @@ export function createPolarCenter() {
 
   return {
     node,
+    setReducedMotion(reducedMotion: boolean) {
+      flow.animated = !reducedMotion
+    },
     update(
       options: CenterOptions,
       radius: number,

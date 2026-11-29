@@ -67,7 +67,7 @@ const ObserveProgress = Mount.makeStream(
             const reduce = () => props.reducedMotion ?? motion.matches
             const paint = () => {
               const track = root.querySelector<HTMLElement>('[data-carousel-fill]')
-              if (track) track.style.transform = fill(props.progress ?? (reduce() ? 1 : progress))
+              if (track) track.style.transform = fill(props.progress ?? progress)
             }
             const shouldPlay = () =>
               visible && !doc.hidden && !paused() && !waiting && !reduce() && canPlay(props)
@@ -210,7 +210,7 @@ export const CarouselDots = Html.component({
                             `absolute inset-0 ${round} bg-[color-mix(in_oklab,var(--foreground),transparent_60%)]`,
                           )
                           .style({
-                            transform: fill(p.progress ?? (canPlay(p) && !p.reducedMotion ? 0 : 1)),
+                            transform: fill(p.progress ?? (canPlay(p) ? 0 : 1)),
                           }),
                     ),
                 )

@@ -12,6 +12,7 @@ import { SharedLightbox } from '../../ramka/examples/shared-lightbox'
 import { Routes } from './routes'
 
 const Photos = Component.provide(PhotoExamples, photoEnvironmentLayer)
+const articleWidth = 'mx-auto w-full max-w-4xl px-6 md:px-10'
 
 const Message = UiSchema.TaggedEnum({
   LocationChanged: { sameDocument: Schema.Boolean },
@@ -80,26 +81,30 @@ export const RamkaDemos = Html.component({
   },
   view: (h, sameDocument) =>
     h.div.class('space-y-16').children(
-      h.h1.class('text-3xl font-semibold tracking-tight').children('Lightbox'),
+      h.h1.class(`${articleWidth} text-3xl font-semibold tracking-tight`).children('Lightbox'),
       Photos(h, { key: 'photos', props: {} }),
-      CuratedGrid(h, { key: 'curated-grid' }),
-      ShareableAlbums(h, {
-        key: 'shareable-albums',
-        props: { photoId: h.props.route.search.photo ?? null },
-        onEmit: (event) => Message.Album({ event }),
-      }),
-      SharedLightbox(h, { key: 'shared-lightbox' }),
+      h.div.class(`${articleWidth} space-y-16`).children(
+        CuratedGrid(h, { key: 'curated-grid' }),
+        ShareableAlbums(h, {
+          key: 'shareable-albums',
+          props: { photoId: h.props.route.search.photo ?? null },
+          onEmit: (event) => Message.Album({ event }),
+        }),
+        SharedLightbox(h, { key: 'shared-lightbox' }),
+      ),
       FeedExample(h, { key: 'feed' }),
-      RoutingExamples(h, {
-        key: 'routing',
-        props: {
-          syncedId: h.props.route.search['ramka-photo'] ?? null,
-          interceptedId: h.props.route.search['ramka-route'] ?? null,
-          sameDocument,
-        },
-        onEmit: (event) => Message.Routing({ event }),
-      }),
-      EditorialExamples(h, { key: 'editorial', props: {} }),
-      ModelExamples(h, { key: 'models' }),
+      h.div.class(`${articleWidth} space-y-16`).children(
+        RoutingExamples(h, {
+          key: 'routing',
+          props: {
+            syncedId: h.props.route.search['ramka-photo'] ?? null,
+            interceptedId: h.props.route.search['ramka-route'] ?? null,
+            sameDocument,
+          },
+          onEmit: (event) => Message.Routing({ event }),
+        }),
+        EditorialExamples(h, { key: 'editorial', props: {} }),
+        ModelExamples(h, { key: 'models' }),
+      ),
     ),
 })

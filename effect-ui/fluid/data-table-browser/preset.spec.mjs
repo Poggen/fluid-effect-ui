@@ -45,3 +45,21 @@ test('table rail configuration shares a validated URL and generates matching nat
     0,
   )
 })
+
+test('changing page size keeps the previous first row in view', async ({ page }) => {
+  await page.goto('/?variant=playground')
+  const table = page.getByRole('region', { name: 'Components', exact: true })
+  await table.getByRole('button', { name: 'Next page' }).click()
+  await expect(table.getByText('Page 2 of 4', { exact: true })).toBeVisible()
+
+  const bodyRows = table.locator('tbody tr')
+  const firstHeading = await bodyRows.first().locator('td[data-grid-column=name]').innerText()
+  const sizes = table.getByRole('combobox', { name: 'Rows per page' })
+  await sizes.press('Enter')
+  await page.getByRole('option', { name: '20', exact: true }).click()
+
+  await expect(table.getByText('Page 1 of 2', { exact: true })).toBeVisible()
+  await expect(bodyRows).toHaveCount(20)
+  await expect(table.getByText(firstHeading, { exact: true })).toBeVisible()
+  await expect(sizes).toBeFocused()
+})

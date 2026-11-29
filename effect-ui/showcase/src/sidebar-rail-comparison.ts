@@ -102,18 +102,15 @@ const ObserveRail = Mount.makeStream(
       }),
     ),
 )
-const Message = UiSchema.TaggedEnum({ Frame: Frame.fields, Paused: {} })
+const Message = UiSchema.TaggedEnum({ Frame: Frame.fields })
 export const SidebarRailComparison = Html.component({
   name: 'Showcase.SidebarRailComparison',
-  props: Schema.Struct({ appearance: Appearance }),
-  model: Schema.Struct({ phase: Phase, reduced: Schema.Boolean, paused: Schema.Boolean }),
+  props: Schema.Struct({ appearance: Appearance, paused: Schema.Boolean }),
+  model: Frame,
   message: Message,
 }).make({
-  init: () => ({ phase: 'rest', reduced: false, paused: false }),
-  update: {
-    Frame: ($, frame) => $.evolve(frame),
-    Paused: ($) => $.evolve({ paused: !$.model.paused }),
-  },
+  init: () => ({ phase: 'rest', reduced: false }),
+  update: { Frame: ($, frame) => $.evolve(frame) },
   view: (h, model) => {
     const phase = model.reduced ? 'hover-1' : model.phase
     const index = phase.startsWith('hover-') ? Number(phase.slice(6)) : null
@@ -150,22 +147,9 @@ export const SidebarRailComparison = Html.component({
     const panelClass = `relative z-20 h-80 overflow-hidden border border-border bg-background ${container}`
     return h.div
       .attrs({ 'data-rail-phase': phase, 'data-rail-reduced': String(model.reduced) })
-      .onMount(ObserveRail({ paused: model.paused }).pipe(Mount.map(Message.Frame)))
-      .class('w-full min-w-0 space-y-3 p-4')
+      .onMount(ObserveRail({ paused: h.props.paused }).pipe(Mount.map(Message.Frame)))
+      .class('w-full min-w-0 px-4 py-4 sm:px-8 sm:py-12')
       .children(
-        h.div.class('flex justify-end').children(
-          h.button
-            .attrs({
-              type: 'button',
-              'aria-label': model.paused ? 'Play rail comparison' : 'Pause rail comparison',
-              'aria-pressed': String(model.paused),
-            })
-            .class(
-              'rounded px-2 py-1 text-site-caption text-muted-foreground hover:bg-hover focus-visible:ring-1',
-            )
-            .on('click', Message.Paused())
-            .children(model.paused ? 'Play' : 'Pause'),
-        ),
         h.div
           .class(
             'flex w-full flex-col items-center gap-6 sm:flex-row sm:items-start sm:justify-center',

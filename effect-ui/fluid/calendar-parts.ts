@@ -5,6 +5,7 @@ import type { Calendar } from '@effect/ui-kit'
 import { DateTime } from 'effect'
 import { fontWeights } from './lib/font-weight.js'
 import { shapeMap } from './lib/shape.js'
+import { typeClass } from './lib/type-scale.js'
 import { ObserveFluidHover, fluidHoverClasses } from './fluid-hover-motion.js'
 import { cn } from './lib/utils.js'
 
@@ -19,6 +20,7 @@ export interface CalendarAppearance<Msg = never> {
   readonly booked?: (date: DateTime.Utc) => boolean
   readonly dayDetail?: (date: DateTime.Utc) => View.Input<Msg>
   readonly showWeekNumber?: boolean
+  readonly showOutsideDays?: boolean
   readonly firstDayOfWeek?: Weekday | undefined
   readonly locale?: string | ReadonlyArray<string> | undefined
   readonly orientation?: 'auto' | 'horizontal' | 'vertical' | undefined
@@ -74,6 +76,10 @@ export function calendarContent<Msg>(
   const stacked = props.orientation === 'vertical' && calendar.months.length > 1
   const twoUp = !stacked && calendar.months.length > 1
   const autoStack = (props.orientation === undefined || props.orientation === 'auto') && twoUp
+  const hideOutsideDays = !(props.showOutsideDays ?? calendar.months.length === 1)
+  const captionType = typeClass('caption', props.compact ? 'compact' : 'default')
+  const weekdayCell = cn('fluid-calendar-weekday', captionType)
+  const weekdayLabel = (weekday: string) => Array.from(weekday).slice(0, 2).join('')
   const navigate = (direction: 'previous' | 'next') => {
     const previous = direction === 'previous'
     const ownership = previous ? calendar.previous : calendar.next
@@ -85,7 +91,7 @@ export function calendarContent<Msg>(
         })
         .class(
           cn(
-            'relative z-[1] inline-grid size-[var(--cell-size)] shrink-0 place-items-center text-foreground outline-none transition-colors duration-80 hover:bg-hover disabled:pointer-events-none disabled:opacity-40 focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] motion-reduce:transition-none',
+            'relative z-[1] inline-grid size-[var(--cell-size)] shrink-0 place-items-center text-muted-foreground outline-none transition-colors duration-80 hover:bg-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-40 focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] motion-reduce:transition-none',
             shapeMap[props.shape ?? 'rounded'].button,
           ),
         ),
@@ -122,10 +128,11 @@ export function calendarContent<Msg>(
       'data-fluid-hover-root': '',
       'data-calendar-cell-size': String(props.cellSize ?? (props.compact ? 32 : 36)),
       'data-reduced-motion': props.reducedMotion ?? 'user',
+      'data-hide-outside-days': hideOutsideDays ? '' : undefined,
     })
     .class(
       cn(
-        'fluid-native-calendar relative inline-flex max-w-full flex-col gap-2 select-none text-foreground',
+        'fluid-native-calendar relative inline-flex max-w-full flex-col bg-inherit p-2 select-none text-foreground',
         props.className,
       ),
     )
@@ -140,16 +147,28 @@ export function calendarContent<Msg>(
             props.shape === undefined ? 'rounded-full' : shapeMap[props.shape].button,
           ),
         ),
+      (stacked || autoStack) &&
+        h.div
+          .attr('aria-hidden', 'true')
+          .class(cn('sticky top-0 z-[2] flex bg-inherit', autoStack && 'hidden max-sm:flex'))
+          .children(
+            props.showWeekNumber && h.span.class(weekColumn),
+            calendar.weekdays.map((weekday) =>
+              h.span
+                .class(cn(weekdayCell, 'grid shrink-0 place-items-center'))
+                .children(weekdayLabel(weekday.short)),
+            ),
+          ),
       h.div
         .attr('data-calendar-orientation', props.orientation ?? 'auto')
         .class(
           cn(
             'flex max-w-full gap-6',
-            props.orientation === 'vertical'
-              ? 'flex-col'
+            stacked
+              ? 'flex-col gap-4 pt-4'
               : props.orientation === 'horizontal'
                 ? 'flex-nowrap overflow-x-auto'
-                : 'flex-wrap max-sm:flex-col',
+                : autoStack && 'flex-wrap max-sm:flex-col max-sm:gap-4 max-sm:pt-4',
           ),
         )
         .children(
@@ -220,25 +239,17 @@ export function calendarContent<Msg>(
                         .children(navigate('previous'), navigate('next')),
                   ),
                 month.grid(h.table.class('border-collapse')).children(
-                  h.thead
-                    .class(
-                      props.orientation === 'vertical' && monthIndex > 0
-                        ? 'sr-only'
-                        : autoStack && monthIndex > 0
-                          ? 'max-sm:sr-only'
-                          : '',
-                    )
-                    .children(
-                      h.tr.children(
-                        props.showWeekNumber &&
-                          h.th.attr('aria-label', 'Week number').class(weekColumn),
-                        calendar.weekdays.map((weekday, index) =>
-                          calendar
-                            .weekday({ element: h.th.class('fluid-calendar-weekday'), index })
-                            .children(weekday.short),
-                        ),
+                  h.thead.class(stacked ? 'sr-only' : autoStack ? 'max-sm:sr-only' : '').children(
+                    h.tr.children(
+                      props.showWeekNumber &&
+                        h.th.attr('aria-label', 'Week number').class(weekColumn),
+                      calendar.weekdays.map((weekday, index) =>
+                        calendar
+                          .weekday({ element: h.th.class(weekdayCell), index })
+                          .children(weekdayLabel(weekday.short)),
                       ),
                     ),
+                  ),
                   h.tbody.children(
                     month.weeks.map((week, index) =>
                       h.tr.key(String(index)).children(
@@ -247,8 +258,11 @@ export function calendarContent<Msg>(
                           h.th
                             .attrs({ scope: 'row', 'data-slot': 'calendar-week-number' })
                             .class(
-                              weekColumn +
-                                ' text-center text-[11px] font-normal tabular-nums text-muted-foreground opacity-60',
+                              cn(
+                                weekColumn,
+                                captionType,
+                                'text-center font-normal tabular-nums text-muted-foreground opacity-60',
+                              ),
                             )
                             .children(String(weekNumber(week[0], weekStartsOn, minimumDays))),
                         week.map((date) => {
@@ -274,6 +288,7 @@ export function calendarContent<Msg>(
                                   element: h.button.class(
                                     cn(
                                       'fluid-calendar-day relative z-[1] group/day select-none tabular-nums',
+                                      typeClass('body', props.compact ? 'compact' : 'default'),
                                       detailId === undefined
                                         ? 'inline-grid place-items-center'
                                         : 'inline-flex flex-col items-center justify-center gap-2',
@@ -316,7 +331,10 @@ export function calendarContent<Msg>(
                                       .id(detailId)
                                       .attr('data-slot', 'calendar-day-detail')
                                       .class(
-                                        'whitespace-nowrap text-[11px] [text-box:trim-both_cap_alphabetic] text-muted-foreground group-data-[selected]/day:text-current group-data-[selected]/day:[&_*]:text-current!',
+                                        cn(
+                                          captionType,
+                                          'whitespace-nowrap [text-box:trim-both_cap_alphabetic] text-muted-foreground group-data-[selected]/day:text-current group-data-[selected]/day:[&_*]:text-current!',
+                                        ),
                                       )
                                       .children(detail),
                                 ),

@@ -28,21 +28,27 @@ const textOperators: ReadonlyArray<typeof TextOperator.Type> = [
 const segment =
   'min-w-12 max-w-32 bg-transparent px-1 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]'
 
-export function filterControls(h: Html.H<Message>, props: DataTableProps, model: Model) {
+export function filterControls(
+  h: Html.H<Message>,
+  props: DataTableProps,
+  model: Model,
+  part: 'both' | 'trigger' | 'chips',
+) {
   const filters = props.filters ?? []
   const iconTrigger = props.toolbar === 'icons' && filters.length === 0
   const available = props.columns.filter(
     (column) => column.filter !== false && !filters.some((filter) => filter.id === column.id),
   )
-  const add = () =>
+  const compactChips = part === 'chips'
+  const add = (useIcon = iconTrigger) =>
     Select(h, {
       key: 'add-filter',
       ariaLabel: 'Add a filter',
       variant: 'borderless',
-      size: iconTrigger ? (props.size ?? 'default') : 'compact',
-      ...(iconTrigger
+      size: useIcon ? (props.size ?? 'default') : 'compact',
+      ...(useIcon
         ? {
-            leading: tableToolIcon(h, 'filters'),
+            leading: tableToolIcon(h, compactChips ? 'add' : 'filters'),
             triggerClassName:
               'size-9 min-w-0 justify-center p-0 text-muted-foreground [&>span]:sr-only',
           }
@@ -65,48 +71,61 @@ export function filterControls(h: Html.H<Message>, props: DataTableProps, model:
           typeof value === 'string' ? Message.FilterAdded({ id: value }) : undefined,
       },
     })
-  return h.div.class('flex flex-col gap-2').children(
+  const trigger = () =>
     h.div.class('flex items-center gap-2').children(
       filters.length === 0
         ? add()
         : Button(h, {
             variant: 'ghost',
-            buttonSize: 'compact',
+            buttonSize:
+              part === 'trigger' ? (props.size === 'compact' ? 'icon-compact' : 'icon') : 'compact',
+            shape: props.shape ?? 'rounded',
+            ariaLabel: `Filters (${filters.length})`,
+            className: part === 'trigger' && !model.filtersHidden ? 'bg-active' : '',
             disabled: props.disabled === true,
             onPress: Message.FiltersToggled(),
-            children: [`Filters (${filters.length})`],
+            children: [
+              part === 'trigger' ? tableToolIcon(h, 'filters') : `Filters (${filters.length})`,
+            ],
           }).attr('aria-expanded', String(!model.filtersHidden)),
-    ),
+    )
+  const chips = () =>
     filters.length > 0 &&
-      !model.filtersHidden &&
-      h.div
-        .attr('aria-label', 'Active filters')
-        .class('flex flex-wrap items-center gap-1.5')
-        .children(
-          filters.map((filter) => {
-            const column = props.columns.find((column) => column.id === filter.id)
-            if (!column) return null
-            return h.div
-              .key(column.id)
-              .class(
-                `inline-flex items-center gap-1 bg-hover px-1 text-caption h-7 ${props.shape === 'sharp' ? '' : 'rounded-md'}`,
-              )
-              .children(
-                h.span.class('pl-1 font-medium').children(column.header),
-                filterFields(h, props, model, column, filter.value),
-                Button(h, {
-                  variant: 'ghost',
-                  buttonSize: 'icon-compact',
-                  ariaLabel: `Remove ${column.header} filter`,
-                  disabled: props.disabled === true,
-                  onPress: Message.FilterChanged({ id: column.id, value: null }),
-                  children: ['×'],
-                }),
-              )
-          }),
-          add(),
-        ),
-  )
+    !model.filtersHidden &&
+    h.div
+      .attr('aria-label', 'Active filters')
+      .class(
+        part === 'chips'
+          ? 'flex flex-wrap items-center gap-1'
+          : 'flex flex-wrap items-center gap-1.5',
+      )
+      .children(
+        filters.map((filter) => {
+          const column = props.columns.find((column) => column.id === filter.id)
+          if (!column) return null
+          return h.div
+            .key(column.id)
+            .class(
+              `inline-flex items-center gap-1 bg-hover px-1 text-caption ${part === 'chips' ? 'h-9' : 'h-7'} ${props.shape === 'sharp' ? '' : 'rounded-md'}`,
+            )
+            .children(
+              h.span.class('pl-1 font-medium').children(column.header),
+              filterFields(h, props, model, column, filter.value, compactChips),
+              Button(h, {
+                variant: 'ghost',
+                buttonSize: 'icon-compact',
+                ariaLabel: `Remove ${column.header} filter`,
+                disabled: props.disabled === true,
+                onPress: Message.FilterChanged({ id: column.id, value: null }),
+                children: ['×'],
+              }),
+            )
+        }),
+        add(compactChips),
+      )
+  if (part === 'trigger') return trigger()
+  if (part === 'chips') return chips()
+  return h.div.class('flex flex-col gap-2').children(trigger(), chips())
 }
 function filterFields(
   h: Html.H<Message>,
@@ -114,6 +133,7 @@ function filterFields(
   model: Model,
   column: DataTableColumn,
   value: DataTableFilterValue,
+  compactChips: boolean,
 ) {
   const change = (value: DataTableFilterValue) => Message.FilterChanged({ id: column.id, value })
   const input = (
@@ -121,12 +141,17 @@ function filterFields(
     type: string,
     content: string,
     accept: (input: string) => DataTableFilterValue,
+    placeholder?: string,
   ) =>
     h.input
-      .attrs({ type, 'aria-label': label })
+      .attrs({ type, 'aria-label': label, placeholder })
       .value(content)
       .disabled(props.disabled === true)
-      .class(segment)
+      .class(
+        compactChips && type === 'number'
+          ? 'w-11 min-w-0 bg-transparent px-1 [appearance:textfield] outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
+          : segment,
+      )
       .on('input', ({ value }) => change(accept(value)))
   const operator = (
     items: ReadonlyArray<string>,
@@ -169,12 +194,18 @@ function filterFields(
       ]
     case 'number': {
       const range = (key: 'min' | 'max') =>
-        input(`${column.header} ${key}`, 'number', String(value[key] ?? ''), (content) => {
-          const next = { ...value }
-          if (content === '' || !Number.isFinite(Number(content))) delete next[key]
-          else next[key] = Number(content)
-          return next
-        })
+        input(
+          `${column.header} ${key}`,
+          'number',
+          String(value[key] ?? ''),
+          (content) => {
+            const next = { ...value }
+            if (content === '' || !Number.isFinite(Number(content))) delete next[key]
+            else next[key] = Number(content)
+            return next
+          },
+          compactChips ? key : undefined,
+        )
       return [h.span.children('from'), range('min'), h.span.children('to'), range('max')]
     }
     case 'date':

@@ -1,6 +1,7 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
 import type { Html } from '@effect/ui/html'
 import type { View } from '@effect/ui'
+import { fontWeights } from './lib/font-weight.js'
 import { sizeMap, type SizeVariant } from './lib/size.js'
 import { shapeMap, type ShapeVariant } from './lib/shape.js'
 import { cn } from './lib/utils.js'
@@ -138,7 +139,7 @@ function crumb<Msg, R>(
         props.className,
       ),
     )
-    .style({ fontVariationSettings: '"wght" 400' })
+    .style({ fontVariationSettings: fontWeights.normal })
     .on('click', () =>
       measurement || props.disabled || kind === 'page' ? undefined : props.onPress,
     )

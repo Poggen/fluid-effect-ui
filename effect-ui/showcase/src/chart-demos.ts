@@ -17,7 +17,7 @@ const useChart = <Msg>(h: Html.H<Msg>, value: number) =>
       id: 'traffic-chart',
       kind: 'area',
       ariaLabel: 'Daily requests',
-      width: 600,
+      responsive: true,
       height: 280,
       data: [8, 12, 11, 19, 16, 23, 31, value].map((point, index) => ({
         date: Date.UTC(2026, 10, index + 1),
@@ -103,7 +103,8 @@ export const ChartDemo = Html.component({
         }),
       )
     }
-    return h.div.class('space-y-4').children(
+    const layout = example === 'maximize' ? 'w-full min-w-0 max-w-[600px] space-y-4' : 'space-y-4'
+    return h.div.class(layout).children(
       h.div
         .class('flex flex-wrap items-center gap-4')
         .children(

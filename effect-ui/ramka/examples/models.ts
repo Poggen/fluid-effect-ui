@@ -127,7 +127,7 @@ export const ModelExamples = Html.component({
                             g
                               .backdrop(h.div)
                               .class(
-                                'lightbox-demo-backdrop lightbox-demo-backdrop-light dark:bg-black/90 fixed inset-0',
+                                'lightbox-demo-backdrop lightbox-demo-backdrop-light ramka-dark:bg-black/90 fixed inset-0',
                               ),
                             h.div
                               .class(
@@ -201,7 +201,7 @@ export const ModelExamples = Html.component({
                                 g
                                   .caption(h.div)
                                   .class(
-                                    'block max-w-full truncate text-[13px] font-medium leading-tight text-neutral-900 dark:text-neutral-50',
+                                    'block max-w-full truncate text-[13px] font-medium leading-tight text-neutral-900 ramka-dark:text-neutral-50',
                                   )
                                   .children(`${product.name} · ${product.material}`),
                               ),

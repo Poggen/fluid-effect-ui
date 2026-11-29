@@ -58,7 +58,7 @@ const pinStyle: (
   }
 }
 const leadingWidth = (props: DataTableProps) =>
-  (props.selectable ? 36 : 0) + (props.reorderRows ? 28 : 0)
+  (props.selectable ? 28 : 0) + (props.reorderRows ? 28 : 0)
 const checkboxLeft = (props: DataTableProps) => (props.reorderRows ? { left: '28px' } : {})
 const handleIcon = (h: H) =>
   h.svg
@@ -114,6 +114,7 @@ export function dataTableMarkup(
   menu: RowMenuParts,
 ) {
   const columns = orderedColumns(props)
+  const treeLayout = props.rows.some(({ parentId }) => parentId !== undefined)
   const selected = props.selectedIds ?? []
   const rowStop = rows.some(({ row }) => row.id === model.focusedRow)
     ? model.focusedRow
@@ -132,7 +133,7 @@ export function dataTableMarkup(
     key: 'table-scroll',
     orientation: 'horizontal',
     shape: props.shape ?? 'rounded',
-    className: 'rounded-md border border-border',
+    className: 'min-w-0',
     viewportClassName: 'fluid-data-table-scroll relative',
     contentClassName: 'min-w-full',
     children: [
@@ -151,17 +152,21 @@ export function dataTableMarkup(
                     }),
                   props.selectable &&
                     TableHead(h, {
-                      className: 'sticky left-0 z-30 w-9 min-w-9 bg-background !px-2.5',
+                      className: 'sticky left-0 z-30 w-7 min-w-7 bg-background !pr-1 !pl-2',
                       children: [
-                        checkbox(
-                          h,
-                          props,
-                          'select-page',
-                          'Select all rows on this page',
-                          all,
-                          !all && some,
-                          (checked) => Message.SelectedPage({ checked }),
-                        ),
+                        h.div
+                          .class('flex h-[1lh] items-center')
+                          .children(
+                            checkbox(
+                              h,
+                              props,
+                              'select-page',
+                              'Select all rows on this page',
+                              all,
+                              !all && some,
+                              (checked) => Message.SelectedPage({ checked }),
+                            ),
+                          ),
                       ],
                     })
                       .style(checkboxLeft(props))
@@ -338,11 +343,15 @@ export function dataTableMarkup(
                     children: [
                       h.td
                         .attr('colspan', String(totalColumns))
-                        .class('p-3')
+                        .class('px-3 py-(--table-cell-py)')
                         .children(
                           h.div
-                            .attr('aria-hidden', 'true')
-                            .class('h-4 w-full rounded bg-hover motion-safe:animate-pulse'),
+                            .class('flex h-[1lh] items-center')
+                            .children(
+                              h.div
+                                .attr('aria-hidden', 'true')
+                                .class('h-4 w-full rounded bg-hover motion-safe:animate-pulse'),
+                            ),
                         ),
                     ],
                   }).key(`loading-${index}`),
@@ -351,9 +360,12 @@ export function dataTableMarkup(
                 ? [
                     TableEmpty(h, {
                       columns: totalColumns,
-                      title: props.rows.length === 0 || props.empty ? 'No data' : 'No results',
-                      description:
-                        props.rows.length === 0 || props.empty
+                      title:
+                        props.emptyState?.title ??
+                        (props.rows.length === 0 || props.empty ? 'No data' : 'No results'),
+                      description: props.emptyState
+                        ? (props.emptyState.description ?? '')
+                        : props.rows.length === 0 || props.empty
                           ? 'No rows to display.'
                           : 'Try adjusting your search or filters.',
                     }),
@@ -380,18 +392,18 @@ export function dataTableMarkup(
                                 })
                                 .disabled(props.disabled === true || props.loading === true)
                                 .class(
-                                  'relative z-10 mx-auto grid size-7 touch-none cursor-grab place-items-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
+                                  'absolute inset-0 z-10 m-auto grid size-7 touch-none cursor-grab place-items-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
                                 )
                                 .children(handleIcon(h)),
                             ],
                           }),
                         props.selectable &&
                           TableCell(h, {
-                            className: 'sticky left-0 z-20 w-9 bg-background !px-2.5',
+                            className: 'sticky left-0 z-20 w-7 bg-background !pr-1 !pl-2',
                             children: [
                               layers(h, true),
                               h.div
-                                .class('relative z-10')
+                                .class('relative z-10 flex h-[1lh] items-center')
                                 .children(
                                   checkbox(
                                     h,
@@ -410,7 +422,7 @@ export function dataTableMarkup(
                         ...columns.map((column, columnIndex) =>
                           TableCell(h, {
                             className: cn(
-                              'relative',
+                              'relative text-foreground',
                               columns.some(({ lines }) => lines === 'wrap') && 'align-top',
                             ),
                             children: [
@@ -425,6 +437,7 @@ export function dataTableMarkup(
                                 depth,
                                 expandable,
                                 columnIndex === 0,
+                                treeLayout,
                               ),
                             ],
                           })
@@ -446,7 +459,7 @@ export function dataTableMarkup(
                                     'data-menu-trigger': '',
                                   })
                                   .class(
-                                    'relative z-10 flex size-7 items-center justify-center rounded outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
+                                    'absolute inset-y-0 right-1 z-10 my-auto flex size-7 items-center justify-center rounded text-muted-foreground outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
                                   )
                                   .children('⋯'),
                               ),

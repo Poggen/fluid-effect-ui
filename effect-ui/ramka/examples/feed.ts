@@ -95,15 +95,15 @@ export const FeedExample = Html.component({
       .id('ramka-infinite-scroll')
       .attr('aria-label', 'Infinite scroll')
       .children(
-        h.h2.class('mb-3 text-xl font-medium').children('Infinite scroll'),
+        h.h2.class('mb-3 px-4 text-xl font-medium').children('Infinite scroll'),
         h.div
           .class(
-            'max-h-[calc(100svh-12rem)] overflow-y-auto overscroll-y-contain select-none bg-background',
+            'max-h-[calc(100svh-12rem)] overflow-y-auto overscroll-y-contain select-none bg-white ramka-dark:bg-black',
           )
           .children(
             h.div
               .class(
-                'pointer-events-auto sticky top-0 z-30 flex shrink-0 items-center gap-3 border-b border-black/[0.06] bg-background px-4 py-2.5 dark:border-white/[0.08]',
+                'pointer-events-auto sticky top-0 z-30 flex shrink-0 items-center justify-between border-b border-black/[0.06] bg-white px-4 py-2.5 ramka-dark:border-white/[0.08] ramka-dark:bg-black',
               )
               .children(
                 h.div
@@ -111,12 +111,12 @@ export const FeedExample = Html.component({
                   .children(
                     h.span
                       .class(
-                        'text-[13px] font-semibold leading-4 text-neutral-900 dark:text-neutral-50',
+                        'text-[19px] font-bold leading-6 tracking-tight text-neutral-900 ramka-dark:text-neutral-50',
                       )
                       .children('Feed'),
                     h.span
                       .class(
-                        'text-[11px] font-medium leading-4 text-neutral-500 dark:text-neutral-400',
+                        'text-[11px] font-medium leading-4 text-neutral-500 ramka-dark:text-neutral-400',
                       )
                       .children(`${model.count} photos loaded · scrolls forever`),
                   ),
@@ -189,7 +189,9 @@ export const FeedExample = Html.component({
                           .children(
                             g
                               .backdrop(h.div)
-                              .class('lightbox-demo-backdrop bg-white dark:bg-black fixed inset-0'),
+                              .class(
+                                'lightbox-demo-backdrop bg-white ramka-dark:bg-black fixed inset-0',
+                              ),
                             h.div
                               .class(
                                 'lightbox-demo-chrome-top lightbox-demo-chrome-hide absolute end-3 top-[calc(0.75rem+env(safe-area-inset-top,0px))] z-30 flex gap-2',
@@ -291,13 +293,13 @@ export const FeedExample = Html.component({
                                 g
                                   .counter(h.div)
                                   .class(
-                                    'text-[11px] leading-tight tabular-nums text-neutral-500 dark:text-neutral-400',
+                                    'text-[11px] leading-tight tabular-nums text-neutral-500 ramka-dark:text-neutral-400',
                                   )
                                   .children(`${g.index + 1} of ${items.length}`),
                                 h.div
                                   .attrs({ 'aria-hidden': String(!model.loading) })
                                   .class(
-                                    `flex items-center gap-1.5 rounded-full bg-black/[0.05] px-2.5 py-1 text-[11px] font-medium text-neutral-600 transition-opacity dark:bg-white/[0.09] dark:text-neutral-300 ${model.loading ? 'opacity-100' : 'opacity-0'}`,
+                                    `flex items-center gap-1.5 rounded-full bg-black/[0.05] px-2.5 py-1 text-[11px] font-medium text-neutral-600 transition-opacity ramka-dark:bg-white/[0.09] ramka-dark:text-neutral-300 ${model.loading ? 'opacity-100' : 'opacity-0'}`,
                                   )
                                   .children('Loading more photos'),
                               ),

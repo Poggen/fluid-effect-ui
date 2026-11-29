@@ -25,7 +25,8 @@ export const BannerConfirmation = Html.component({
   view: (h, { approved }) => {
     const { appearance, tool } = h.props
     const key = tool ? 'search-docs' : 'run-build'
-    return h.div.class('grid w-full max-w-[480px] gap-3').children(
+    const size = appearance.size === 'compact' ? '16' : '20'
+    return h.div.class('relative flex w-full max-w-[480px] flex-col items-start gap-3').children(
       Confirmation(h, {
         key,
         id: 'confirmation-' + key,
@@ -35,22 +36,39 @@ export const BannerConfirmation = Html.component({
         description: [
           tool
             ? 'Searches the project documentation.'
-            : 'Builds the project and reports any errors.',
+            : 'Builds the app into .next. Takes about a minute.',
         ],
+        ...(tool && {
+          icon: h.svg
+            .attrs({
+              viewBox: '0 0 24 24',
+              width: size,
+              height: size,
+              fill: 'none',
+              stroke: 'currentColor',
+              'stroke-width': '1.5',
+              'stroke-linecap': 'round',
+              'aria-hidden': 'true',
+            })
+            .children(
+              h.circle.attrs({ r: '8', cx: '10.5', cy: '10.5' }),
+              h.path.attr('d', 'm21 21-4.5-4.5'),
+            ),
+        }),
         state: approved === null ? 'requested' : approved ? 'approved' : 'denied',
         onEmit: () => undefined,
         onApprove: Message.Answered({ approved: true }),
         onDeny: Message.Answered({ approved: false }),
       }),
-      h.div.class('justify-self-end').children(
+      (!tool || approved !== null) &&
         Button(h, {
           variant: 'ghost',
           buttonSize: 'compact',
           shape: appearance.shape,
           onPress: Message.Replayed(),
-          children: ['Replay'],
+          className: tool ? 'absolute right-0 top-full mt-2' : approved === null ? 'invisible' : '',
+          children: ['Ask again'],
         }),
-      ),
     )
   },
 })

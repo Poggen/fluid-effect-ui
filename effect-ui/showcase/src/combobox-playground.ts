@@ -8,6 +8,7 @@ import { Appearance } from './preferences'
 import { Examples } from './examples'
 import { playgroundSelect, playgroundSwitch } from './overlay-playground-controls'
 import { makePlaygroundPreset } from './playground-presets'
+import { comboboxComponents as components } from './combobox-fixtures'
 
 const Variant = Schema.Literals(['bordered', 'borderless'])
 const Setting = Schema.Literals([
@@ -48,25 +49,6 @@ const settings = [
   { key: 'creatable', label: 'Create from query' },
   { key: 'hideSelected', label: 'Hide selected' },
 ] satisfies ReadonlyArray<{ key: typeof Setting.Type; label: string }>
-const components = [
-  'Accordion',
-  'Badge',
-  'Button',
-  'Card',
-  'CheckboxGroup',
-  'ColorPicker',
-  'Combobox',
-  'Dialog',
-  'Dropdown',
-  'InputGroup',
-  'RadioGroup',
-  'Select',
-  'Sidebar',
-  'Slider',
-  'Switch',
-  'Table',
-  'Tabs',
-].map((label) => ({ value: label.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase(), label }))
 const Item = Schema.Struct({ value: Schema.String, label: Schema.String })
 const createValue = '__create__'
 
@@ -117,7 +99,7 @@ export const ConfiguredCombobox = Html.component({
       ${config.error ? "error: 'Pick one to continue.'," : ''}
       ${config.icon ? `leading: h.svg.attrs({ width: '16', height: '16', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5', 'aria-hidden': 'true' }).children(h.path.attr('d', 'M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0')),` : ''}
       emptyText: config.multiple && config.hideSelected && model.value.length === model.items.length ? 'Every component is added.' : 'No component found.',
-      props: { open: model.open, inputValue: model.inputValue, value: config.multiple ? model.value : model.value[0] ?? null, multiple: config.multiple, disabled: config.disabled, items, filteredItems, placeholder: config.multiple ? 'Add components…' : 'Pick a component…' },
+      props: { open: model.open, inputValue: model.inputValue, value: config.multiple ? model.value : model.value[0] ?? null, multiple: config.multiple, disabled: config.disabled, items, filteredItems, autoHighlight: true, placeholder: config.multiple ? 'Add components…' : 'Pick a component…' },
       onEmit: {
         RequestedOpen: () => Message.Open({ open: true }), RequestedClose: () => Message.Open({ open: false }),
         RequestedInputValue: Message.Typed,
@@ -258,6 +240,7 @@ export const ComboboxDocumentation = Html.component({
               value: config.multiple ? selected : (selected[0] ?? null),
               multiple: config.multiple,
               disabled: config.disabled,
+              autoHighlight: true,
               items,
               filteredItems,
               placeholder: config.multiple ? 'Add components…' : 'Pick a component…',

@@ -69,7 +69,9 @@ export const EditorialExamples = Html.component({
           name === 'zoomIn' ? h.path.attr('d', 'M10 8v6') : null,
         )
     const code = (label: string) =>
-      h.code.class('rounded bg-neutral-100 px-1 py-0.5 text-xs dark:bg-neutral-800').children(label)
+      h.code
+        .class('rounded bg-neutral-100 px-1 py-0.5 text-xs ramka-dark:bg-neutral-800')
+        .children(label)
     const gallery = (film?: (typeof films)[number]) => {
       const items = film
         ? [
@@ -181,7 +183,7 @@ export const EditorialExamples = Html.component({
                 )
             : h.div
                 .class(
-                  'flex min-h-[80vh] items-end justify-end rounded-2xl bg-neutral-100 p-6 dark:bg-neutral-900',
+                  'flex min-h-[80vh] items-end justify-end rounded-2xl bg-neutral-100 p-6 ramka-dark:bg-neutral-900',
                 )
                 .children(
                   h.div.class('flex max-w-[300px] flex-col items-end gap-3').children(
@@ -266,7 +268,7 @@ export const EditorialExamples = Html.component({
                       g
                         .backdrop(h.div)
                         .class(
-                          'lightbox-demo-backdrop lightbox-demo-backdrop-light dark:bg-black/90 fixed inset-0',
+                          'lightbox-demo-backdrop lightbox-demo-backdrop-light ramka-dark:bg-black/90 fixed inset-0',
                         ),
                       h.div
                         .class(
@@ -392,7 +394,7 @@ export const EditorialExamples = Html.component({
                           g
                             .caption(h.div)
                             .class(
-                              'block max-w-full truncate text-[13px] font-medium leading-tight text-neutral-900 dark:text-neutral-50',
+                              'block max-w-full truncate text-[13px] font-medium leading-tight text-neutral-900 ramka-dark:text-neutral-50',
                             )
                             .children(film?.title ?? ''),
                           film
@@ -400,7 +402,7 @@ export const EditorialExamples = Html.component({
                             : g
                                 .counter(h.div)
                                 .class(
-                                  'text-[11px] leading-tight tabular-nums text-neutral-500 dark:text-neutral-400 md:sr-only',
+                                  'text-[11px] leading-tight tabular-nums text-neutral-500 ramka-dark:text-neutral-400 md:sr-only',
                                 )
                                 .children(`${g.index + 1} of ${items.length}`),
                         ),
@@ -424,12 +426,12 @@ export const EditorialExamples = Html.component({
                   .children(
                     h.h1
                       .class(
-                        'text-balance text-4xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-50',
+                        'text-balance text-4xl font-semibold tracking-tight text-neutral-900 ramka-dark:text-neutral-50',
                       )
                       .children('Text message'),
                     h.p
                       .class(
-                        'mt-4 max-w-2xl text-pretty text-[15px] leading-7 text-neutral-500 dark:text-neutral-400',
+                        'mt-4 max-w-2xl text-pretty text-[15px] leading-7 text-neutral-500 ramka-dark:text-neutral-400',
                       )
                       .children(
                         'A single ',
@@ -451,12 +453,12 @@ export const EditorialExamples = Html.component({
                   .children(
                     h.h1
                       .class(
-                        'text-balance text-4xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-50',
+                        'text-balance text-4xl font-semibold tracking-tight text-neutral-900 ramka-dark:text-neutral-50',
                       )
                       .children('Film trailers'),
                     h.p
                       .class(
-                        'mt-4 max-w-2xl text-pretty text-[15px] leading-7 text-neutral-500 dark:text-neutral-400',
+                        'mt-4 max-w-2xl text-pretty text-[15px] leading-7 text-neutral-500 ramka-dark:text-neutral-400',
                       )
                       .children(
                         'Each poster is its own ',

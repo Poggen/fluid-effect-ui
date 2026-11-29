@@ -15,6 +15,7 @@ import { Appearance } from './preferences'
 import { Examples } from './examples'
 import { dateControlSelect, dateControlSwitch } from './date-playground-controls'
 import { makePlaygroundPreset } from './playground-presets'
+import { bannerMockPage } from './banner-demo-layout'
 
 export const BANNER_COPY: Record<
   BannerStatus,
@@ -248,35 +249,19 @@ export const BannerPlayground = Html.component({
       ],
     })
     const preview = fixed
-      ? h.div
-          .class(
-            'h-[280px] w-full min-w-0 max-w-[560px] overflow-auto rounded-xl border border-border/60',
-          )
-          .children(
-            h.header
-              .class(
-                'sticky top-0 z-40 flex h-10 items-center border-b border-border bg-background px-3 text-sm',
-              )
-              .children('Registry'),
-            h.div.class('relative min-h-[400px]').children(
-              h.div.class('sticky top-10 z-30').children(banner),
-              h.div
-                .class('grid gap-5 p-5')
-                .attr('aria-hidden', 'true')
-                .children(
-                  ...Array.from({ length: 6 }, (_, index) =>
-                    h.span.key(String(index)).class('block h-8 rounded-sm bg-hover'),
-                  ),
-                ),
-            ),
-          )
+      ? bannerMockPage(h, banner, 'h-[280px]')
       : h.div
           .class('flex w-full min-w-0 max-w-[560px] flex-col gap-3')
           .children(
             h.div.attr('aria-hidden', 'true').class('h-4 w-[45%] rounded-full bg-muted'),
             banner,
-            h.div.attr('aria-hidden', 'true').class('h-4 w-[85%] rounded-full bg-muted'),
-            h.div.attr('aria-hidden', 'true').class('h-4 w-[60%] rounded-full bg-muted'),
+            h.div
+              .attr('aria-hidden', 'true')
+              .class('flex flex-col gap-3')
+              .children(
+                h.div.class('h-4 w-[85%] rounded-full bg-muted'),
+                h.div.class('h-4 w-[60%] rounded-full bg-muted'),
+              ),
           )
     const controls = h.section
       .attr('aria-label', 'Banner playground controls')

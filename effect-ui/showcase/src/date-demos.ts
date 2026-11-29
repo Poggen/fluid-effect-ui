@@ -5,6 +5,7 @@ import { ClockTime, DatePicker, TimeRange } from '@effect-ui-visuals/fluid/date-
 import { RangeDatePicker } from '@effect-ui-visuals/fluid/range-date-picker'
 import { DateTime, Schema } from 'effect'
 import { Appearance } from './preferences'
+import { bookedDays, datePresets, isBooked, today } from './date-playground-controls'
 
 const day = (value: string) => DateTime.makeUnsafe(value + 'T00:00:00Z')
 const demoRate = (date: DateTime.Utc) => {
@@ -13,9 +14,6 @@ const demoRate = (date: DateTime.Utc) => {
   return 99 + (((Math.imul(seed, 2654435761) >>> 0) >>> 8) % 10) * 10
 }
 const Day = Schema.DateTimeUtc
-const today = day('2026-11-27')
-const next = (days: number) => DateTime.add(today, { days })
-const bookingDates = [3, 4, 5, 11, 12].map(next)
 const Span = Schema.Struct({ start: Day, end: Day })
 const Message = UiSchema.TaggedEnum({
   Picked: { date: Schema.NullOr(Day) },
@@ -41,7 +39,14 @@ export const DateDemos = Html.component({
   message: Message,
 }).make({
   init: ({ props }) => ({
-    date: props.kind === 'date-picker' ? null : day('2026-11-17'),
+    date:
+      props.variant === 'gallery'
+        ? today
+        : props.kind !== 'calendar' || props.variant === 'weekdays-only'
+          ? null
+          : props.variant === undefined
+            ? day('2026-11-17')
+            : today,
     range: null,
     month: day('2026-11-01'),
     open: false,
@@ -62,10 +67,6 @@ export const DateDemos = Html.component({
       shape: h.props.appearance.shape,
       locale: 'en-US',
       onRequestedMonth: (month: DateTime.Utc) => Message.MonthChanged({ month }),
-      booked: (date: DateTime.Utc) =>
-        bookingDates.some(
-          (value) => DateTime.formatIsoDate(value) === DateTime.formatIsoDate(date),
-        ),
     }
     const variant = h.props.variant ?? (h.props.kind === 'calendar' ? 'single' : 'date')
     const rangePicker = () =>
@@ -78,24 +79,13 @@ export const DateDemos = Html.component({
           today: common.today,
           locale: common.locale,
           compact: common.compact,
-          placeholder: 'Pick dates',
+          placeholder: variant === 'booked-days' ? 'Check in → check out' : 'Pick dates',
+          variant: 'outline',
+          shape: common.shape,
           commitOnSelection: true,
           ...(variant === 'booked-days'
-            ? { booked: bookingDates, min: today }
-            : {
-                presets: [
-                  {
-                    id: 'week',
-                    label: 'Next 7 days',
-                    value: { start: today, end: next(6) },
-                  },
-                  {
-                    id: 'month',
-                    label: 'Next 30 days',
-                    value: { start: today, end: next(29) },
-                  },
-                ],
-              }),
+            ? { booked: bookedDays, min: today }
+            : { presets: datePresets }),
         },
         onEmit: {
           Committed: ({ value }) => Message.RangePicked({ range: value }),
@@ -103,63 +93,58 @@ export const DateDemos = Html.component({
         },
       })
     if (h.props.kind === 'date-picker')
-      return h.div.class('grid max-w-full justify-items-start gap-8').children(
-        variant === 'range-with-presets' || variant === 'booked-days'
-          ? rangePicker()
-          : variant === 'date-and-time'
-            ? [
-                TimedDateDemo(h, {
-                  key: 'event',
-                  props: { appearance: h.props.appearance, mode: 'event' },
+      return h.div
+        .class(
+          variant === 'gallery'
+            ? 'mx-auto flex w-full max-w-[280px] justify-center'
+            : 'flex w-full max-w-full justify-start',
+        )
+        .children(
+          variant === 'range-with-presets' || variant === 'booked-days'
+            ? rangePicker()
+            : variant === 'date-and-time' || variant === 'single-time'
+              ? TimedDateDemo(h, {
+                  key: variant,
+                  props: {
+                    appearance: h.props.appearance,
+                    mode: variant === 'date-and-time' ? 'event' : 'deadline',
+                  },
+                })
+              : DatePicker(h, {
+                  ...common,
+                  key: `date-picker-${variant}`,
+                  label: 'Date',
+                  variant: 'outline',
+                  shape: h.props.appearance.shape,
+                  placeholder: 'Pick a date',
+                  value: date,
+                  open,
+                  booked: () => false,
+                  onPicked: (date) => Message.Picked({ date }),
+                  onRequestedOpen: (open) => Message.OpenChanged({ open }),
                 }),
-                TimedDateDemo(h, {
-                  key: 'deadline',
-                  props: { appearance: h.props.appearance, mode: 'deadline' },
-                }),
-              ]
-            : DatePicker(h, {
-                ...common,
-                key: `date-picker-${variant}`,
-                label: 'Date',
-                variant: 'outline',
-                shape: h.props.appearance.shape,
-                placeholder: 'Pick a date',
-                value: date,
-                open,
-                booked: () => false,
-                onPicked: (date) => Message.Picked({ date }),
-                onRequestedOpen: (open) => Message.OpenChanged({ open }),
-              }),
-      )
+        )
     if (variant === 'range' || variant === 'stacked-months' || variant === 'booked-and-unavailable')
-      return h.div.class('grid max-w-full justify-items-start gap-8').children(
-        RangeCalendar(h, {
-          ...common,
-          key: `calendar-${variant}`,
-          months: variant === 'booked-and-unavailable' ? 1 : 2,
-          ...(variant === 'stacked-months' ? { orientation: 'vertical' as const } : {}),
-          ...(variant === 'booked-and-unavailable'
-            ? { min: common.today }
-            : { booked: () => false }),
-          value: range,
-          onPicked: (range) => Message.RangePicked({ range }),
-        }),
-        variant === 'booked-and-unavailable' &&
-          Calendar(h, {
-            ...common,
-            key: 'weekdays',
-            value: date,
-            booked: () => false,
-            unavailable: (date) => [0, 6].includes(DateTime.getPartUtc(date, 'weekDay')),
-            onPicked: (date) => Message.Picked({ date }),
-          }),
-      )
+      return RangeCalendar(h, {
+        ...common,
+        key: `calendar-${variant}`,
+        months: variant === 'booked-and-unavailable' ? 1 : 2,
+        orientation: variant === 'stacked-months' ? 'vertical' : 'horizontal',
+        ...(variant === 'booked-and-unavailable' ? { min: today, booked: isBooked } : {}),
+        value: range,
+        onPicked: (range) => Message.RangePicked({ range }),
+      })
     const calendar = Calendar(h, {
       ...common,
       key: `calendar-${variant}`,
       value: date,
-      booked: () => false,
       showWeekNumber: variant === 'week-numbers',
+      ...(variant === 'weekdays-only'
+        ? {
+            unavailable: (date: DateTime.Utc) =>
+              [0, 6].includes(DateTime.getPartUtc(date, 'weekDay')),
+          }
+        : {}),
       ...(variant === 'cell-size'
         ? {
             cellSize: 56,
@@ -178,7 +163,7 @@ export const DateDemos = Html.component({
           .attr('role', 'region')
           .attr('aria-label', 'Large calendar; scroll horizontally for all days')
           .attr('tabindex', '0')
-          .class('w-full max-w-full min-w-0 overflow-x-auto')
+          .class('w-fit max-w-full min-w-0 overflow-x-auto')
           .children(calendar)
       : calendar
   },

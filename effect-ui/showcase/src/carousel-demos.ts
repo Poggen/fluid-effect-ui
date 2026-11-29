@@ -14,7 +14,11 @@ const Message = UiSchema.TaggedEnum({
 
 const SlideShow = Html.component({
   name: 'Showcase.CarouselSpecimen',
-  props: Schema.Struct({ appearance: Appearance, autoplay: Schema.Boolean }),
+  props: Schema.Struct({
+    appearance: Appearance,
+    autoplay: Schema.Boolean,
+    gallery: Schema.optionalKey(Schema.Boolean),
+  }),
   model: Schema.Struct({
     index: Schema.Natural,
     previous: Schema.Natural,
@@ -35,14 +39,14 @@ const SlideShow = Html.component({
   },
   view: (h, { index, previous, direction, paused }) => {
     const { shape } = h.props.appearance
-    const autoplay = h.props.autoplay
+    const { autoplay, gallery } = h.props
     const rounding =
       shape === 'sharp' ? 'rounded-[1px]' : shape === 'pill' ? 'rounded-3xl' : 'rounded-xl'
     return h.div.class('flex flex-col items-center gap-3').children(
       h.div
         .class(
-          'relative grid size-40 place-items-center overflow-hidden border border-border/60 bg-background text-site-body text-foreground ' +
-            rounding,
+          'relative grid place-items-center overflow-hidden border border-border/60 bg-background text-site-body text-foreground ' +
+            (gallery ? 'h-16 w-48 max-w-full rounded-xl' : 'size-40 ' + rounding),
         )
         .on('mouseenter', () => (autoplay ? Message.Hovered({ paused: true }) : undefined))
         .on('mouseleave', () => (autoplay ? Message.Hovered({ paused: false }) : undefined))
@@ -66,7 +70,7 @@ const SlideShow = Html.component({
           labels,
           value: index,
           shape,
-          autoplay: autoplay ? { duration: 3000, paused } : false,
+          autoplay: autoplay ? { duration: gallery ? 2400 : 3000, paused } : false,
         },
         onEmit: {
           ChangeRequested: ({ index, reason }) =>
@@ -96,6 +100,11 @@ export const CarouselDemos = Html.component({
         SlideShow(h, {
           key: 'autoplay',
           props: { appearance: h.props.appearance, autoplay: true },
+        }),
+      h.props.variant === 'gallery' &&
+        SlideShow(h, {
+          key: 'gallery',
+          props: { appearance: h.props.appearance, autoplay: true, gallery: true },
         }),
     ),
 })

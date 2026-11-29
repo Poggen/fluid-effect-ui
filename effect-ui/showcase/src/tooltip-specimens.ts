@@ -71,7 +71,9 @@ export const TooltipSpecimen = Html.component({
         className:
           variant === 'vertical-group'
             ? 'flex flex-col gap-1'
-            : 'flex flex-wrap items-center gap-1',
+            : variant === 'shortcut'
+              ? 'flex flex-wrap items-center justify-center gap-4'
+              : 'flex gap-1',
         render: (tooltip) =>
           variant === 'shortcut'
             ? [

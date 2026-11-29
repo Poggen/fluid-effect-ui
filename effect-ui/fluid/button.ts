@@ -46,7 +46,9 @@ function buttonPresentation<Msg, R>(h: Html.H<Msg>, props: ButtonProps<Msg, R>) 
             ? 'icon'
             : inputSize
   const iconOnly = size === 'icon' || size === 'icon-compact' || size === 'icon-toolbar'
-  const shortcut = iconOnly ? undefined : props.shortcut
+  const shortcut = iconOnly || !props.shortcut?.length ? undefined : props.shortcut
+  const spinnerSize =
+    size === 'compact' || size === 'icon-compact' || size === 'icon-toolbar' ? '14' : '16'
   const content = iconOnly
     ? [
         h.span
@@ -65,13 +67,13 @@ function buttonPresentation<Msg, R>(h: Html.H<Msg>, props: ButtonProps<Msg, R>) 
             )
             .children(props.leadingIcon),
         h.span.class('[text-box:trim-both_cap_alphabetic]').children(props.children),
-        shortcut && buttonShortcut(h, shortcut, variant === 'primary'),
         props.trailingIcon &&
           h.span
             .class(
               '[&_svg]:stroke-[1.5] [&_svg]:transition-[stroke-width] [&_svg]:duration-80 group-hover:[&_svg]:stroke-[2]',
             )
             .children(props.trailingIcon),
+        shortcut && buttonShortcut(h, shortcut, variant === 'primary'),
       ]
   const background =
     props.active || props.popupExpanded
@@ -86,7 +88,7 @@ function buttonPresentation<Msg, R>(h: Html.H<Msg>, props: ButtonProps<Msg, R>) 
         variant,
         size,
         iconLeft: !iconOnly && Boolean(props.leadingIcon),
-        iconRight: !iconOnly && Boolean(props.trailingIcon),
+        iconRight: !iconOnly && Boolean(props.trailingIcon || shortcut),
       }),
       shapeMap[props.shape ?? 'rounded'].button,
       props.className,
@@ -112,7 +114,12 @@ function buttonPresentation<Msg, R>(h: Html.H<Msg>, props: ButtonProps<Msg, R>) 
             .class('absolute inset-0 flex items-center justify-center')
             .children(
               h.svg
-                .attrs({ width: '16', height: '16', viewBox: '0 0 16 16', fill: 'none' })
+                .attrs({
+                  width: spinnerSize,
+                  height: spinnerSize,
+                  viewBox: '0 0 16 16',
+                  fill: 'none',
+                })
                 .children(
                   h.g
                     .class(

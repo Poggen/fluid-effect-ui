@@ -15,6 +15,8 @@ import {
   otherQuestions,
   freeTextQuestions,
   skipQuestions,
+  chipLeftQuestions,
+  galleryQuestions,
 } from './question-fixtures'
 import { stackedQuestions } from './question-stacked-fixture'
 
@@ -26,7 +28,9 @@ export const QuestionVariant = Schema.Literals([
   'validation',
   'skippable',
   'stacked',
+  'chip-left',
   'controlled',
+  'gallery',
 ])
 const Questions = UiSchema.TaggedEnum({
   Completed: { answers: AskAnswers },
@@ -36,6 +40,8 @@ const Questions = UiSchema.TaggedEnum({
 })
 const questionsFor = (variant: typeof QuestionVariant.Type): ReadonlyArray<AskUserQuestion> => {
   switch (variant) {
+    case 'gallery':
+      return galleryQuestions
     case 'multiple':
     case 'controlled':
       return multipleQuestions
@@ -47,6 +53,8 @@ const questionsFor = (variant: typeof QuestionVariant.Type): ReadonlyArray<AskUs
       return freeTextQuestions
     case 'skippable':
       return skipQuestions
+    case 'chip-left':
+      return chipLeftQuestions
     case 'stacked':
       return stackedQuestions
     case 'validation':
@@ -87,35 +95,41 @@ export const QuestionDemos = Html.component({
       variant === 'validation' && email !== '' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
         ? 'Please enter a valid email so we can reach out.'
         : undefined
-    return answers === null
-      ? AskUserQuestions(h, {
-          key: String(attempt),
-          props: {
-            id: 'workspace-questions-' + variant,
-            shape,
-            size,
-            questions: questionsFor(variant),
-            ...(variant === 'controlled' ? { answers: draft, currentIndex: index } : {}),
-            ...(validationError === undefined ? {} : { validationError }),
-          },
-          onEmit: {
-            Completed: Questions.Completed,
-            AnswersChanged: Questions.Changed,
-            CurrentIndexChanged: Questions.Indexed,
-            Skipped: () => undefined,
-          },
-        })
-      : h.div.class('space-y-4').children(
-          h.p.attr('role', 'status').children('Answers saved'),
-          h.pre.class('text-xs whitespace-pre-wrap').children(JSON.stringify(answers, null, 2)),
-          Button(h, {
-            variant: 'secondary',
-            shape,
-            buttonSize: size,
-            children: ['Start over'],
-            onPress: Questions.Reset(),
-          }),
-        )
+    const question =
+      answers === null
+        ? AskUserQuestions(h, {
+            key: String(attempt),
+            props: {
+              id: 'workspace-questions-' + variant,
+              shape,
+              size,
+              questions: questionsFor(variant),
+              ...(h.props.variant === undefined ? {} : { advanceOnSelect: true }),
+              ...(variant === 'controlled' ? { answers: draft, currentIndex: index } : {}),
+              ...(validationError === undefined ? {} : { validationError }),
+            },
+            onEmit: {
+              Completed: Questions.Completed,
+              AnswersChanged: Questions.Changed,
+              CurrentIndexChanged: Questions.Indexed,
+              Skipped: () => undefined,
+            },
+          })
+        : h.div.class('space-y-4').children(
+            h.p.attr('role', 'status').children('Answers saved'),
+            h.pre.class('text-xs whitespace-pre-wrap').children(JSON.stringify(answers, null, 2)),
+            Button(h, {
+              variant: 'secondary',
+              shape,
+              buttonSize: size,
+              children: ['Start over'],
+              onPress: Questions.Reset(),
+            }),
+          )
+    if (h.props.variant === undefined || variant === 'gallery') return question
+    return h.div
+      .class('flex min-h-[560px] items-end justify-center p-4 sm:px-8 sm:py-12')
+      .children(question)
   },
 })
 

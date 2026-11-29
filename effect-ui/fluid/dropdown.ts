@@ -61,7 +61,7 @@ function dropdownPopup<Msg, R>(
           'data-fluid-dropdown-panel': '',
           'data-reduced-motion': options.reducedMotion ?? 'user',
         })
-        .class(cn('w-72', panelClass(options)))
+        .class(cn('w-72', search === undefined && 'gap-0.5', panelClass(options)))
         .children(
           search === undefined
             ? rows

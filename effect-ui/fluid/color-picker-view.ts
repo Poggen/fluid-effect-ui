@@ -246,7 +246,7 @@ export function colorPickerParts<M>(
               .children(
                 h.path.attr(
                   'd',
-                  'm2 22 1-1m8.5-7.5 6-6m-4 0 3 3M4 20l4-1 11-11a3 3 0 0 0-4-4L4 15l-1 4a1 1 0 0 0 1 1Z',
+                  'm10.5 6.5 7 7M2 22s4.5-.5 7-3L21 7a2.828 2.828 0 1 0-4-4L5 15c-2.5 2.5-3 7-3 7Z',
                 ),
               ),
           ),

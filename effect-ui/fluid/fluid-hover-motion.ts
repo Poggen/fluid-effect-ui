@@ -49,12 +49,18 @@ export const ObserveFluidHover = Mount.make(
       measure: Schema.optionalKey(Schema.Boolean),
       gapClick: Schema.optionalKey(Schema.Boolean),
       gapClickMaxDistance: Schema.optionalKey(Schema.Number),
+      nativeHighlight: Schema.optionalKey(Schema.Boolean),
     },
   },
-  (root: HTMLElement, initial, changes) =>
+  (element: HTMLElement, initial, changes) =>
     Effect.gen(function* () {
+      const mountedOnHighlight = element.matches('[data-slot=fluid-hover-highlight]')
+      const root = mountedOnHighlight ? element.parentElement : element
+      if (root === null) return Component.noop
       const view = root.ownerDocument.defaultView
-      const plane = root.querySelector<HTMLElement>(':scope > [data-slot=fluid-hover-highlight]')
+      const plane = mountedOnHighlight
+        ? element
+        : root.querySelector<HTMLElement>(':scope > [data-slot=fluid-hover-highlight]')
       if (!view || !plane) return Component.noop
       const media = view.matchMedia('(prefers-reduced-motion: reduce)')
       let policy = initial.reducedMotion
@@ -78,6 +84,12 @@ export const ObserveFluidHover = Mount.make(
         )
           return item
       }
+      const nativeItem = () =>
+        itemFor(
+          root.querySelector(
+            '[data-fluid-hover-index]:is([data-highlighted],[data-fluid-hover-initial]):not([aria-disabled=true])',
+          ),
+        )
       const dividers = (index: string | undefined) => {
         for (const divider of root.querySelectorAll<HTMLElement>('[data-fluid-hover-neighbors]')) {
           const owner = divider.closest('[data-fluid-hover-root]')
@@ -148,9 +160,17 @@ export const ObserveFluidHover = Mount.make(
       }
       const resize = new view.ResizeObserver(() => {
         if (hovered && !root.contains(hovered)) hovered = undefined
-        place(hovered ?? itemFor(root.ownerDocument.activeElement), false)
+        place(hovered ?? readFocus(), false)
       })
-      const readFocus = () => itemFor(root.ownerDocument.activeElement)
+      const readFocus = initial.nativeHighlight
+        ? nativeItem
+        : () => itemFor(root.ownerDocument.activeElement)
+      const highlighted = initial.nativeHighlight
+        ? new view.MutationObserver(() => {
+            const next = nativeItem()
+            place(next, next !== active)
+          })
+        : undefined
       const openGeometry = () =>
         observeFluidHoverGeometry(root, view, (node) => itemFor(node) === node, plane)
       let geometry: ReturnType<typeof openGeometry> | undefined
@@ -222,6 +242,18 @@ export const ObserveFluidHover = Mount.make(
       yield* Effect.acquireRelease(
         Effect.sync(() => {
           resize.observe(root)
+          if (highlighted) {
+            highlighted.observe(root, {
+              subtree: true,
+              childList: true,
+              attributes: true,
+              attributeFilter: ['data-highlighted', 'data-fluid-hover-initial', 'aria-disabled'],
+            })
+            root.setAttribute('data-native-highlight-ready', '')
+            media.addEventListener('change', preferenceChanged)
+            preferenceChanged()
+            return
+          }
           root.addEventListener('pointerover', pointer)
           root.addEventListener('pointerout', pointer)
           if (nearest !== undefined) {
@@ -239,6 +271,8 @@ export const ObserveFluidHover = Mount.make(
           Effect.sync(() => {
             animation?.cancel()
             resize.disconnect()
+            highlighted?.disconnect()
+            root.removeAttribute('data-native-highlight-ready')
             geometry?.dispose()
             root.removeEventListener('pointerover', pointer)
             root.removeEventListener('pointerout', pointer)

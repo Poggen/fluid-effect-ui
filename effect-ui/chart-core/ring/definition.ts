@@ -14,6 +14,7 @@ export function buildRingDefinition(
   size: number,
   runtime: {
     readonly layer?: ReturnType<typeof createRingLayer>
+    readonly reducedMotion?: boolean
     readonly clock: () => number
     readonly renderStart: { readonly current: number | null }
     readonly claim: { current: object | null }
@@ -25,7 +26,7 @@ export function buildRingDefinition(
   const generator = ringArcGenerator(fit)
 
   const resource = runtime.layer ?? createRingLayer()
-  resource.configure(props, size)
+  resource.configure(props, size, runtime.reducedMotion)
   const layer = resource.renderer
 
   const marks = rows.map((row) =>

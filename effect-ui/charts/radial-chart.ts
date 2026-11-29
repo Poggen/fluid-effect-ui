@@ -117,13 +117,13 @@ function center<M>(h: Html.H<M>, scene: RadialScene, index: number | null) {
   return h.div
     .attr('data-radial-center', '')
     .class(
-      'pointer-events-none absolute flex -translate-x-1/2 flex-col items-center justify-center text-center @container',
+      'pointer-events-none absolute flex flex-col items-center justify-center text-center @container',
     )
     .style({
       left: `${(-viewport.x / viewport.width) * 100}%`,
       top: `${(-viewport.y / viewport.height) * 100}%`,
       width: `${((2 * scene.layout.center * scene.radius) / viewport.width) * 100}%`,
-      transform: scene.angular ? 'translateY(-92%)' : 'translateY(-50%)',
+      transform: scene.angular ? 'translate(-50%, -92%)' : 'translate(-50%, -50%)',
     })
     .children(
       ChartStatFlow(h, {

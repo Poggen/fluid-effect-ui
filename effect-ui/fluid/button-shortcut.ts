@@ -1,5 +1,6 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
 import type { Html } from '@effect/ui/html'
+import { cn } from './lib/utils.js'
 
 const keyNames: Readonly<Record<string, string>> = {
   '⌘': 'Meta',
@@ -41,11 +42,13 @@ export const buttonShortcut = <Msg>(
       split(keys).map((key) =>
         h.kbd
           .class(
-            'inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[2px] px-1 font-mono text-[length:var(--fs-micro,11px)] leading-none ' +
-              (inverted
+            cn(
+              'inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[2px] px-1 font-mono text-[length:var(--fs-micro,11px)] leading-none',
+              inverted
                 ? 'bg-background/15 text-background'
-                : 'bg-foreground/[0.08] text-muted-foreground') +
-              (!/[a-z0-9]/i.test(key) ? ' font-sans' : ''),
+                : 'bg-foreground/[0.08] text-muted-foreground',
+              !/[a-z0-9]/i.test(key) && 'font-sans',
+            ),
           )
           .children(key),
       ),

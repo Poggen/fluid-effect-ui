@@ -6,7 +6,7 @@ import { DateTime } from 'effect'
 import type { Appearance } from './preferences'
 
 type Presentation = Pick<typeof Appearance.Type, 'shape' | 'size'>
-export const today = DateTime.makeUnsafe('2026-11-27T00:00:00.000Z')
+export const today = DateTime.makeUnsafe('2026-11-28T00:00:00.000Z')
 export const bookedDays = [3, 4, 5, 11, 12].map((days) => DateTime.add(today, { days }))
 export const datePresets = [7, 30].map((days) => ({
   id: String(days),

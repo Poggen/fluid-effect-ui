@@ -2,11 +2,21 @@
 import { Tabs as NativeTabs } from '@effect/ui-kit'
 import type { Html } from '@effect/ui/html'
 import type { View } from '@effect/ui'
+import { generateLinearEasing, spring } from 'motion-dom'
+import { ObserveFluidHover, fluidHoverClasses } from './fluid-hover-motion.js'
+import { fontWeights } from './lib/font-weight.js'
 import { sizeMap, type SizeVariant } from './lib/size.js'
 import { shapeMap, type ShapeVariant } from './lib/shape.js'
 import { cn } from './lib/utils.js'
 
 export { Tabs as TabsHeadless, makeTabs } from '@effect/ui-kit'
+
+const springEasing = (duration: number) => {
+  const tween = spring({ keyframes: [0, 1], duration, bounce: 0 })
+  return generateLinearEasing((progress) => tween.next(duration * progress).value, duration)
+}
+const indicatorEasing = springEasing(160)
+const labelEasing = springEasing(80)
 
 export interface TabsItem<Msg, R = never> {
   readonly value: string
@@ -64,11 +74,16 @@ export function Tabs<Msg, R = never>(h: Html.H<Msg>, props: TabsProps<Msg, R>) {
             .attrs({
               'aria-label': props.ariaLabel ?? 'Tabs',
               'data-slot': 'fluid-tabs',
+              'data-fluid-hover-root': '',
               'data-reduced-motion': props.reducedMotion ?? 'user',
+            })
+            .style({
+              '--fluid-tabs-indicator-easing': indicatorEasing,
+              '--fluid-tabs-label-easing': labelEasing,
             })
             .class(
               cn(
-                'relative flex items-center select-none overflow-x-auto max-w-[calc(100%_+_8px)] scrollbar-hide -mx-1 px-1 -my-1 py-1',
+                'relative flex items-center gap-0.5 select-none overflow-x-auto max-w-[calc(100%_+_8px)] scrollbar-hide -mx-1 px-1 -my-1 py-1',
                 props.orientation === 'vertical' &&
                   'flex-col items-stretch overflow-x-hidden overflow-y-auto',
                 props.className,
@@ -79,22 +94,32 @@ export function Tabs<Msg, R = never>(h: Html.H<Msg>, props: TabsProps<Msg, R>) {
                 .indicator(h.div)
                 ?.attrs({ 'data-tabs-selected-pill': '', 'aria-hidden': 'true' })
                 .class(cn('fluid-tabs-indicator absolute bg-active pointer-events-none', shape.bg)),
-              props.items.map((item) => {
+              h.div
+                .attrs({ 'data-slot': 'fluid-hover-highlight', 'aria-hidden': 'true' })
+                .onMount(ObserveFluidHover({ reducedMotion: props.reducedMotion ?? 'user' }))
+                .class(
+                  cn(
+                    fluidHoverClasses,
+                    'fluid-tabs-hover bg-active data-visible:opacity-40',
+                    shape.bg,
+                  ),
+                ),
+              props.items.map((item, index) => {
                 const selected = item.value === props.value
                 const collapsed = props.activeLabel === true && item.icon !== undefined
                 return parts
                   .tab({ element: h.button, value: item.value })
                   .attrs({
                     'aria-label': item.label,
+                    'data-fluid-hover-index': String(index),
                     'data-tabs-collapsible': collapsed ? '' : undefined,
                     'data-slot': 'fluid-tabs-item',
                   })
                   .class(
                     cn(
-                      'fluid-tabs-item relative z-10 flex items-center cursor-pointer bg-transparent border-none outline-none',
+                      'group/tab fluid-tabs-item relative z-10 flex shrink-0 items-center cursor-pointer bg-transparent border-none outline-none',
                       '[[data-tabs-selected-pill][hidden]~&]:aria-selected:bg-active',
-                      !selected && '[&:not([aria-disabled=true])]:hover:bg-foreground/5',
-                      'aria-disabled:opacity-50 aria-disabled:cursor-default focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
+                      'aria-disabled:opacity-50 aria-disabled:cursor-default focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring,#6B97FF)]',
                       size.control,
                       size.px,
                       !collapsed && size.gap,
@@ -107,8 +132,10 @@ export function Tabs<Msg, R = never>(h: Html.H<Msg>, props: TabsProps<Msg, R>) {
                         .attr('aria-hidden', 'true')
                         .class(
                           cn(
-                            'shrink-0 transition-[color,stroke-width] duration-80',
-                            selected ? 'text-foreground' : 'text-muted-foreground',
+                            'fluid-tabs-icon flex shrink-0 items-center justify-center transition-colors duration-80 [&>svg]:size-full',
+                            selected
+                              ? 'text-foreground'
+                              : 'text-muted-foreground group-data-[fluid-hover-active]/tab:text-foreground',
                           ),
                         )
                         .style({ width: `${size.icon}px`, height: `${size.icon}px` })
@@ -124,7 +151,8 @@ export function Tabs<Msg, R = never>(h: Html.H<Msg>, props: TabsProps<Msg, R>) {
                         collapsed
                           ? {
                               gridTemplateColumns: selected ? '1fr' : '0fr',
-                              marginLeft: selected
+                              opacity: selected ? '1' : '0',
+                              marginInlineStart: selected
                                 ? `${size.variant === 'compact' ? 6 : 8}px`
                                 : '0px',
                             }
@@ -141,17 +169,21 @@ export function Tabs<Msg, R = never>(h: Html.H<Msg>, props: TabsProps<Msg, R>) {
                               .class(
                                 'col-start-1 row-start-1 invisible [text-box:trim-both_cap_alphabetic]',
                               )
-                              .style({ fontVariationSettings: '"wght" 600' })
+                              .style({ fontVariationSettings: fontWeights.semibold })
                               .children(item.label),
                             h.span
                               .class(
                                 cn(
                                   'col-start-1 row-start-1 transition-[color,font-variation-settings] duration-80 [text-box:trim-both_cap_alphabetic]',
-                                  selected ? 'text-foreground' : 'text-muted-foreground',
+                                  selected
+                                    ? 'text-foreground'
+                                    : 'text-muted-foreground group-data-[fluid-hover-active]/tab:text-foreground',
                                 ),
                               )
                               .style({
-                                fontVariationSettings: selected ? '"wght" 600' : '"wght" 400',
+                                fontVariationSettings: selected
+                                  ? fontWeights.semibold
+                                  : fontWeights.normal,
                               })
                               .children(item.label),
                           ),

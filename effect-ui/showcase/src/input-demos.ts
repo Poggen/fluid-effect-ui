@@ -3,6 +3,7 @@ import { Html } from '@effect/ui/html'
 import { InputCopy } from '@effect-ui-visuals/fluid/input-copy'
 import { InputField, InputGroup } from '@effect-ui-visuals/fluid/input-group'
 import { Schema } from 'effect'
+import { registry } from './home-install-prompt'
 import { Appearance } from './preferences'
 
 const Message = UiSchema.TaggedEnum({
@@ -10,7 +11,10 @@ const Message = UiSchema.TaggedEnum({
   CodeUpdated: { value: Schema.String },
   Copied: { success: Schema.Boolean },
 })
-const installCommand = 'npx shadcn@latest add https://fluid-effect-ui.vercel.app/r/input-copy.json'
+const searchGlyph = 'm21 21-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z'
+const mailGlyph =
+  'm2 7 8.165 5.715c.661.463.992.695 1.351.784a2 2 0 0 0 .968 0c.36-.09.69-.32 1.351-.784L22 7M6.8 20h10.4c1.68 0 2.52 0 3.162-.327a3 3 0 0 0 1.311-1.311C22 17.72 22 16.88 22 15.2V8.8c0-1.68 0-2.52-.327-3.162a3 3 0 0 0-1.311-1.311C19.72 4 18.88 4 17.2 4H6.8c-1.68 0-2.52 0-3.162.327a3 3 0 0 0-1.311 1.311C2 6.28 2 7.12 2 8.8v6.4c0 1.68 0 2.52.327 3.162a3 3 0 0 0 1.311 1.311C4.28 20 5.12 20 6.8 20Z'
+const installCommand = 'bunx shadcn@4.23.0 add ' + registry + 'fluid.json --yes'
 export const InputDemos = Html.component({
   name: 'Showcase.InputDemos',
   props: Schema.Struct({
@@ -44,12 +48,14 @@ export const InputDemos = Html.component({
     const icon = (path: string) =>
       h.svg
         .attrs({
-          width: '16',
-          height: '16',
+          width: size === 'compact' ? '14' : '16',
+          height: size === 'compact' ? '14' : '16',
           viewBox: '0 0 24 24',
           fill: 'none',
           stroke: 'currentColor',
           'stroke-width': '1.5',
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
           'aria-hidden': 'true',
         })
         .children(h.path.attr('d', path))
@@ -84,19 +90,25 @@ export const InputDemos = Html.component({
             CopyFailed: () => Message.Copied({ success: false }),
           },
         })
-      return h.div.class('grid w-72 max-w-full min-w-0 grid-cols-1 gap-4').children(
-        copy(),
-        variant === 'left-aligned' && copy(true),
-        variant === 'copy-callback' &&
-          h.output
-            .attr('aria-live', 'polite')
-            .class('px-1 text-xs text-muted-foreground')
-            .children(
-              copied === false
-                ? 'Copy failed'
-                : `Copied ${count} ${count === 1 ? 'time' : 'times'}`,
-            ),
-      )
+      return h.div
+        .class(
+          'grid max-w-full min-w-0 grid-cols-1 ' +
+            (variant === 'gallery' ? 'w-full ' : 'w-72 ') +
+            (variant === 'copy-callback' ? 'gap-2' : 'gap-4'),
+        )
+        .children(
+          copy(),
+          variant === 'left-aligned' && copy(true),
+          variant === 'copy-callback' &&
+            h.output
+              .attr('aria-live', 'polite')
+              .class('px-1 text-site-caption text-muted-foreground')
+              .children(
+                copied === false
+                  ? 'Copy failed'
+                  : `Copied ${count} ${count === 1 ? 'time' : 'times'}`,
+              ),
+        )
     }
     const error = variant === 'error-state'
     const multiple = variant === 'multiple-fields'
@@ -116,11 +128,7 @@ export const InputDemos = Html.component({
           placeholder: multiple ? 'Your name' : error ? 'you@example.com' : 'Search teamspaces...',
           ...(!multiple
             ? {
-                icon: icon(
-                  error
-                    ? 'm3 5 9 7 9-7M3 5h18v14H3z'
-                    : 'M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
-                ),
+                icon: icon(error ? mailGlyph : searchGlyph),
               }
             : {}),
           ...(error ? { error: 'Please enter a valid email address.' } : {}),
@@ -135,7 +143,7 @@ export const InputDemos = Html.component({
             onUpdate: Message.CodeUpdated,
             label: 'Email',
             placeholder: 'you@example.com',
-            icon: icon('m3 5 9 7 9-7M3 5h18v14H3z'),
+            icon: icon(mailGlyph),
           }),
       ],
     })

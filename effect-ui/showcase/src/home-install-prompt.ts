@@ -3,7 +3,7 @@ import type { AppearancePatch } from './preferences'
 const registryOrigin: unknown = import.meta.env.VITE_REGISTRY_ORIGIN
 export const installOrigin =
   typeof registryOrigin === 'string' ? registryOrigin : 'http://127.0.0.1:5399'
-export const registry = new URL('/r/effect-ui/0.1.0-effect-ui-preview.19/', installOrigin).href
+export const registry = new URL('/r/effect-ui/0.1.0-effect-ui-preview.24/', installOrigin).href
 export const installCommand =
   'bunx shadcn@4.23.0 add ' +
   ['fluid', 'charts', 'ramka'].map((family) => registry + family + '.json').join(' ') +

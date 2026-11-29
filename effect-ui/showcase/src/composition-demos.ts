@@ -26,7 +26,8 @@ export const tableDemo = <Msg>(
   const rows = [
     ['Alice', 'Engineer', 'Active'],
     ['Bob', 'Designer', 'Away'],
-    ['Carol', 'Manager', 'Active'],
+    ['Carol', variant === 'gallery' ? 'PM' : 'Manager', 'Active'],
+    ...(variant === 'gallery' ? [['Dan', 'Engineer', 'Offline']] : []),
   ]
   const basic = Table(h, {
     size,
@@ -51,23 +52,17 @@ export const tableDemo = <Msg>(
       }),
     ],
   })
-  return h.div.class('space-y-9').children(
-    (variant === undefined || variant === 'basic') &&
-      h.section.attr('data-specimen', 'basic').children(
-        h.h2
-          .attr('aria-hidden', variant === undefined ? undefined : 'true')
-          .attr('aria-hidden', variant === undefined ? undefined : 'true')
-          .class((variant === undefined ? '' : 'sr-only ') + 'mb-4 text-sm font-medium')
-          .children('Basic'),
-        basic,
-      ),
+  return h.div.class('w-full space-y-9').children(
+    (variant === undefined || variant === 'basic' || variant === 'gallery') &&
+      h.section
+        .attr('data-specimen', 'basic')
+        .children(
+          variant === undefined && h.h2.class('mb-4 text-sm font-medium').children('Basic'),
+          basic,
+        ),
     (variant === undefined || variant === 'empty') &&
       h.section.attr('data-specimen', 'empty').children(
-        h.h2
-          .attr('aria-hidden', variant === undefined ? undefined : 'true')
-          .attr('aria-hidden', variant === undefined ? undefined : 'true')
-          .class((variant === undefined ? '' : 'sr-only ') + 'mb-4 text-sm font-medium')
-          .children('Empty'),
+        variant === undefined && h.h2.class('mb-4 text-sm font-medium').children('Empty'),
         Table(h, {
           size,
           shape,
@@ -133,11 +128,10 @@ export const TooltipDemos = Html.component({
   update: { Changed: ($, { open }) => $.set(open) },
   view: (h, open) =>
     Tooltip(h, {
-      key: 'save-help',
+      key: 'copy-help',
       props: { open, describesTrigger: true },
       shape: h.props.appearance.shape,
-      label: 'Save your workspace settings',
-      shortcut: '⌘S',
+      label: 'Copy to clipboard',
       onEmit: {
         RequestedOpen: () => TooltipMessage.Changed({ open: true }),
         RequestedClose: () => TooltipMessage.Changed({ open: false }),
@@ -146,9 +140,9 @@ export const TooltipDemos = Html.component({
         parts.trigger(
           Button(h, {
             shape: h.props.appearance.shape,
-            buttonSize: h.props.appearance.size,
+            buttonSize: 'compact',
             variant: 'secondary',
-            children: ['Save'],
+            children: ['Hover me'],
           }),
         ),
     }),

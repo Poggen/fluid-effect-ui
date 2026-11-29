@@ -1,13 +1,17 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
 import { Combobox as NativeCombobox } from '@effect/ui-kit'
-import type { ComboboxEvents } from '@effect/ui-kit/Combobox'
+import { ComboboxEvents } from '@effect/ui-kit/Combobox'
 import type { View } from '@effect/ui'
 import type { Html } from '@effect/ui/html'
+import type { Scope } from 'effect'
 import { sizeMap, type SizeVariant } from './lib/size.js'
+import { fieldTouchClass } from './lib/type-scale.js'
 import { popupShape, type ShapeVariant } from './lib/shape.js'
 import { cn } from './lib/utils.js'
 import { Tabs } from './tabs.js'
 import { CommandMenuShortcut } from './command-menu-parts.js'
+import { fluidHoverClasses, ObserveFluidHover } from './fluid-hover-motion.js'
+import { ScrollArea } from './scroll-area.js'
 export { CommandMenuShortcut, CommandMenuFooter } from './command-menu-parts.js'
 
 export interface CommandMenuItem {
@@ -94,6 +98,8 @@ export type CommandMenuOptions<Msg, R = never> = View.Child.Options<
 /** Controlled query; Picked is an action request, never a retained selection. */
 export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenuOptions<Msg, R>) {
   const size = sizeMap[options.size ?? 'default']
+  const shape = options.shape ?? 'rounded'
+  const listShape = popupShape(shape)
   const tabs = options.tabs
   const rows = commandMenuRows(
     options.props.items,
@@ -102,7 +108,14 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
     options.props.suggestionsLabel,
     options.filter,
   )
-  return NativeCombobox(h, {
+  const firstEnabled = rows.find((item) => !item.disabled)
+  const pickFirst = () => {
+    if (!firstEnabled) return undefined
+    const event = ComboboxEvents.Picked({ value: firstEnabled.value, reason: 'item-press' })
+    const emit = options.onEmit
+    return typeof emit === 'function' ? emit(event) : emit?.Picked(event)
+  }
+  return NativeCombobox<Msg, R | Scope.Scope>(h, {
     ...options,
     props: {
       id: `${options.props.id}-input`,
@@ -115,8 +128,13 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
       loopFocus: true,
       highlightItemOnHover: true,
     },
-    view: (parts) =>
-      h.div
+    view: (parts) => {
+      const selected = parts.highlighted ?? firstEnabled?.value
+      const fallbackId =
+        parts.highlighted === null && firstEnabled
+          ? parts.item({ element: h.div, value: firstEnabled.value }).elementAttrs.id
+          : undefined
+      return h.div
         .id(options.props.id)
         .attr('data-fluid-command-menu', '')
         .class(
@@ -146,7 +164,9 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
                   'stroke-width': '1.5',
                   'aria-hidden': 'true',
                 })
-                .class('shrink-0 text-muted-foreground')
+                .class(
+                  'shrink-0 text-muted-foreground transition-[color,stroke-width] duration-80 group-focus-within/command-input:text-foreground group-focus-within/command-input:stroke-[2]',
+                )
                 .children(
                   h.circle.attrs({ cx: '10.5', cy: '10.5', r: '6.5' }),
                   h.path.attr('d', 'm16 16 4 4'),
@@ -159,10 +179,13 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
                   autocomplete: 'off',
                   autocorrect: 'off',
                   spellcheck: 'false',
+                  ...(fallbackId ? { 'aria-activedescendant': fallbackId } : {}),
                 })
                 .on(
                   'keydown',
                   ({ key, composing, shift, alt, meta, ctrl }) => {
+                    if (key === 'Enter' && !composing && parts.highlighted === null)
+                      return pickFirst()
                     if (
                       !tabs ||
                       tabs.items.length === 0 ||
@@ -190,6 +213,7 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
                     size.variant === 'compact'
                       ? 'text-[length:var(--fs-subtitle-compact,13px)] leading-5'
                       : 'text-[length:var(--fs-subtitle,14px)] leading-6',
+                    fieldTouchClass,
                   ),
                 ),
             ),
@@ -209,33 +233,50 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
                         size: 'compact',
                         value: tabs.value,
                         activateOnFocus: true,
-                        shape: options.shape ?? 'rounded',
+                        shape,
                         items: tabs.items,
                         onSelected: tabs.onSelected,
                       }),
                     ),
                   options.header,
                 ),
-          h.div
-            .attr('data-command-scroll', '')
-            .class('min-h-0 flex-1 overflow-y-auto border-t border-border/60')
-            .children(
+          ScrollArea(h, {
+            key: options.props.id + '-scroll',
+            shape,
+            fade: true,
+            dividers: true,
+            className:
+              'flex min-h-0 flex-1 flex-col border-t border-border/60 [&>[data-scroll-divider]]:inset-x-0 [&:last-child>[data-scroll-divider=end]]:hidden',
+            viewportClassName: 'min-h-0 flex-1 focus-visible:ring-0!',
+            contentClassName: 'block! min-w-0!',
+            children: [
               parts
                 .list(h.div)
-                .attr('aria-label', options.ariaLabel)
-                .class('relative flex flex-col gap-1 p-1 outline-none')
+                .attrs({ 'aria-label': options.ariaLabel, 'data-fluid-hover-root': '' })
+                .class(
+                  'group/highlight relative flex flex-col gap-1 p-1 outline-none data-empty:justify-center data-empty:p-0',
+                )
                 .children(
+                  h.div
+                    .attrs({ 'data-slot': 'fluid-hover-highlight', 'aria-hidden': 'true' })
+                    .class(fluidHoverClasses, listShape.bg)
+                    .onMount(
+                      ObserveFluidHover({
+                        reducedMotion: options.reducedMotion ?? 'user',
+                        nativeHighlight: true,
+                      }),
+                    ),
                   parts
                     .empty(h.div)
                     .attr('data-fluid-empty-results', '')
                     .class(
-                      'text-center text-muted-foreground [&:not(:empty)]:px-3 [&:not(:empty)]:py-6',
+                      'text-center text-muted-foreground empty:absolute [&:not(:empty)]:px-3 [&:not(:empty)]:py-6',
                     )
                     .children(options.emptyText ?? 'No results found.'),
                   parts.groups.map((group) =>
                     parts
                       .group({ element: h.div, group: group.key ?? '' })
-                      .class('flex flex-col')
+                      .class('flex flex-col gap-0.5')
                       .children(
                         group.key !== undefined &&
                           parts
@@ -253,15 +294,23 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
                           if (source === undefined) return undefined
                           return parts
                             .item({ element: h.div, value: item.value })
-                            .attr('data-command-value', item.value)
+                            .attrs({
+                              'data-command-value': item.value,
+                              'data-fluid-hover-index': item.value,
+                              'aria-selected': String(item.value === selected && !source.disabled),
+                              'data-fluid-hover-initial':
+                                parts.highlighted === null && item.value === firstEnabled?.value
+                                  ? ''
+                                  : undefined,
+                            })
                             .class(
                               cn(
-                                'relative flex shrink-0 cursor-pointer select-none items-center outline-none text-muted-foreground data-highlighted:bg-hover data-highlighted:text-foreground data-disabled:opacity-50 data-disabled:pointer-events-none',
+                                'relative z-10 flex shrink-0 cursor-pointer select-none items-center outline-none text-muted-foreground aria-selected:text-foreground group-not-data-[native-highlight-ready]/highlight:aria-selected:bg-hover data-disabled:opacity-50 data-disabled:pointer-events-none',
                                 size.control,
                                 size.itemPx,
                                 size.gap,
                                 size.text,
-                                popupShape(options.shape ?? 'rounded').item,
+                                listShape.item,
                                 options.reducedMotion === 'always'
                                   ? ''
                                   : 'transition-colors duration-80 motion-reduce:transition-none',
@@ -295,14 +344,16 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
                       ),
                   ),
                 ),
-            ),
+            ],
+          }),
           typeof options.footer === 'function'
             ? options.footer(
                 rows.find((item) => item.value === parts.highlighted) ??
                   rows.find((item) => !item.disabled),
               )
             : options.footer,
-        ),
+        )
+    },
   })
 }
 

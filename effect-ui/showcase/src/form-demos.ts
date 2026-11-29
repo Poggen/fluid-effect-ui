@@ -34,28 +34,25 @@ export const badgeDemos = <Msg>(
     (['solid', 'dot'] as const)
       .filter((variant) => specimen === undefined || specimen === variant)
       .map((variant) =>
-        h.section.attr('data-specimen', variant).children(
-          h.h2
-            .attr('aria-hidden', specimen === undefined ? undefined : 'true')
-            .attr('aria-hidden', specimen === undefined ? undefined : 'true')
-            .class((specimen === undefined ? '' : 'sr-only ') + 'mb-4 text-sm font-medium')
-            .children(variant === 'solid' ? 'Solid' : 'Dot'),
-          h.div
-            .class('flex flex-wrap items-center gap-2')
-            .children(
-              categories.map(({ color, label }) =>
-                Badge(h, { shape, size, variant, color, children: [label] }),
+        h.section
+          .attr('data-specimen', variant)
+          .children(
+            specimen === undefined &&
+              h.h2
+                .class('mb-4 text-sm font-medium')
+                .children(variant === 'solid' ? 'Solid' : 'Dot'),
+            h.div
+              .class('flex flex-wrap items-center gap-2')
+              .children(
+                categories.map(({ color, label }) =>
+                  Badge(h, { shape, size, variant, color, children: [label] }),
+                ),
               ),
-            ),
-        ),
+          ),
       ),
     (specimen === undefined || specimen === 'ghost') &&
       h.section.attr('data-specimen', 'ghost').children(
-        h.h2
-          .attr('aria-hidden', specimen === undefined ? undefined : 'true')
-          .attr('aria-hidden', specimen === undefined ? undefined : 'true')
-          .class((specimen === undefined ? '' : 'sr-only ') + 'mb-4 text-sm font-medium')
-          .children('Ghost'),
+        specimen === undefined && h.h2.class('mb-4 text-sm font-medium').children('Ghost'),
         h.div.class('flex flex-wrap items-center gap-4 text-muted-foreground').children(
           (
             [
@@ -71,11 +68,7 @@ export const badgeDemos = <Msg>(
       ),
     (specimen === undefined || specimen === 'colors') &&
       h.section.attr('data-specimen', 'colors').children(
-        h.h2
-          .attr('aria-hidden', specimen === undefined ? undefined : 'true')
-          .attr('aria-hidden', specimen === undefined ? undefined : 'true')
-          .class((specimen === undefined ? '' : 'sr-only ') + 'mb-4 text-sm font-medium')
-          .children('Colors'),
+        specimen === undefined && h.h2.class('mb-4 text-sm font-medium').children('Colors'),
         h.div.class('flex flex-col gap-3').children(
           (['solid', 'dot'] as const).map((variant) =>
             h.div.class('flex flex-wrap items-center gap-2').children(

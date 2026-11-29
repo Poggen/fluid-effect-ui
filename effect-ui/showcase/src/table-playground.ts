@@ -101,6 +101,7 @@ export const tablePlaygroundPreset = makePlaygroundPreset({
       size: appearance.size,
       shape: appearance.shape,
       pageSize: 10,
+      pageSizes: [5, 10, 20],
       ...(showRowActions ? { rowActions: [{ value: 'delete', label: 'Delete' }] } : {}),
     }
     return `import { Html } from '@effect/ui/html'
@@ -113,20 +114,21 @@ const initialColumns: typeof TableColumns.Type = ${JSON.stringify(fixture.column
 const State = Schema.Struct({ rows: TableRows, columns: TableColumns,
   filters: Filters, sorting: Sorting, search: Schema.String,
   selectedIds: Schema.Array(Schema.String), expandedIds: Schema.Array(Schema.String),
-  pageIndex: Schema.Natural, past: Schema.Array(TableRows), future: Schema.Array(TableRows) })
+  pageIndex: Schema.Natural, pageSize: Schema.Int, past: Schema.Array(TableRows), future: Schema.Array(TableRows) })
 type State = typeof State.Type
 const edited = (state: State, rows: typeof TableRows.Type) => ({
   rows, past: [...state.past, state.rows], future: [],
 })
 export const Components = Html.component({ name: 'Components', model: State, message: DataTableEvents }).make({
   init: () => ({ rows: initialRows, columns: initialColumns, filters: [], sorting: [],
-    search: '', selectedIds: [], expandedIds: [], pageIndex: 0, past: [], future: [] }),
+    search: '', selectedIds: [], expandedIds: [], pageIndex: 0, pageSize: 10, past: [], future: [] }),
   update: {
     FiltersRequested: ($, { filters }) => $.evolve({ filters, pageIndex: 0 }),
     SortingRequested: ($, { sorting }) => $.evolve({ sorting }),
     SelectionRequested: ($, { selectedIds }) => $.evolve({ selectedIds }),
     SearchRequested: ($, { search }) => $.evolve({ search, pageIndex: 0 }),
     PageRequested: ($, { pageIndex }) => $.evolve({ pageIndex }),
+    PageSizeRequested: ($, { pageIndex, pageSize }) => $.evolve({ pageIndex, pageSize }),
     ColumnsRequested: ($, { columns }) => $.evolve({ columns }),
     RowsRequested: ($, { rows }) => $.evolve(edited($.model, rows)),
     ExpandedRequested: ($, { expandedIds }) => $.evolve({ expandedIds }),

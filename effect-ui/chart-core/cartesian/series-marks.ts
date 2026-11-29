@@ -1,6 +1,6 @@
 import { preserveGapRows } from './decimate'
-import { fadePaint } from './series-fade'
-import type { Paint } from './series-fade'
+import { fadePaint, maskLine, signFadeMask } from './series-fade'
+import type { Paint, SeriesPlot } from './series-fade'
 
 import { dot } from '@tanstack/charts'
 import type { areaY as areaYRaw, lineY as lineYRaw } from '@tanstack/charts'
@@ -218,6 +218,11 @@ const pushLine: <Row extends Readonly<Record<string, unknown>>>(
   }
 
   const lineId = `${input.uid}-line-${s.kind}-${s.index}`
+  // Profit/loss color varies vertically. Apply the horizontal fade separately.
+  const mask =
+    s.profitLoss && s.fadeEdges !== false
+      ? signFadeMask(lineId, s.fadeEdges, ctx.plot, s.strokeWidth * 4)
+      : undefined
   state.hoverDim.push({
     select: `g${keyStarts(`${keyAttr(s.id)}:`)}:not(${keyStarts(`${keyAttr(s.id)}:hl`)}):not(${keyStarts(`${keyAttr(s.id)}:fill`)}):not(${keyIs(`${keyAttr(s.id)}:dot`)}):not(${keyStarts(`${keyAttr(s.id)}:active-`)}):not(${keyHas(':marker')})`,
     opacity: dimOpacityOf(s),
@@ -226,32 +231,26 @@ const pushLine: <Row extends Readonly<Record<string, unknown>>>(
   })
 
   const pushLineMark: (mark: SeriesMark<Row>) => void = (mark: SeriesMark<Row>) => {
+    const line = ctx.wrap(mask === undefined ? mark : maskLine(mark, mask), 'l')
     if (ctx.focusRows === undefined) {
-      state.marks.push(mark)
+      state.marks.push(line)
     } else {
-      pushDecorative(state.marks, mark)
+      pushDecorative(state.marks, line)
     }
   }
 
   if (dashAt === undefined) {
-    pushLineMark(
-      ctx.wrap(ctx.lineY(rows, { id: s.id, ...common, stroke: paintFor(rows, lineId) }), 'l'),
-    )
+    pushLineMark(ctx.lineY(rows, { id: s.id, ...common, stroke: paintFor(rows, lineId) }))
   } else {
     const { head, tail } = splitAtDash(ctx, dashAt)
+    pushLineMark(ctx.lineY(head, { id: s.id, ...common, stroke: paintFor(head, lineId) }))
     pushLineMark(
-      ctx.wrap(ctx.lineY(head, { id: s.id, ...common, stroke: paintFor(head, lineId) }), 'l'),
-    )
-    pushLineMark(
-      ctx.wrap(
-        ctx.lineY(tail, {
-          id: `${s.id}:tail`,
-          ...common,
-          stroke: paintFor(tail, `${lineId}-tail`),
-          strokeDasharray: s.dashArray.replace(',', ' '),
-        }),
-        'l',
-      ),
+      ctx.lineY(tail, {
+        id: `${s.id}:tail`,
+        ...common,
+        stroke: paintFor(tail, `${lineId}-tail`),
+        strokeDasharray: s.dashArray.replace(',', ' '),
+      }),
     )
   }
 
@@ -472,6 +471,7 @@ export interface SeriesContext<Row> {
   readonly focusRows?: ReadonlyArray<Row>
   readonly yDomains: ReadonlyMap<string, readonly [number, number]>
   readonly fadeDomain: [Date, Date] | undefined
+  readonly plot: SeriesPlot
   readonly xAccessor: (d: Row) => Date
   readonly keyOf: (d: Row) => number
   readonly lineY: typeof lineYRaw

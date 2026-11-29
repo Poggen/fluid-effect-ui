@@ -9,6 +9,7 @@ export const MessageFile = Schema.Struct({
   type: Schema.String,
   size: Schema.Natural,
   lastModified: Schema.Finite,
+  previewUrl: Schema.optionalKey(Schema.String),
 })
 export interface MessageFile extends Schema.Schema.Type<typeof MessageFile> {}
 export const QueuedMessage = Schema.Struct({
@@ -55,6 +56,7 @@ export const InputMessageProps = Schema.Struct({
   accept: Schema.optionalKey(Schema.Array(Schema.String)),
   multiple: Schema.optionalKey(Schema.Boolean),
   showQueue: Schema.optionalKey(Schema.Boolean),
+  fileTrigger: Schema.optionalKey(Schema.Literals(['visible', 'focus-only'])),
   size: Schema.optionalKey(Schema.Literals(['compact', 'default'])),
   shape: Schema.optionalKey(Schema.Literals(['pill', 'rounded', 'sharp'])),
   placeholder: Schema.optionalKey(Schema.String),

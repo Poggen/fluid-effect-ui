@@ -43,6 +43,7 @@ export function displayCell(
   depth: number,
   expandable: boolean,
   first: boolean,
+  treeLayout: boolean,
 ) {
   const value = row.values[column.id] ?? null
   const editor = column.editor
@@ -84,7 +85,10 @@ export function displayCell(
       .class('h-full min-h-5 shrink-0 border-l border-border')
       .style({ width: `${depth * 18}px` })
   const rest = () => {
-    const content = dataTableCellValue(h, column, value)
+    const content = dataTableCellValue(h, column, value, {
+      shape: props.shape ?? 'rounded',
+      size: props.size ?? 'default',
+    })
     if (!editor || props.editable === false || props.disabled)
       return h.span.class(cn('min-w-0', classes)).children(content)
     const restore = model.focus?.rowId === row.id && model.focus.columnId === column.id
@@ -130,7 +134,8 @@ export function displayCell(
       )
     return trigger.children(content)
   }
-  const keepHeight = editor || depth > 0 || expandable || column.lines !== undefined
+  const keepHeight =
+    editor || (first && treeLayout) || depth > 0 || expandable || column.lines !== undefined
   const base = h.div
     .id(`${props.id}-context-${row.id}-${column.id}`)
     .attr('tabindex', first && !editor && props.rowActions?.length ? '0' : undefined)
@@ -145,6 +150,10 @@ export function displayCell(
   return cellBody.children(
     indent,
     arrow,
+    first &&
+      treeLayout &&
+      !expandable &&
+      h.span.attr('aria-hidden', 'true').class('mr-1 size-6 shrink-0'),
     editing
       ? DataTableCellEditor(h, {
           key: 'edit-' + row.id + '-' + column.id,

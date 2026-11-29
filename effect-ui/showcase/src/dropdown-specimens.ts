@@ -182,7 +182,7 @@ export const DropdownSpecimen = Html.component({
       Highlighted: () => undefined,
       Settled: () => undefined,
     }
-    return h.div.class('flex flex-col items-center gap-2').children(
+    return h.div.children(
       Dropdown(h, {
         key: 'dropdown-' + variant,
         ariaLabel: description,
@@ -232,7 +232,7 @@ export const DropdownSpecimen = Html.component({
                     size,
                     shape,
                     contentClassName: 'w-48',
-                    leading,
+                    ...(item.value === 'Share' ? { leading } : {}),
                     props: {
                       open: model.submenu === item.value,
                       items: targets.map((label) => ({ label, value: label })),
@@ -248,10 +248,7 @@ export const DropdownSpecimen = Html.component({
           : {}),
         onEmit: handlers,
       }),
-      h.output
-        .attr('aria-live', 'polite')
-        .class('text-xs text-muted-foreground')
-        .children(model.last),
+      h.output.attr('aria-live', 'polite').class('sr-only').children(model.last),
     )
   },
 })

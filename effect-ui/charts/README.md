@@ -19,7 +19,7 @@ SVG charts with SSR support render a fallback scene from the checked compiler an
 | Brush and LiveLine                                    | [Brush](brush-migration.md), [LiveLine](live-line-migration.md)                                 |
 | Legend, TooltipBox, SeriesPointMarker and BarSkeleton | [Chart atoms](legend-migration.md)                                                              |
 
-`bun run charts:build` builds the checked Bklit TypeScript compilers and renderer resources. Geometry, DOM resources and animation lifecycles are framework independent. The one build rejects Foldkit runtime imports and performs no source or output rewriting. Effect UI mounts own admission, typed event mapping and release. Registry installs carry the built runtime output and its local imports. The family notes list advanced options and parity gaps. Pie and Ring still retain source animations that can run under reduced motion.
+`bun run charts:build` builds the checked Bklit TypeScript compilers and renderer resources. Geometry, DOM resources and animation lifecycles are framework independent. The one build rejects Foldkit runtime imports and performs no source or output rewriting. Effect UI mounts own admission, typed event mapping and release. Registry installs carry the built runtime output and its local imports. The family notes list advanced options and parity gaps.
 
 Band, Weekends, Deadline and TrendLine use serializable arrays on TimeSeries and
 layers on Bar/Composed. See [guide contracts](guides-migration.md) for dates,

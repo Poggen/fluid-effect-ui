@@ -42,6 +42,7 @@ const Message = UiSchema.TaggedEnum({
   Selected: { selectedIds: Schema.Array(Schema.String) },
   Searched: { search: Schema.String },
   Paged: { pageIndex: Schema.Natural },
+  PageSized: { pageSize: Schema.Int, pageIndex: Schema.Natural },
   Acted: { rowId: Schema.String, action: Schema.String },
   Copied: { ok: Schema.Boolean },
   Edited: { rowId: Schema.String, columnId: Schema.String, value: DataTableValue },
@@ -75,6 +76,7 @@ const Model = Schema.Struct({
   expandedIds: Schema.Array(Schema.String),
   search: Schema.String,
   pageIndex: Schema.Natural,
+  pageSize: Schema.Int,
   lastAction: Schema.String,
   loading: Schema.Boolean,
   past: Schema.Array(TableRows),
@@ -178,16 +180,22 @@ export const makeDataTableDemos = (name: string, layout: PlaygroundLayout) =>
       const fixture = dataTableFixtures[variant]
       const saved = variant === 'saved-views'
       const playground = variant === 'playground'
+      const gallery = variant === 'gallery'
       const active = saved ? initialViews.find(({ id }) => id === 'admins') : undefined
       return {
         rows: fixture.rows,
         columns: fixture.columns,
         filters:
           active?.state.filters ??
-          (variant === 'filters' ? [optionFilter('status', ['Overdue'])] : []),
+          (variant === 'filters'
+            ? [
+                optionFilter('status', ['Open', 'Overdue']),
+                { id: 'amount', value: { kind: 'number', min: 500 } },
+              ]
+            : []),
         sorting:
           active?.state.sorting ??
-          (playground
+          (playground || gallery
             ? [{ id: 'added', desc: true }]
             : variant === 'sorting'
               ? [{ id: 'amount', desc: true }]
@@ -206,6 +214,7 @@ export const makeDataTableDemos = (name: string, layout: PlaygroundLayout) =>
               : [],
         search: '',
         pageIndex: 0,
+        pageSize: playground ? 10 : gallery || variant === 'selection' ? 8 : 6,
         lastAction: '',
         loading: variant === 'loading',
         past: [],
@@ -216,7 +225,8 @@ export const makeDataTableDemos = (name: string, layout: PlaygroundLayout) =>
         deletedView: null,
         nextId: 1,
         selectable:
-          variant === 'playground' ||
+          playground ||
+          gallery ||
           variant === 'selection' ||
           variant === 'editable' ||
           variant === 'reordering-rows' ||
@@ -224,21 +234,32 @@ export const makeDataTableDemos = (name: string, layout: PlaygroundLayout) =>
           variant === 'sub-rows',
         resizable: playground || variant === 'columns' || variant === 'wrapped-text',
         reorderRows: variant === 'reordering-rows',
-        reorderColumns: playground || variant === 'columns',
-        columnVisibility: saved || variant === 'columns' || variant === 'playground',
+        reorderColumns: playground || gallery || variant === 'columns',
+        columnVisibility: gallery || variant === 'selection' || variant === 'columns' || playground,
         editable: variant === 'editable' || variant === 'selection',
-        expandable: !playground,
+        expandable: !playground && !gallery,
         showRowActions: playground,
-        showTitle: variant !== 'keyboard',
+        showTitle: variant !== 'keyboard' && !gallery,
         showFilters: ![
+          'gallery',
           'sorting',
           'search',
           'loading',
           'sub-rows',
           'keyboard',
           'reordering-rows',
+          'frozen',
+          'columns',
+          'wrapped-text',
         ].includes(variant),
-        showSearch: !['sorting', 'loading', 'reordering-rows', 'wrapped-text'].includes(variant),
+        showSearch: [
+          'playground',
+          'gallery',
+          'selection',
+          'sub-rows',
+          'keyboard',
+          'search',
+        ].includes(variant),
         batchOpen: false,
       }
     },
@@ -246,7 +267,7 @@ export const makeDataTableDemos = (name: string, layout: PlaygroundLayout) =>
       Restored: ($, { config }) =>
         $.evolve({ ...defaults, ...config, batchOpen: false, selectedIds: [], pageIndex: 0 }),
       ResetPlayground: ($) =>
-        $.evolve({ ...defaults, batchOpen: false, selectedIds: [], pageIndex: 0 }),
+        $.evolve({ ...defaults, batchOpen: false, selectedIds: [], pageIndex: 0, pageSize: 10 }),
       ReloadPlayground: ($) =>
         $.evolve({
           rows: dataTableFixtures.playground.rows,
@@ -265,6 +286,7 @@ export const makeDataTableDemos = (name: string, layout: PlaygroundLayout) =>
       Selected: ($, { selectedIds }) => $.evolve({ selectedIds }),
       Searched: ($, { search }) => $.evolve({ search, pageIndex: 0 }),
       Paged: ($, { pageIndex }) => $.evolve({ pageIndex }),
+      PageSized: ($, { pageSize, pageIndex }) => $.evolve({ pageSize, pageIndex }),
       Acted: ($, { rowId, action }) => {
         if (action === 'delete-component')
           return $.evolve(
@@ -306,7 +328,7 @@ export const makeDataTableDemos = (name: string, layout: PlaygroundLayout) =>
       Reordered: ($, { rows }) => $.evolve(changeRows($.model, rows)),
       Expanded: ($, { expandedIds }) => $.evolve({ expandedIds }),
       Flag: ($, { flag, enabled }) => $.evolve({ [flag]: enabled }),
-      Loaded: ($) => $.evolve({ loading: false }),
+      Loaded: ($) => $.evolve({ loading: !$.model.loading }),
       Undo: ($) => {
         const rows = $.model.past.at(-1)
         return rows
@@ -409,14 +431,11 @@ export const makeDataTableDemos = (name: string, layout: PlaygroundLayout) =>
           : model.views.find(({ id }) => id === model.active)?.state
       const team = variant === 'selection'
       const playground = variant === 'playground'
+      const gallery = variant === 'gallery'
       const playback = variant === 'sorting' || variant === 'search' ? variant : undefined
-      const root = h.div.class('relative w-full min-w-0 max-w-full space-y-3')
-      const preview = (
-        playback ? root.onMount(PlayTableSpecimen({ kind: playback })) : root
-      ).children(
-        playback && tableDemoCursor(h),
-        saved &&
-          savedViewControls(h, {
+      const root = h.div.class('relative flex w-full min-w-0 max-w-full flex-col gap-3')
+      const savedTools = saved
+        ? savedViewControls(h, {
             appearance,
             views: model.views,
             active: model.active,
@@ -432,9 +451,32 @@ export const makeDataTableDemos = (name: string, layout: PlaygroundLayout) =>
             renameDone: Message.RenameDone(),
             renameCancelled: Message.RenameCancelled(),
             reorder: (id, target) => Message.ReorderView({ id, target }),
-          }),
+          })
+        : undefined
+      const loadingButton =
+        variant === 'loading'
+          ? Button(h, {
+              variant: 'tertiary',
+              shape,
+              buttonSize: size,
+              onPress: Message.Loaded(),
+              children: [model.loading ? 'Finish loading' : 'Load again'],
+            })
+          : undefined
+      const preview = (
+        playback ? root.onMount(PlayTableSpecimen({ kind: playback })) : root
+      ).children(
+        playback && tableDemoCursor(h),
         DataTable(h, {
           key: 'table',
+          ...(savedTools === undefined && loadingButton === undefined
+            ? {}
+            : {
+                slots: {
+                  ...(savedTools === undefined ? {} : { beforeTable: savedTools.tabs }),
+                  toolbarEnd: loadingButton ?? savedTools?.actions,
+                },
+              }),
           props: {
             id: 'showcase-table-' + variant,
             label: fixture.label,
@@ -444,13 +486,31 @@ export const makeDataTableDemos = (name: string, layout: PlaygroundLayout) =>
             batchShortcut: team,
             showFilters: model.showFilters,
             showSearch: model.showSearch,
-            ...(playground
-              ? {
-                  searchPlaceholder: 'Search components…',
-                  searchColumn: 'name',
-                  toolbar: 'icons' as const,
-                }
+            ...(playground || gallery
+              ? { searchPlaceholder: 'Search components…', searchColumn: 'name' }
               : {}),
+            ...(variant === 'keyboard' ? {} : { toolbar: 'icons' as const }),
+            showFooter: playground || gallery || team || variant === 'keyboard',
+            ...(gallery ? { className: 'gap-3' } : {}),
+            filtersInitiallyHidden: saved,
+            ...(variant === 'search'
+              ? {
+                  searchCollapsible: false,
+                  emptyState: {
+                    title: 'No payments match',
+                    description: 'Try an email, a status, or an amount.',
+                  },
+                }
+              : variant === 'filters'
+                ? { emptyState: { title: 'No invoices match' } }
+                : gallery
+                  ? {
+                      emptyState: {
+                        title: 'No components match',
+                        description: 'Try a name like Dialog or Tabs.',
+                      },
+                    }
+                  : {}),
             ...(variant === 'keyboard' ? { searchPlaceholder: 'Search shortcuts…' } : {}),
             ...(variant === 'search' ? { searchPlaceholder: 'Search payments…' } : {}),
             ...(team || variant === 'sub-rows'
@@ -474,7 +534,12 @@ export const makeDataTableDemos = (name: string, layout: PlaygroundLayout) =>
             reorderRows: model.reorderRows,
             columnVisibility: model.columnVisibility,
             editable: model.editable,
-            ...(playground ? { pageSize: 10 } : team || saved ? { pageSize: 6 } : {}),
+            ...(playground || gallery || team || saved ? { pageSize: model.pageSize } : {}),
+            ...(playground
+              ? { pageSizes: [5, 10, 20] }
+              : gallery
+                ? { pageSizes: [8, 16, 32] }
+                : {}),
             ...(team
               ? { rowActions: actions }
               : variant === 'frozen'
@@ -496,6 +561,7 @@ export const makeDataTableDemos = (name: string, layout: PlaygroundLayout) =>
             SelectionRequested: Message.Selected,
             SearchRequested: Message.Searched,
             PageRequested: Message.Paged,
+            PageSizeRequested: Message.PageSized,
             RowActionRequested: Message.Acted,
             CellEditRequested: Message.Edited,
             ColumnsRequested: Message.LaidOut,
@@ -508,38 +574,34 @@ export const makeDataTableDemos = (name: string, layout: PlaygroundLayout) =>
         }),
         team &&
           model.selectedIds.length > 0 &&
-          Dropdown(h, {
-            key: 'team-actions',
-            trigger: 'Actions for ' + model.selectedIds.length + ' selected',
-            ariaLabel: 'Selection actions',
-            size,
-            shape,
-            props: { open: model.batchOpen, items: actions },
-            onEmit: {
-              RequestedOpen: () => Message.BatchOpen({ open: true }),
-              RequestedClose: () => Message.BatchOpen({ open: false }),
-              Picked: ({ value }) => Message.Batch({ action: value }),
-              Highlighted: () => undefined,
-              RequestedQuery: () => undefined,
-              Settled: () => undefined,
-            },
-          }),
-        variant === 'loading' &&
-          Button(h, {
-            variant: 'secondary',
-            shape,
-            buttonSize: size,
-            disabled: !model.loading,
-            onPress: Message.Loaded(),
-            children: ['Finish loading'],
-          }),
+          h.div.class('absolute bottom-16 left-1/2 z-40 -translate-x-1/2').children(
+            Dropdown(h, {
+              key: 'team-actions',
+              trigger: 'Actions for ' + model.selectedIds.length + ' selected',
+              ariaLabel: 'Selection actions',
+              size,
+              shape,
+              props: { open: model.batchOpen, items: actions },
+              onEmit: {
+                RequestedOpen: () => Message.BatchOpen({ open: true }),
+                RequestedClose: () => Message.BatchOpen({ open: false }),
+                Picked: ({ value }) => Message.Batch({ action: value }),
+                Highlighted: () => undefined,
+                RequestedQuery: () => undefined,
+                Settled: () => undefined,
+              },
+            }),
+          ),
         variant === 'keyboard' &&
           h.p
             .class('text-site-caption text-muted-foreground')
             .children('⌘ is Ctrl on Windows and Linux. A row under the pointer counts as focused.'),
         model.lastAction && h.output.class('block text-sm').children(model.lastAction),
       )
-      if (!playground) return preview
+      if (!playground)
+        return gallery || variant === 'keyboard'
+          ? preview
+          : h.div.class('w-full min-w-0 px-4 py-12 sm:px-8').children(preview)
       const config = tablePlaygroundConfig(model)
       return layout(h, {
         appearance,

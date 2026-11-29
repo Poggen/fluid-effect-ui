@@ -110,12 +110,16 @@ export function InputField<Msg, R = never>(h: Html.H<Msg>, props: InputFieldProp
                 fill: 'none',
                 stroke: 'currentColor',
                 'stroke-width': '1.75',
+                'stroke-linecap': 'round',
+                'stroke-linejoin': 'round',
                 'aria-hidden': 'true',
               })
               .class('shrink-0')
               .children(
-                h.circle.attrs({ cx: '12', cy: '12', r: '10' }),
-                h.path.attr('d', 'M12 8v4m0 4h.01'),
+                h.path.attr(
+                  'd',
+                  'M12 8v4m0 4h.01M22 12c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2s10 4.477 10 10Z',
+                ),
               ),
             props.error,
           ),

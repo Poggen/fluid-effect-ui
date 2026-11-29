@@ -16,7 +16,7 @@ const Message = UiSchema.TaggedEnum({
 const swatches = [
   '#000000',
   '#FFFFFF',
-  { color: 'tomato', label: 'Tomato' },
+  '#FF3B30',
   '#F0F0F0',
   '#E5E5E5',
   '#D0D0D0',
@@ -69,7 +69,7 @@ export const ColorPickerExtraDemo = Html.component({
           ? h.button
               .attrs({ type: 'button', 'data-slot': 'color-picker-add' })
               .class(
-                'text-sm text-muted-foreground border border-dashed border-border px-3 h-9 rounded-lg hover:text-foreground focus-visible:ring-1 outline-none',
+                'text-site-body text-muted-foreground border border-dashed border-border px-3 h-9 rounded-lg hover:text-foreground focus-visible:ring-1 outline-none cursor-pointer',
               )
               .on('click', Message.Added())
               .children('+ Add fill')

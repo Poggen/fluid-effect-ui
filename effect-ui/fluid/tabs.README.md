@@ -43,11 +43,11 @@ ref; SSR checks labels, vertical RTL markup, compact/pill classes and panel ARIA
 links. The test host verifies focus-command targeting; browser focus and measured
 geometry still require the showcase browser suite.
 
-The selected pill follows native measured geometry using CSS easing, rather than
-the original interruptible Motion spring. Hover uses a local item background,
-rather than the original shared hover/focus moving decoration. Collapsed labels
-use CSS grid transitions instead of measured Motion springs. These are explicit
-motion parity gaps. `focusOnClick: false`, custom render callbacks, original
+The selected pill follows native measured geometry with the upstream duration
+and sampled spring easing. Unselected tabs share the Fluid hover highlight.
+Collapsed labels use CSS grid transitions based on intrinsic text width.
+`focusOnClick: false`, an independently gliding focus ring, exact spring
+interruption, custom render callbacks, original
 hover modes and external motion injection are not exposed by this wrapper.
 Native panels use focusable `tabindex=0` while active, retain exiting panels
 until animation completion, and otherwise unmount by default; Foldkit's panel

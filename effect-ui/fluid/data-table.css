@@ -30,6 +30,8 @@
 .fluid-data-table th button {
   min-width: 0;
   height: 24px;
+  /* Keep the hit area without increasing the row's line box. */
+  margin-block: calc((1lh - 24px) / 2);
   padding: 0;
   border: 0;
   background: transparent;
@@ -39,4 +41,8 @@
 }
 .fluid-data-table th button:focus-visible {
   text-decoration: underline;
+}
+
+.fluid-data-table th[aria-sort='none'] {
+  color: var(--muted-foreground);
 }

@@ -121,17 +121,25 @@ export const DataTableProps = Schema.Struct({
   expandedIds: Schema.optionalKey(Schema.Array(Schema.String)),
   searchColumn: Schema.optionalKey(Schema.String),
   searchPlaceholder: Schema.optionalKey(Schema.String),
+  searchCollapsible: Schema.optionalKey(Schema.Boolean),
   showTitle: Schema.optionalKey(Schema.Boolean),
   toolbar: Schema.optionalKey(Schema.Literals(['text', 'icons'])),
   rowHover: Schema.optionalKey(Schema.Boolean),
   showFilters: Schema.optionalKey(Schema.Boolean),
+  filtersInitiallyHidden: Schema.optionalKey(Schema.Boolean),
+  showFooter: Schema.optionalKey(Schema.Boolean),
+  layoutSlots: Schema.optionalKey(Schema.Boolean),
   showSearch: Schema.optionalKey(Schema.Boolean),
   history: Schema.optionalKey(Schema.Boolean),
   batchShortcut: Schema.optionalKey(Schema.Boolean),
   disabled: Schema.optionalKey(Schema.Boolean),
   loading: Schema.optionalKey(Schema.Boolean),
   empty: Schema.optionalKey(Schema.Boolean),
+  emptyState: Schema.optionalKey(
+    Schema.Struct({ title: Schema.String, description: Schema.optionalKey(Schema.String) }),
+  ),
   pageSize: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
+  pageSizes: Schema.optionalKey(Schema.Array(Schema.Int.check(Schema.isGreaterThan(0)))),
   pageIndex: Schema.optionalKey(Schema.Natural),
   rowActions: Schema.optionalKey(
     Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
@@ -151,6 +159,10 @@ export const DataTableEvents = UiSchema.TaggedEnum({
   SelectionRequested: { selectedIds: Schema.Array(Schema.String) },
   SearchRequested: { search: Schema.String },
   PageRequested: { pageIndex: Schema.Natural },
+  PageSizeRequested: {
+    pageSize: Schema.Int.check(Schema.isGreaterThan(0)),
+    pageIndex: Schema.Natural,
+  },
   RowActionRequested: { rowId: Schema.String, action: Schema.String },
   CellEditRequested: { ...Cell.fields, value: DataTableValue },
   ColumnsRequested: { columns: TableColumns },
@@ -183,6 +195,8 @@ export const Message = UiSchema.TaggedEnum({
   Searched: { search: Schema.String },
   SearchToggled: { open: Schema.Boolean },
   Paged: { pageIndex: Schema.Natural },
+  PageSizeOpen: { open: Schema.Boolean },
+  PageSizePicked: { pageSize: Schema.Int.check(Schema.isGreaterThan(0)) },
   ContextOpened: { triggerId: Schema.NullOr(Schema.String) },
   ContextClosed: {},
   ActionPicked: { action: Schema.String },
@@ -223,6 +237,7 @@ export const Model = Schema.Struct({
   pendingMove: Schema.NullOr(Move),
   columnsOpen: Schema.Boolean,
   searchOpen: Schema.Boolean,
+  pageSizeOpen: Schema.Boolean,
 })
 export type Model = typeof Model.Type
 export function text(value: typeof DataTableValue.Type | undefined) {

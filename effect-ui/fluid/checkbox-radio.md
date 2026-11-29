@@ -87,17 +87,16 @@ bash effect-ui/fluid/checkbox-browser/verify.sh
 
 ## Remaining parity gaps
 
-RadioGroup is provisional: native arrow navigation selects while moving focus;
-the Foldkit port moved focus without selecting. Space and Enter select; Tab and
-disabled skipping are browser-owned. A read-only group blocks arrow selection.
-The shared animated hover/selection pill, nearest-row gap clicks and moving focus
-ring are not ported; selected/hover backgrounds and focus rings are per-row CSS.
-The dot uses a short CSS transition rather than the source spring. Checkbox
-uses source glyph paths but retains the same node when switching dash/check
-instead of a generation-aware exit/entry pair. It now renders its visible label;
-wrap or style it deliberately when migrating layouts that supplied external text.
+RadioGroup selects and focuses with the arrow keys, Home and End. Space and Enter
+select; Tab and disabled skipping are browser-owned. A read-only group blocks
+keyboard selection. One hover plane, one selected background and one focus ring
+move between rows. Reduced motion snaps these planes into place.
+Nearest-row clicks in the gap are not ported. The glyph dot uses a short CSS
+transition. Checkbox reuses the glyph node when switching between check and dash.
+Its visible label can be used directly or supplied through the external label API.
 
-No cross-browser/WebKit, upstream pixel comparison, live default-form reassignment,
-form-associated shadow DOM or dynamic selected-item removal parity is claimed by
-this slice. Package exports, registry admission and showcase routes are owned by
+Paired React and Effect UI captures cover Checkbox, CheckboxGroup and RadioGroup
+at desktop Chromium and iPhone WebKit sizes. Live default-form reassignment,
+form-associated shadow DOM and dynamic selected-item removal remain unverified.
+Package exports, registry admission and showcase routes are owned by
 the coordinating task and were not edited here.

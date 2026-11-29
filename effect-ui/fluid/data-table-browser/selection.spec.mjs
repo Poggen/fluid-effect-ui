@@ -64,7 +64,7 @@ test('row controls navigate in the same column and checkbox Enter/X preserve nor
   await page.keyboard.press('ArrowDown')
   await expect(box(page, '2')).toBeFocused()
   await page.keyboard.press('End')
-  await expect(box(page, '6')).toBeFocused()
+  await expect(box(page, '8')).toBeFocused()
   await page.keyboard.press('Home')
   await expect(box(page, '1')).toBeFocused()
   await page.keyboard.press('Enter')

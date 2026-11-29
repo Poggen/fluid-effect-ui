@@ -3,10 +3,11 @@ import { DropdownPlayground } from './dropdown-playground'
 import { DropdownSpecimen, DropdownVariant } from './dropdown-specimens'
 import type { Html } from '@effect/ui/html'
 import { DialogSpecimen } from './dialog-specimens'
+import { DialogSettingsSpecimen } from './dialog-settings-specimen'
 import { ContextTargetSpecimen, ContextUsageSpecimen, MenuSpecimen } from './menu-specimens'
 import { TooltipSpecimen } from './tooltip-specimens'
 import { CommandSpecimen, CommandVariant } from './command-specimens'
-import { SidebarDemos } from './sidebar-demos'
+import { SidebarAdvancedDemos } from './sidebar-advanced-demos'
 import { ScrollArea } from '@effect-ui-visuals/fluid/scroll-area'
 import type { Appearance } from './preferences'
 
@@ -16,10 +17,12 @@ export function overlaySpecimen<Msg>(
   variant: string,
   appearance: typeof Appearance.Type,
 ) {
+  if (kind === 'dialog' && variant === 'sidebar')
+    return DialogSettingsSpecimen(h, { key: variant, props: { appearance } })
   if (kind === 'dialog')
     return variant === 'sizes'
       ? h.div
-          .class('flex flex-wrap gap-3')
+          .class('flex flex-wrap items-center gap-2')
           .children(
             ['sm', 'lg', 'xl'].map((width) =>
               DialogSpecimen(h, { key: width, props: { appearance, variant: width } }),
@@ -43,7 +46,7 @@ export function overlaySpecimen<Msg>(
   if (kind === 'select')
     return variant === 'variants' || variant === 'disabled'
       ? h.div
-          .class('flex flex-wrap gap-3')
+          .class('flex flex-wrap items-center gap-3')
           .children(
             (variant === 'variants'
               ? ['bordered', 'borderless']
@@ -56,7 +59,7 @@ export function overlaySpecimen<Msg>(
   if (kind === 'tooltip')
     return variant === 'placement' || variant === 'delay'
       ? h.div
-          .class('flex flex-wrap gap-4 p-8')
+          .class('flex gap-3')
           .children(
             (variant === 'placement'
               ? ['top', 'right', 'bottom', 'left']
@@ -71,7 +74,8 @@ export function overlaySpecimen<Msg>(
       key: variant,
       props: { appearance, variant: Schema.is(CommandVariant)(variant) ? variant : 'basic' },
     })
-  if (kind === 'sidebar') return SidebarDemos(h, { key: variant, props: { appearance, variant } })
+  if (kind === 'sidebar')
+    return SidebarAdvancedDemos(h, { key: variant, props: { appearance, variant } })
   const horizontal = variant === 'horizontal'
   return ScrollArea(h, {
     key: variant,

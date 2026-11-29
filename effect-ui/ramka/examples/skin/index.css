@@ -8,3 +8,14 @@
 @import './ssr-no-transitions.css';
 @import './thumbnail-strip-scroll-link.css';
 @import './masonry-grid.css';
+
+@custom-variant ramka-dark {
+  &:is(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:not(:is(.light, .light *)) {
+      @slot;
+    }
+  }
+}

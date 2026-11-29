@@ -79,42 +79,56 @@ export function savedViewControls<Msg>(
 ) {
   const { shape, size } = props.appearance
   const active = props.views.find((view) => view.id === props.active)
-  return h.div.class('flex min-w-0 flex-wrap items-center gap-2').children(
+  const tabs =
     props.views.length > 0 &&
-      h.div
-        .class('min-w-0 max-w-full')
-        .onMount(
-          ObserveSavedViewDrag({ ids: props.views.map(({ id }) => id) }).pipe(
-            Mount.map(({ id, target }) => props.reorder(id, target)),
-          ),
-        )
-        .children(
-          Tabs(h, {
-            key: 'saved-table-views',
-            ariaLabel: 'Saved views',
-            value: props.active,
-            onSelected: props.select,
-            shape,
-            size,
-            items: [
-              { value: 'everyone', label: 'Everyone' },
-              ...props.views.map(({ id, name }) => ({ value: id, label: name })),
-            ],
-          }),
+    h.div
+      .class('min-w-0 max-w-full')
+      .onMount(
+        ObserveSavedViewDrag({ ids: props.views.map(({ id }) => id) }).pipe(
+          Mount.map(({ id, target }) => props.reorder(id, target)),
         ),
+      )
+      .children(
+        Tabs(h, {
+          key: 'saved-table-views',
+          ariaLabel: 'Saved views',
+          value: props.active,
+          onSelected: props.select,
+          shape,
+          size,
+          items: [
+            { value: 'everyone', label: 'Everyone' },
+            ...props.views.map(({ id, name }) => ({ value: id, label: name })),
+          ],
+        }),
+      )
+  const actions = h.div.class('flex min-w-0 flex-wrap items-center gap-1').children(
     active &&
       props.draft === null &&
       h.div.class('flex shrink-0 items-center gap-1').children(
         Button(h, {
           variant: 'ghost',
-          buttonSize: 'compact',
+          buttonSize: 'icon-compact',
           shape,
+          ariaLabel: 'Rename ' + active.name,
           onPress: props.rename,
-          children: ['Rename'],
+          children: [
+            h.svg
+              .attrs({
+                'aria-hidden': 'true',
+                width: '14',
+                height: '14',
+                viewBox: '0 0 24 24',
+                fill: 'none',
+                stroke: 'currentColor',
+                'stroke-width': '1.5',
+              })
+              .children(h.path.attr('d', 'm16 3 5 5-13 13H3v-5ZM14 5l5 5')),
+          ],
         }),
         Button(h, {
           variant: 'ghost',
-          buttonSize: 'compact',
+          buttonSize: 'icon-compact',
           shape,
           ariaLabel: 'Delete ' + active.name,
           onPress: props.removed,
@@ -156,4 +170,5 @@ export function savedViewControls<Msg>(
         children: ['Undo delete'],
       }),
   )
+  return { tabs, actions }
 }

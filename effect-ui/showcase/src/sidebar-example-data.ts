@@ -194,6 +194,7 @@ const glyphs: Readonly<Record<string, string>> = {
   'square-library': 'M4 4h16v16H4zM8 8v8m4-8v8m4-8v8',
   'panel-left': 'M3 4h18v16H3zM9 4v16',
   play: 'm8 5 12 7-12 7Z',
+  pause: 'M6 5h4v14H6zM14 5h4v14h-4z',
   check: 'm5 12 5 5L20 7',
   star: 'm12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z',
   search: 'M21 21l-4.3-4.3m2.3-5.7a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',

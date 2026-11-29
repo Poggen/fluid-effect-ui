@@ -6,7 +6,13 @@ import { Schema } from 'effect'
 import { Appearance } from './preferences'
 import mickaPortrait from './assets/micka.png'
 
-export const ChatVariant = Schema.Literals(['conversation', 'roles', 'attachments'])
+export const ChatVariant = Schema.Literals([
+  'conversation',
+  'roles',
+  'attachments',
+  'entrance',
+  'gallery',
+])
 const Message = UiSchema.TaggedEnum({ Added: {}, Reset: {} })
 const conversation = [
   {
@@ -37,6 +43,25 @@ export const ChatDemos = Html.component({
   view: (h, added) => {
     const { size, shape } = h.props.appearance
     const variant = h.props.variant ?? 'conversation'
+    if (variant === 'gallery')
+      return h.div.class('flex w-full max-w-[300px] flex-col gap-1').children(
+        ChatMessage(h, {
+          id: 'gallery-chat-question',
+          from: 'user',
+          shape,
+          size: 'compact',
+          animate: false,
+          children: 'Why is every other input box so stiff?',
+        }),
+        ChatMessage(h, {
+          id: 'gallery-chat-answer',
+          from: 'assistant',
+          shape,
+          size: 'compact',
+          animate: false,
+          children: 'Because nothing about them moves with you.',
+        }),
+      )
     const icon = (path: string) =>
       h.svg
         .attrs({
@@ -51,32 +76,39 @@ export const ChatDemos = Html.component({
           'aria-hidden': 'true',
         })
         .children(h.path.attr('d', path))
+    const actionClass =
+      'inline-flex size-6 items-center justify-center text-muted-foreground hover:text-foreground hover:bg-hover transition-colors duration-100 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] motion-reduce:transition-none'
+    const buttonShape =
+      shape === 'sharp' ? 'rounded-[1px]' : shape === 'pill' ? 'rounded-[20px]' : 'rounded-lg'
     const actions = (from: 'user' | 'assistant') =>
-      h.span.class('flex gap-0.5').children(
-        Button<typeof Message.Type>(h, {
-          variant: 'ghost',
-          buttonSize: 'icon-sm',
-          shape,
-          ariaLabel: 'Copy message',
-          children: [icon('M9 9h13v13H9zM5 15H2V2h13v3')],
-        }),
-        Button<typeof Message.Type>(h, {
-          variant: 'ghost',
-          buttonSize: 'icon-sm',
-          shape,
-          ariaLabel: from === 'user' ? 'Edit message' : 'Regenerate response',
-          children: [
+      h.span.class('contents').children(
+        h.button
+          .attr('type', 'button')
+          .attr('aria-label', 'Copy message')
+          .class(actionClass + ' ' + buttonShape)
+          .children(icon('M9 9h13v13H9zM5 15H2V2h13v3')),
+        h.button
+          .attr('type', 'button')
+          .attr('aria-label', from === 'user' ? 'Edit message' : 'Regenerate response')
+          .class(actionClass + ' ' + buttonShape)
+          .children(
             icon(
               from === 'user' ? 'm16 3 5 5-13 13H3v-5ZM14 5l5 5' : 'M3 11a9 9 0 1 1 2.8 7M3 3v8h8',
             ),
-          ],
-        }),
+          ),
       )
-    return h.div.class('w-full max-w-xl flex flex-col gap-2').children(
-      variant === 'conversation' &&
+    const isConversation = variant === 'conversation' || variant === 'entrance'
+    const frame =
+      variant === 'attachments'
+        ? ' min-h-[200px]'
+        : isConversation
+          ? ' min-h-[220px]'
+          : ' min-h-[160px]'
+    const messages = h.div.class('w-full max-w-xl flex flex-col gap-2').children(
+      isConversation &&
         conversation.map((message, index) =>
           ChatMessage<typeof Message.Type>(h, {
-            id: 'conversation-' + index,
+            id: variant + '-' + index,
             from: message.from,
             shape,
             size,
@@ -119,7 +151,10 @@ export const ChatDemos = Html.component({
                 width: '64',
                 height: '64',
               })
-              .class('size-16 object-cover rounded-lg'),
+              .class(
+                'size-16 object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 ' +
+                  buttonShape,
+              ),
           ],
           children: 'Can you use this as my new avatar?',
         }),
@@ -132,7 +167,7 @@ export const ChatDemos = Html.component({
           children: "Looks great — it'll crop cleanly into the circle.",
         }),
       ],
-      variant === 'conversation' &&
+      variant === 'entrance' &&
         added &&
         ChatMessage<typeof Message.Type>(h, {
           id: 'new-question',
@@ -143,7 +178,7 @@ export const ChatDemos = Html.component({
           actions: actions('user'),
           children: 'Can I set the shape and size?',
         }),
-      variant === 'conversation' &&
+      variant === 'entrance' &&
         Button<typeof Message.Type>(h, {
           shape,
           buttonSize: size,
@@ -152,5 +187,9 @@ export const ChatDemos = Html.component({
           onPress: added ? Message.Reset() : Message.Added(),
         }),
     )
+    if (h.props.variant === undefined) return messages
+    return h.div
+      .class('flex min-w-0 items-center justify-center px-4 py-12 sm:px-8' + frame)
+      .children(messages)
   },
 })

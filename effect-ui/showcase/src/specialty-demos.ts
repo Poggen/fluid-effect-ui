@@ -22,6 +22,16 @@ const Message = UiSchema.TaggedEnum({
   LevelChanged: { level: Schema.NullOr(HeatmapLevel) },
 })
 
+const gallerySankeyData = {
+  nodes: [{ name: 'Search' }, { name: 'Email' }, { name: 'Joined' }, { name: 'Left' }],
+  links: [
+    { source: 0, target: 2, value: 48 },
+    { source: 0, target: 3, value: 24 },
+    { source: 1, target: 2, value: 12 },
+    { source: 1, target: 3, value: 6 },
+  ],
+}
+
 export const SpecialtyDemo = Html.component({
   name: 'Showcase.SpecialtyDemo',
   props: Schema.Struct({
@@ -42,6 +52,7 @@ export const SpecialtyDemo = Html.component({
   view: (h, { updated, level }) => {
     const { kind, variant = 'overview' } = h.props
     const id = kind + '-' + variant
+    const gallery = variant === 'gallery'
     const placeholder = kind === 'heatmap' && variant === 'placeholder'
     const loading = placeholder || (variant === 'loading' && !updated)
     const chart = (() => {
@@ -122,7 +133,8 @@ export const SpecialtyDemo = Html.component({
                 onHighlight: (level) => Message.LevelChanged({ level }),
               }),
           )
-        case 'sankey':
+        case 'sankey': {
+          const data = gallery ? gallerySankeyData : sankeyDocsData
           return SankeyChart(h, {
             key: id,
             props: {
@@ -130,19 +142,30 @@ export const SpecialtyDemo = Html.component({
               aspectRatio: '16 / 9',
               nodeWidth: 16,
               nodePadding: 24,
-              ariaLabel: 'Traffic sources, landing pages and outcomes',
+              ariaLabel: gallery
+                ? 'Traffic sources and outcomes'
+                : 'Traffic sources, landing pages and outcomes',
               data: updated
                 ? {
-                    ...sankeyDocsData,
-                    links: sankeyDocsData.links.map((item, index) =>
-                      index === 0 ? { ...item, value: item.value + 1200 } : item,
+                    ...data,
+                    links: data.links.map((item, index) =>
+                      index === 0 ? { ...item, value: item.value + (gallery ? 12 : 1200) } : item,
                     ),
                   }
-                : sankeyDocsData,
-              node: { lineCap: 4, labelOrientation: 'vertical' },
+                : data,
+              node: gallery
+                ? { lineCap: 4, labelOrientation: 'horizontal', showValueLabels: false }
+                : { lineCap: 4, labelOrientation: 'vertical' },
+              ...(gallery
+                ? {
+                    margin: { left: 68, right: 68, top: 24, bottom: 24 },
+                    link: { stroke: 'var(--muted-foreground)' },
+                  }
+                : {}),
               tooltip: {},
             },
           })
+        }
       }
     })()
     return h.div.class('w-full min-w-0 space-y-3 px-3 py-4 sm:px-4').children(
@@ -151,7 +174,11 @@ export const SpecialtyDemo = Html.component({
           variant: 'secondary',
           buttonSize: 'compact',
           children: [
-            variant === 'overview' ? 'Update data' : loading ? 'Load data' : 'Show loading',
+            variant === 'overview' || gallery
+              ? 'Update data'
+              : loading
+                ? 'Load data'
+                : 'Show loading',
           ],
           onPress: Message.Updated(),
         }),

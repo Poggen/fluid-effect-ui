@@ -85,7 +85,7 @@ function photoTrigger<Msg>(
       'aria-label': `Open ${image.alt}${overflow.length === 0 ? '' : `, ${overflow.length} more`}`,
     })
     .class(
-      'scroll-mt-4 scroll-mb-12 cursor-pointer overflow-hidden border-none bg-neutral-200 p-0 dark:bg-neutral-800',
+      'scroll-mt-4 scroll-mb-12 cursor-pointer overflow-hidden border-none bg-neutral-200 p-0 ramka-dark:bg-neutral-800',
       triggerFocusClass,
       className,
     )
@@ -168,7 +168,7 @@ function chatRow<Msg>(
             .class(
               'line-clamp-2 max-w-full rounded-[18px] px-3.5 py-1.5 text-sm leading-snug',
               sender
-                ? 'rounded-bl-[4px] bg-neutral-200 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100'
+                ? 'rounded-bl-[4px] bg-neutral-200 text-neutral-900 ramka-dark:bg-neutral-800 ramka-dark:text-neutral-100'
                 : 'rounded-br-[4px] bg-blue-500 text-white',
             )
             .attr('title', message.time)
@@ -197,7 +197,9 @@ function chatRow<Msg>(
                 .children(
                   h.div
                     .class(
-                      message.startsRun ? 'h-[18px] px-3 text-[11px] text-neutral-500' : 'sr-only',
+                      message.startsRun
+                        ? 'h-[18px] px-3 text-[11px] text-neutral-500 ramka-dark:text-neutral-400'
+                        : 'sr-only',
                     )
                     .children(sender.name),
                   body,
@@ -256,7 +258,7 @@ const MessageList = Html.component({
         .children(
           h.span
             .class(
-              'rounded-full bg-neutral-900/70 px-2.5 py-1 font-mono text-[10px] text-white tabular-nums dark:bg-white/15',
+              'rounded-full bg-neutral-900/70 px-2.5 py-1 font-mono text-[10px] text-white tabular-nums ramka-dark:bg-white/15',
             )
             .children(`${last - first} of ${conversation.length} rows mounted`),
         ),
@@ -278,7 +280,9 @@ export const SharedLightbox = Html.component({
       .children(
         h.h3.class('mb-3 text-2xl font-semibold tracking-tight').children('Shared lightbox'),
         h.p
-          .class('mb-6 max-w-3xl text-[13px] leading-6 text-neutral-500')
+          .class(
+            'mb-6 max-w-3xl text-[13px] leading-6 text-neutral-500 ramka-dark:text-neutral-400',
+          )
           .children(
             'A group chat with a thousand messages and one lightbox. Each thumbnail opens its message’s photo gallery. The feed only mounts nearby rows, and the viewer brings a scrolled-away thumbnail back before it closes.',
           ),
@@ -288,12 +292,12 @@ export const SharedLightbox = Html.component({
           slots: {
             feed: h.div
               .class(
-                'mx-auto flex h-[80vh] max-w-xl flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950',
+                'mx-auto flex h-[80vh] max-w-xl flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white ramka-dark:border-neutral-800 ramka-dark:bg-neutral-950',
               )
               .children(
                 h.header
                   .class(
-                    'flex items-center gap-3 border-b border-neutral-200 px-4 py-3 dark:border-neutral-800',
+                    'flex items-center gap-3 border-b border-neutral-200 px-4 py-3 ramka-dark:border-neutral-800',
                   )
                   .children(
                     h.div
@@ -309,11 +313,11 @@ export const SharedLightbox = Html.component({
                       .children(
                         h.div
                           .class(
-                            'truncate text-sm font-semibold text-neutral-900 dark:text-neutral-50',
+                            'truncate text-sm font-semibold text-neutral-900 ramka-dark:text-neutral-50',
                           )
                           .children('Lisbon trip'),
                         h.div
-                          .class('text-[11px] text-neutral-500')
+                          .class('text-[11px] text-neutral-500 ramka-dark:text-neutral-400')
                           .children(
                             `${participants.length + 1} people · ${conversation.length.toLocaleString('en-US')} messages · ${conversationPhotoCount.toLocaleString('en-US')} photos`,
                           ),

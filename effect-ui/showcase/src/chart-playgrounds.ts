@@ -21,6 +21,7 @@ const ObserveTrade = Subscription.make(
 
 const LivePriceDemo = Html.component({
   name: 'Showcase.LivePriceDemo',
+  props: Schema.Struct({ startPaused: Schema.Boolean }),
   model: Schema.Struct({
     started: Schema.Boolean,
     paused: Schema.Boolean,
@@ -29,9 +30,9 @@ const LivePriceDemo = Html.component({
   }),
   message: LiveMessage,
 }).make({
-  init: () => ({
+  init: ({ props }) => ({
     started: false,
-    paused: false,
+    paused: props.startPaused,
     ...liveSeed(Date.UTC(2026, 10, 28, 12) / 1000),
   }),
   subscriptions: ({ model }) => (model.paused ? [] : [ObserveTrade]),
@@ -81,7 +82,10 @@ const Message = UiSchema.TaggedEnum({
 })
 export const ChartPlaygrounds = Html.component({
   name: 'Showcase.ChartPlaygrounds',
-  props: Schema.Struct({ kind: Schema.Literals(['live-line', 'brush', 'sunburst']) }),
+  props: Schema.Struct({
+    kind: Schema.Literals(['live-line', 'brush', 'sunburst']),
+    startPaused: Schema.Boolean,
+  }),
   model: Schema.Struct({ playKey: Schema.Natural, range: Schema.NullOr(BrushRange) }),
   message: Message,
 }).make({
@@ -137,7 +141,10 @@ export const ChartPlaygrounds = Html.component({
           }),
         )
       case 'live-line':
-        return LivePriceDemo(h, { key: 'live-price-demo' })
+        return LivePriceDemo(h, {
+          key: 'live-price-demo',
+          props: { startPaused: h.props.startPaused },
+        })
       case 'sunburst':
         return h.div.class('w-full min-w-0 space-y-3 px-3 py-4 sm:px-4').children(
           Button(h, {

@@ -55,7 +55,7 @@ export function ContextMenu<Msg, R = never>(h: Html.H<Msg>, options: ContextMenu
                 'data-fluid-dropdown-panel': '',
                 'data-reduced-motion': options.reducedMotion ?? 'user',
               })
-              .class(cn('w-72', panelClass(options)))
+              .class(cn('w-72 gap-0.5', panelClass(options)))
               .children(
                 options.renderRows?.(parts, (item) => menuRow(h, parts, options, item)) ??
                   options.props.items.map((item) => menuRow(h, parts, options, item)),

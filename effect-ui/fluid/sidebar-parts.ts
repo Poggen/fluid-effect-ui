@@ -4,6 +4,7 @@ import type { Html } from '@effect/ui/html'
 import type { View } from '@effect/ui'
 import { ObserveNavMotion } from './nav-menu-motion.js'
 import { cn } from './lib/utils.js'
+import { fontWeights } from './lib/font-weight.js'
 import { popupShape, type ShapeVariant } from './lib/shape.js'
 
 type Expanded<Msg> = {
@@ -14,6 +15,7 @@ interface SectionProps<Msg, R> {
   readonly key: string
   readonly label: string
   readonly shape?: ShapeVariant
+  readonly className?: string
   readonly actions?: View.Children<Msg, R> | undefined
   readonly children: View.Children<Msg, R>
   readonly collapsible?: Expanded<Msg> | undefined
@@ -24,7 +26,7 @@ const collapsePanelClass =
 
 export function SidebarSection<Msg, R = never>(h: Html.H<Msg>, props: SectionProps<Msg, R>) {
   const labelClass = cn(
-    'flex h-7 min-w-0 flex-1 items-center gap-1.5 px-2 text-site-caption text-muted-foreground',
+    'flex h-8 min-w-0 flex-1 items-center gap-2 px-2 text-site-caption text-muted-foreground',
     popupShape(props.shape ?? 'rounded').item,
   )
   const header = (label: View.Input<Msg, R>) =>
@@ -33,6 +35,7 @@ export function SidebarSection<Msg, R = never>(h: Html.H<Msg>, props: SectionPro
   if (!disclosure)
     return h.section
       .attr('data-sidebar', 'group')
+      .class(props.className)
       .children(header(h.h3.class(labelClass).children(props.label)), props.children)
   return Collapsible(h, {
     key: props.key,
@@ -42,6 +45,7 @@ export function SidebarSection<Msg, R = never>(h: Html.H<Msg>, props: SectionPro
       parts
         .root(h.section)
         .attr('data-sidebar', 'group')
+        .class(props.className)
         .children(
           header(
             parts
@@ -84,7 +88,7 @@ interface MenuRowProps<Msg, R> {
   readonly icon?: View.Content<Msg, R> | undefined
   readonly badge?: string | undefined
   readonly actions?: View.Children<Msg, R> | undefined
-  readonly onPress: NoInfer<Msg>
+  readonly onPress?: NoInfer<Msg>
 }
 
 function disclosureIcon<Msg>(h: Html.H<Msg>, open: boolean) {
@@ -123,6 +127,7 @@ function menuTriggerClass(
 }
 
 export function SidebarMenuRow<Msg, R = never>(h: Html.H<Msg>, props: MenuRowProps<Msg, R>) {
+  const active = props.active === true || props.status === 'active'
   return h.li
     .attr('data-sidebar', 'menu-item')
     .class('group/menu-item relative flex min-w-0 items-center')
@@ -133,37 +138,56 @@ export function SidebarMenuRow<Msg, R = never>(h: Html.H<Msg>, props: MenuRowPro
           disabled: props.disabled ? '' : undefined,
           'aria-disabled': props.disabled ? 'true' : undefined,
           'data-sidebar': 'menu-button',
-          'aria-current': props.active ? 'page' : undefined,
+          'data-status': props.status,
+          'aria-current': active ? 'page' : undefined,
         })
         .class(
           cn(
-            menuTriggerClass(props.shape, props.compact, props.active),
+            menuTriggerClass(props.shape, props.compact, active),
             props.disabled && 'pointer-events-none opacity-50',
             props.badge !== undefined && 'pr-8',
             props.actions && 'group-hover/menu-item:pr-28 group-focus-within/menu-item:pr-28',
           ),
         )
-        .on('click', props.onPress)
+        .style({ fontVariationSettings: active ? fontWeights.semibold : fontWeights.normal })
+        .on('click', () => props.onPress)
         .children(
           props.icon,
-          props.status &&
+          props.icon === undefined &&
+            props.status &&
             h.span
               .attr('aria-hidden', 'true')
               .class(
                 cn(
-                  'size-2 shrink-0 rounded-full',
-                  props.status === 'idle' ? 'border border-current' : 'bg-current',
+                  'flex shrink-0 items-center justify-center',
+                  props.compact ? 'size-3.5' : 'size-4',
+                ),
+              )
+              .children(
+                h.span.class(
+                  cn(
+                    'size-2 rounded-full transition-colors duration-80',
+                    props.status === 'idle'
+                      ? 'border border-muted-foreground/50'
+                      : active
+                        ? 'bg-foreground/60'
+                        : 'bg-muted-foreground/50',
+                  ),
                 ),
               ),
           h.span.class('min-w-0 flex-1 truncate').children(props.label),
-          props.status === 'unread' && h.span.class('sr-only').children('Unread'),
+          props.status === 'unread' && h.span.class('sr-only').children(', unread'),
         ),
       props.badge !== undefined &&
         h.span
           .attr('data-sidebar', 'menu-badge')
           .class(
-            'pointer-events-none absolute right-2 z-20 text-site-caption tabular-nums text-muted-foreground',
+            cn(
+              'pointer-events-none absolute right-2 z-20 flex h-5 min-w-5 items-center justify-center px-1 text-site-micro tabular-nums',
+              active ? 'text-foreground' : 'text-muted-foreground',
+            ),
           )
+          .style({ fontVariationSettings: active ? fontWeights.semibold : fontWeights.normal })
           .children(props.badge),
       props.actions !== undefined &&
         h.div

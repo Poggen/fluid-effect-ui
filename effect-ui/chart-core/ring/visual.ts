@@ -25,6 +25,7 @@ export function createRingVisual(
   let props = initialProps
   let ring = initialRing
   let hovered: number | null = initialFocus
+  let reducedMotion = false
   let initialFilter: string | undefined
   let trackRow: RingArcRow | undefined
   let progressRow: RingArcRow | undefined
@@ -96,11 +97,12 @@ export function createRingVisual(
       element.append(path)
     }
 
-    initialFilter ??=
+    const filter =
       ring.showGlow !== false && hovered === ring.index
         ? `drop-shadow(0 0 12px ${ringColor(props.data, ring)})`
         : 'none'
-    element.style.filter = initialFilter
+    initialFilter ??= filter
+    element.style.filter = reducedMotion ? filter : initialFilter
   }
 
   const paintMotion = (enterDone: boolean) => {
@@ -109,6 +111,15 @@ export function createRingVisual(
       element.style.removeProperty('scale')
       element.style.removeProperty('transform')
       element.style.removeProperty('opacity')
+
+      return
+    }
+
+    if (reducedMotion) {
+      stopVisual()
+      element.style.removeProperty('scale')
+      element.style.removeProperty('transform')
+      element.style.opacity = String(opacity())
 
       return
     }
@@ -176,22 +187,27 @@ export function createRingVisual(
     nextTrack: RingArcRow | undefined,
     nextProgress: RingArcRow | undefined,
     nextFit: number,
+    reduce = false,
   ) => {
     props = nextProps
     ring = nextRing
     trackRow = nextTrack
     progressRow = nextProgress
     fit = nextFit
+    reducedMotion = reduce
     const stagger = props.enterStaggerScale ?? 1
     const expandDelay = ring.index * 0.08 * stagger
     const progressDelay = (0.6 + ring.index * 0.1) * stagger
     const changedIndex = ring.index !== lastIndex
 
-    if (props.geometryScrubbing === true) {
+    if (reducedMotion || props.geometryScrubbing === true) {
       expand.stop()
       progress.stop()
       expandComplete = true
       progressComplete = true
+      lastIndex = ring.index
+      lastExpandDelay = expandDelay
+      lastProgressDelay = progressDelay
       paint()
 
       return
@@ -233,6 +249,7 @@ export function createRingVisual(
       paint()
     },
     scale() {
+      if (reducedMotion) return 1
       return Option.getOrElse(decodeScale(visual?.getValue('scale')?.get()), () =>
         Math.max(0, Math.min(1, expand.get())),
       )

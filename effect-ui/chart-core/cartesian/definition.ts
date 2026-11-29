@@ -190,6 +190,14 @@ export const buildTimeSeriesDefinition: <
     )
 
     const wrap = createTimeSeriesWrap(options, plotSize, margin)
+    const guideResources: GuideResources = { nodes: [], css: [] }
+    const plot = {
+      left: margin.left,
+      top: margin.top,
+      width: plotSize.innerWidth,
+      height: plotSize.innerHeight,
+      resources: guideResources,
+    }
 
     const state: BuildState<Row> = {
       marks: [],
@@ -220,6 +228,7 @@ export const buildTimeSeriesDefinition: <
         markerRows: drawingRows.rows,
         yDomains,
         fadeDomain: [xDomain[0], xDomain[1]],
+        plot,
         xAccessor: options.x,
         keyOf: (row) => options.x(row).getTime(),
         lineY: importedLine,
@@ -251,6 +260,7 @@ export const buildTimeSeriesDefinition: <
         markerRows: emptySkeleton,
         yDomains,
         fadeDomain: [xDomain[0], xDomain[1]],
+        plot,
         xAccessor: (row) => toDate(row.date),
         keyOf: (row) => toDate(row.date).getTime(),
         lineY: importedLine,
@@ -275,7 +285,6 @@ export const buildTimeSeriesDefinition: <
       }),
     }))
 
-    const guideResources: GuideResources = { nodes: [], css: [] }
     const guides = {
       id: options.id,
       data,

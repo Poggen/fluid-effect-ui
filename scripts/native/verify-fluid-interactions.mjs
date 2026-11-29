@@ -206,17 +206,28 @@ for (const [name, launcher, options] of [
     await expect(fill).toHaveAttribute('aria-expanded', 'false')
     await expect(fill).toBeFocused()
 
+    await go('/components/input-message')
+    const queued = specimen('Queued messages')
+    const queue = queued.getByRole('list', { name: 'Queued messages' })
+    await expect(queue.getByRole('listitem')).toHaveCount(1)
+    await queued.getByRole('button', { name: 'Expand queued messages' }).press('Enter')
+    await expect(queue.getByRole('listitem')).toHaveCount(3)
+    await queue
+      .getByRole('button', { name: 'Edit queued message: Match these mockups' })
+      .press('Enter')
+    await expect(queued.getByRole('textbox')).toHaveValue('Match these mockups')
+    await expect(queued.getByRole('textbox')).toBeFocused()
+
     await go('/components/ask-user-questions')
     const multiple = specimen('Multiple questions')
     await multiple.getByRole('radio', { name: /Designer/u }).press('Space')
-    await multiple.getByRole('button', { name: 'Next', exact: true }).click()
     await multiple.getByRole('heading', { name: 'Which tool do you use most?' }).waitFor()
     const skippable = specimen('Skippable')
     await skippable.getByRole('button', { name: 'Skip', exact: true }).click()
     await skippable.getByRole('heading', { name: 'How often do you use it?' }).waitFor()
 
     await go('/components/thinking-steps')
-    const thinking = specimen('Basic').getByRole('button', { name: 'Thinking 3 steps' })
+    const thinking = specimen('Basic').getByRole('button', { name: 'Thinking', exact: true })
     await expect(specimen('Basic').getByText('Searched the web')).toBeVisible()
     await thinking.press('Enter')
     await expect(specimen('Basic').getByText('Searched the web')).toBeHidden()
@@ -275,7 +286,7 @@ for (const [name, launcher, options] of [
     await placement(sidebarControls, 'right')
     const sidebar = specimen('Playground')
     const project = sidebar.getByRole('button', { name: 'fluid-functionalism', exact: true })
-    const row = sidebar.getByRole('button', { name: 'Dark mode token audit Unread', exact: true })
+    const row = sidebar.getByRole('button', { name: 'Dark mode token audit , unread', exact: true })
     await expect(row).toBeVisible()
     await project.press('Space')
     await expect(row).toBeHidden()
@@ -304,6 +315,27 @@ for (const [name, launcher, options] of [
     await comboInput.press('ArrowDown')
     await combo.getByRole('option', { name: 'Accordion', exact: true }).waitFor()
     await comboInput.press('Escape')
+
+    await go('/components/accordion')
+    const accordion = specimen('Playground')
+    const accordionFirst = accordion.getByRole('button', { name: 'What is Fluid Functionalism?' })
+    const accordionSecond = accordion.getByRole('button', { name: 'How does fluid hover work?' })
+    const accordionLast = accordion.getByRole('button', {
+      name: 'Is it compatible with shadcn/ui?',
+    })
+    await expect(accordionFirst).toHaveAttribute('aria-expanded', 'true')
+    await accordionFirst.press('ArrowDown')
+    await expect(accordionSecond).toBeFocused()
+    await accordionSecond.press('End')
+    await expect(accordionLast).toBeFocused()
+    await accordionLast.press('Home')
+    await expect(accordionFirst).toBeFocused()
+    await accordionFirst.press('ArrowUp')
+    await expect(accordionLast).toBeFocused()
+    await accordionLast.press('Enter')
+    await expect(accordionLast).toHaveAttribute('aria-expanded', 'true')
+    await expect(accordionFirst).toHaveAttribute('aria-expanded', 'false')
+    await expect(accordionLast).toBeFocused()
 
     await go('/components/banner')
     const banner = specimen('Playground')
@@ -361,6 +393,46 @@ for (const [name, launcher, options] of [
     try {
       await phone.goto(new URL('/?theme=dark', origin).href)
       await phone.locator('#app[data-adopted]').waitFor()
+      const tabTile = phone.locator('[data-component="fluid/tabs"]')
+      const navigation = tabTile.getByRole('tablist', { name: 'Navigation' })
+      await expect(navigation).toBeVisible()
+      await expect(tabTile.getByRole('tablist')).toHaveCount(1)
+      const home = navigation.getByRole('tab', { name: 'Home', exact: true })
+      const chat = navigation.getByRole('tab', { name: 'Chat', exact: true })
+      const inbox = navigation.getByRole('tab', { name: 'Inbox', exact: true })
+      await expect(home).toHaveAttribute('aria-selected', 'true')
+      await chat.tap()
+      await expect(chat).toHaveAttribute('aria-selected', 'true')
+      await expect(tabTile.getByRole('tabpanel')).toHaveCount(0)
+      await expect
+        .poll(() =>
+          navigation.evaluate((list) => {
+            const tabs = [...list.querySelectorAll('[role=tab]')].map((tab) =>
+              tab.getBoundingClientRect(),
+            )
+            const selected = list.querySelector('[aria-selected=true]')?.getBoundingClientRect()
+            const pill = list.querySelector('[data-tabs-selected-pill]')?.getBoundingClientRect()
+            if (!selected || !pill || tabs.length !== 3) return null
+            return {
+              widths: tabs.map((tab) => Math.round(tab.width)),
+              expanded: selected.width > 40,
+              gap: Math.round(tabs[1].left - tabs[0].right),
+              centered:
+                Math.abs(pill.x - selected.x) < 1 && Math.abs(pill.width - selected.width) < 1,
+            }
+          }),
+        )
+        .toMatchObject({
+          widths: [40, expect.any(Number), 40],
+          expanded: true,
+          gap: 2,
+          centered: true,
+        })
+      await chat.press('ArrowRight')
+      await expect(inbox).toBeFocused()
+      await expect(chat).toHaveAttribute('aria-selected', 'true')
+      await inbox.press('Enter')
+      await expect(inbox).toHaveAttribute('aria-selected', 'true')
       const features = phone.getByRole('group', { name: 'Features', exact: true })
       const spring = features.getByRole('checkbox', { name: 'Spring physics', exact: true })
       const fluid = features.getByRole('checkbox', { name: 'Fluid hover', exact: true })
@@ -388,6 +460,70 @@ for (const [name, launcher, options] of [
       await expect.poll(() => markOpacity(fluid)).toBe('0')
       await fluid.check()
       await expect.poll(() => markOpacity(fluid)).toBe('1')
+
+      const sliderTile = phone.locator('[data-component="fluid/slider"]')
+      const opacity = sliderTile.getByRole('slider', { name: 'Opacity' })
+      const opacityControl = sliderTile.getByRole('group', { name: 'Opacity' })
+      const thumb = opacityControl.locator('[data-slider-thumb]')
+      const track = opacityControl.locator('[data-slider-painted-fill]')
+      await track.scrollIntoViewIfNeeded()
+      const trackBox = await track.boundingBox()
+      assert.ok(trackBox && trackBox.width > 0)
+      await phone.touchscreen.tap(trackBox.x + trackBox.width / 2, trackBox.y + trackBox.height / 2)
+      await expect.poll(() => opacity.inputValue()).not.toBe('35')
+      await expect(thumb).toHaveCSS('outline-style', 'none')
+      const tappedOpacity = Number(await opacity.inputValue())
+      await opacity.press('ArrowRight')
+      await expect(opacity).toHaveValue(String(tappedOpacity + 1))
+      await expect(thumb).toHaveCSS('outline-style', 'solid')
+      const [knob, fill] = await Promise.all([thumb.boundingBox(), track.boundingBox()])
+      assert.ok(knob && fill)
+      assert.ok(
+        Math.abs(knob.y + knob.height / 2 - fill.y - fill.height / 2) < 1 &&
+          Math.abs(knob.x + knob.width / 2 - fill.x - fill.width) < 1,
+        'The compact thumb is centered on the track at the fill edge',
+      )
+
+      const volume = sliderTile.getByRole('group', { name: 'Volume' })
+      const volumeFill = volume.locator('[data-slider-painted-fill]')
+      const handle = volume.locator('[data-slider-scrub-handle]')
+      const [volumeBox, filled, line] = await Promise.all([
+        volume.boundingBox(),
+        volumeFill.boundingBox(),
+        handle.boundingBox(),
+      ])
+      assert.ok(volumeBox && filled && line)
+      assert.ok(Math.abs(filled.width / (volumeBox.width - 2) - 0.6) < 0.005)
+      assert.ok(Math.abs(filled.x + filled.width - line.x - 9) < 1)
+
+      const rail = phone.getByRole('complementary', { name: 'Gallery workspace sidebar' })
+      await expect(
+        rail.getByRole('button', { name: 'Sidebar component height in demo' }),
+      ).toHaveAttribute('aria-current', 'page')
+      const railSearch = rail.getByRole('textbox', { name: 'Search threads' })
+      await railSearch.fill('token audit')
+      await expect(railSearch).toHaveValue('token audit')
+
+      const trail = phone.getByRole('navigation', { name: 'Gallery component path' })
+      await expect(trail.getByRole('button', { name: /show \d+ hidden steps?/i })).toBeVisible()
+      await expect(trail.getByRole('link', { name: 'Roadmap.md' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      )
+      await trail.getByRole('button', { name: 'Drafts' }).tap()
+      await phone.getByRole('menuitemcheckbox', { name: 'Published' }).tap()
+      await expect(trail.getByRole('button', { name: 'Published' })).toBeVisible()
+
+      await phone.goto(new URL('/components/breadcrumb', origin).href)
+      await phone.locator('#app[data-adopted]').waitFor()
+      const iconTrail = phone.getByRole('region', { name: 'With icons', exact: true })
+      await expect(iconTrail.getByRole('link', { name: 'Roadmap.md' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      )
+      await expect
+        .poll(() => phone.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+        .toBe(0)
     } finally {
       await phone.close()
     }
@@ -407,6 +543,7 @@ for (const [name, launcher, options] of [
         carousel: true,
         dropdown: true,
         colorPicker: true,
+        floatingQueue: true,
         questions: true,
         thinkingSteps: true,
         clipboard,

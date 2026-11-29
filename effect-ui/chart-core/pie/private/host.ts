@@ -31,6 +31,9 @@ export const mountPolar: <Row, Mark>(
   const root = document.createElement('div'),
     surface = document.createElement('div'),
     overlay = document.createElement('div')
+  const motionPreference = element.ownerDocument.defaultView?.matchMedia(
+    '(prefers-reduced-motion: reduce)',
+  )
 
   root.dataset.bkmChart = initial.family
   root.dataset.slot = 'chart'
@@ -69,6 +72,7 @@ export const mountPolar: <Row, Mark>(
         overlay.append(center.node)
       }
 
+      center.setReducedMotion(motionPreference?.matches ?? false)
       center.update(r.options, r.radius, r.value, r.label, r.custom)
       center.commit()
     })
@@ -139,10 +143,11 @@ export const mountPolar: <Row, Mark>(
 
     surface.hidden = false
     overlay.hidden = false
-    frame.geometry(root, data, size)
+    const reducedMotion = motionPreference?.matches ?? false
+    frame.geometry(root, data, size, reducedMotion)
 
     const options: ChartRendererHostOptions<Mark, number, number> = {
-      ...frame.definition(data, size),
+      ...frame.definition(data, size, reducedMotion),
       width: size,
       height: size,
       measureText: () => ({ width: 0, height: 0, x: 0, y: 0 }),
@@ -183,6 +188,7 @@ export const mountPolar: <Row, Mark>(
   })
 
   observer.observe(root)
+  motionPreference?.addEventListener('change', paint)
   paint()
 
   return {
@@ -207,6 +213,7 @@ export const mountPolar: <Row, Mark>(
       }
 
       destroyed = true
+      motionPreference?.removeEventListener('change', paint)
       observer.disconnect()
       cancelAnimationFrame(resizeFrame)
       hold.destroy()
@@ -234,8 +241,14 @@ export interface PolarFrame<Row, Mark> {
   readonly definition: (
     data: ReadonlyArray<Row>,
     size: number,
+    reducedMotion: boolean,
   ) => Omit<ChartRendererHostOptions<Mark, number, number>, 'width' | 'height'>
-  readonly geometry: (root: HTMLElement, data: ReadonlyArray<Row>, size: number) => void
+  readonly geometry: (
+    root: HTMLElement,
+    data: ReadonlyArray<Row>,
+    size: number,
+    reducedMotion: boolean,
+  ) => void
   readonly hover: (root: HTMLElement, previous: number | null, next: number | null) => void
   readonly centers: (
     data: ReadonlyArray<Row>,

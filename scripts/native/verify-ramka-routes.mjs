@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
-const { chromium, webkit, expect } = require('@playwright/test')
+const { chromium, webkit, devices, expect } = require('@playwright/test')
 const origin = process.argv[2] ?? 'http://127.0.0.1:5399'
 const href = new URL('/ramka/lightbox', origin).href
 
@@ -120,6 +120,32 @@ for (const [engine, launcher, options] of [
       'Footpath through a meadow at sunset',
     )
     await photoPage.close()
+
+    const phone = await browser.newPage({ ...devices['iPhone 15'], reducedMotion: 'reduce' })
+    const maximize = phone.getByRole('button', { name: 'Maximize Traffic chart' })
+    const chartModal = phone.getByRole('dialog', { name: 'Traffic chart' })
+    const viewportWidth = phone.viewportSize().width
+    for (const activate of ['click', 'tap']) {
+      await phone.goto(new URL('/ramka/maximize', origin).href)
+      await phone.locator('#app[data-adopted]').waitFor()
+      const triggerBox = await maximize.boundingBox()
+      assert.ok(triggerBox && triggerBox.x >= 0 && triggerBox.x + triggerBox.width <= viewportWidth)
+      assert.ok(
+        await phone.evaluate(
+          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+        ),
+      )
+      await maximize[activate]()
+      const plot = chartModal.getByRole('img', { name: 'Daily requests' })
+      await expect(plot).toBeVisible()
+      const box = await plot.boundingBox()
+      assert.ok(box && box.x >= -1 && box.x + box.width <= viewportWidth + 1)
+      await phone.keyboard.press('Escape')
+      await expect(chartModal).toHaveCount(0)
+      await expect(maximize).toBeFocused()
+    }
+    await phone.close()
+
     assert.deepEqual(errors, [])
     console.log(
       JSON.stringify({
@@ -131,6 +157,7 @@ for (const [engine, launcher, options] of [
         curatedMobileNavigation: true,
         sharedVirtualFocus: true,
         shareableAlbumServerDocument: true,
+        mobileMaximize: true,
         errors,
       }),
     )

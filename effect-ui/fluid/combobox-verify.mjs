@@ -36,6 +36,9 @@ try {
   b('press', 'ArrowDown')
   b('press', 'Enter')
   assert(`${state}.values.includes("banana") && ${state}.text === ""`)
+  // A filtered pick closes the list. Exercise Escape while the list is open before chip navigation.
+  b('press', 'ArrowDown')
+  assert(`${state}.open`)
   b('press', 'Escape')
   assert(`!${state}.open && document.activeElement.getAttribute("role") === "combobox"`)
   b('press', 'ArrowLeft')
@@ -65,6 +68,11 @@ try {
   b('press', 'Escape')
   assert(
     `!${state}.menuOpen && document.activeElement.getAttribute("aria-label") === "File actions"`,
+  )
+  b(
+    'wait',
+    '--fn',
+    '(document.querySelector("[data-fluid-context-menu-panel]")?.getClientRects().length ?? 0) === 0',
   )
   b('hover', '[aria-label="File actions"]')
   b('mouse', 'down', 'right')

@@ -1,0 +1,10 @@
+/* Primary palette for the current Bklit docs examples, from Bklit UI 76299da (MIT). */
+.bklit-docs-colors {
+  --chart-1: var(--color-indigo-500, oklch(58.5% 0.233 277.117));
+  --chart-2: var(--color-yellow-400, oklch(85.2% 0.199 91.936));
+  --chart-3: oklch(0.459 0.156 302.679);
+  --chart-4: oklch(0.56 0.021 213.5);
+  --chart-5: light-dark(#000, #fff);
+  --chart-line-primary: var(--chart-1);
+  --chart-line-secondary: var(--chart-2);
+}

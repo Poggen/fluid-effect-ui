@@ -121,7 +121,9 @@ export const RoutingExamples = Html.component({
               .class('mb-3 text-2xl font-semibold tracking-tight')
               .children(title),
             h.p
-              .class('mb-6 max-w-3xl text-[13px] leading-6 text-neutral-500')
+              .class(
+                'mb-6 max-w-3xl text-[13px] leading-6 text-neutral-500 ramka-dark:text-neutral-400',
+              )
               .children(
                 synced
                   ? 'Every photo in this masonry wall has its own URL. Tapping a tile opens the viewer and adds the photo to the address. Swiping updates that same history entry, and Back returns to the gallery. Opening a photo URL directly renders the gallery with the lightbox already open on the server. Effect UI keeps the photo and viewer state in sync with the browser history.'
@@ -134,7 +136,7 @@ export const RoutingExamples = Html.component({
                     h.a
                       .attr('href', routingPhotoHref(example, null))
                       .class(
-                        'mb-8 inline-block text-[13px] text-neutral-500 underline underline-offset-4',
+                        'mb-8 inline-block text-[13px] text-neutral-500 ramka-dark:text-neutral-400 underline underline-offset-4',
                       )
                       .children('← Back to the gallery'),
                     h.figure.children(
@@ -146,7 +148,9 @@ export const RoutingExamples = Html.component({
                         .children(standalone.caption),
                     ),
                     h.p
-                      .class('mt-8 max-w-2xl text-[13px] leading-6 text-neutral-500')
+                      .class(
+                        'mt-8 max-w-2xl text-[13px] leading-6 text-neutral-500 ramka-dark:text-neutral-400',
+                      )
                       .children(
                         'You hard-loaded this photo URL, so route interception did not apply and you got this standalone page instead of the lightbox over the grid — one URL, two presentations. Navigate back to the gallery and click the same photo to see the intercepted modal presentation.',
                       ),
@@ -233,7 +237,7 @@ export const RoutingExamples = Html.component({
                                 g
                                   .backdrop(h.div)
                                   .class(
-                                    'lightbox-demo-backdrop fixed inset-0 bg-white dark:bg-black',
+                                    'lightbox-demo-backdrop fixed inset-0 bg-white ramka-dark:bg-black',
                                   ),
                                 h.div
                                   .class(
@@ -284,7 +288,7 @@ export const RoutingExamples = Html.component({
                                                         g
                                                           .media(itemIndex)(h.div)
                                                           .class(
-                                                            'overflow-hidden rounded-none after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] md:rounded-lg md:after:shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.1)] md:dark:after:shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.12)]',
+                                                            'overflow-hidden rounded-none after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] md:rounded-lg md:after:shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.1)] md:ramka-dark:after:shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.12)]',
                                                           )
                                                           .children(
                                                             h.img
@@ -349,13 +353,13 @@ export const RoutingExamples = Html.component({
                                     g
                                       .caption(h.div)
                                       .class(
-                                        'block max-w-full truncate text-[13px] font-medium leading-tight text-neutral-900 dark:text-neutral-50',
+                                        'block max-w-full truncate text-[13px] font-medium leading-tight text-neutral-900 ramka-dark:text-neutral-50',
                                       )
                                       .children(items[g.index]?.caption ?? ''),
                                     g
                                       .counter(h.div)
                                       .class(
-                                        'text-[11px] leading-tight tabular-nums text-neutral-500 dark:text-neutral-400 md:sr-only',
+                                        'text-[11px] leading-tight tabular-nums text-neutral-500 ramka-dark:text-neutral-400 md:sr-only',
                                       )
                                       .children(`${g.index + 1} of ${items.length}`),
                                   ),

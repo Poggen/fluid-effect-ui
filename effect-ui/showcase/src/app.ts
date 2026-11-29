@@ -286,6 +286,7 @@ export const App = Html.component({
       route._tag === 'DataTable' ||
       route._tag === 'Sidebar'
     const chartPath = Routes.printPath(route).startsWith('/charts/')
+    const galleryPath = route._tag === 'Gallery'
     const appearance = appearanceFromSearch(route.search)
     const search = Schema.decodeUnknownSync(AppearancePatch)(route.search)
     const themeClass = appearance.theme === 'system' ? '' : appearance.theme
@@ -379,7 +380,7 @@ export const App = Html.component({
                 'sticky top-0 ml-2 hidden h-svh min-h-0 flex-col self-start overflow-hidden xl:flex',
               )
               .children(
-                chartPath &&
+                (chartPath || galleryPath) &&
                   h.details
                     .class('shrink-0 mx-2 py-3 border-b border-border')
                     .children(
@@ -396,15 +397,24 @@ export const App = Html.component({
               .class(
                 route._tag === 'Home'
                   ? 'mx-auto w-full min-w-0 max-w-[1200px]'
-                  : hasPlaygroundRail || chartPath
-                    ? 'w-full min-w-0 xl:col-span-2'
-                    : 'mx-auto w-full min-w-0 max-w-[680px]',
+                  : galleryPath
+                    ? 'w-full min-w-0 bg-[light-dark(white,black)] xl:col-span-2 xl:pl-2'
+                    : hasPlaygroundRail || chartPath
+                      ? 'w-full min-w-0 xl:col-span-2'
+                      : 'mx-auto w-full min-w-0 max-w-[680px]',
               )
               .children(
                 Routes.match(route, {
                   Home: () => [
                     home(h, search),
-                    LandingGallery(h, { key: 'landing-gallery', props: { appearance, search } }),
+                    LandingGallery(h, {
+                      key: 'landing-gallery',
+                      props: { appearance, search },
+                      onEmit: {
+                        AccentPreviewed: Message.AccentPreviewed,
+                        AccentChosen: Message.AccentChosen,
+                      },
+                    }),
                   ],
                   Introduction: () => introduction(h, search),
                   Blocks: () => composition(h, appearance),
@@ -687,6 +697,7 @@ export const App = Html.component({
               ),
             !hasPlaygroundRail &&
               !chartPath &&
+              !galleryPath &&
               h.div
                 .class('sticky top-4 mt-4 mr-4 hidden min-w-0 self-start xl:block')
                 .children(preferences('desktop')),

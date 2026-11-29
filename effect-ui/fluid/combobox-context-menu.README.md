@@ -11,7 +11,7 @@ and query intact and allow an ancestor Dialog to handle Escape. Escape still
 closes the open list first and returns focus to the input. The default standalone
 behavior clears the value and query when Escape reaches the closed picker.
 
-Presentation accepts `size`, `shape`, `surface`, `reducedMotion`, `className`, `contentClassName`, `ariaLabel` (required), `invalid`, `error`, `clearable`, `variant`, `leading`, `renderIcon`, and `emptyText`. Native filter modes or precomputed `filteredItems` replace Foldkit callback filtering; consumer must produce new items/selection for creation. Keep an explicit `id` when associating external labels/errors. Styled wrapper retains Fluid field/chip/control typography, spacing, rings, shape and row classes. Import cohort `styles.css` and `native-menu.css`.
+Presentation accepts `size`, `shape`, `surface`, `reducedMotion`, `className`, `contentClassName`, `ariaLabel` (required), `invalid`, `error`, `clearable`, `variant`, `leading`, `renderIcon`, and `emptyText`. Native filter modes or precomputed `filteredItems` replace Foldkit callback filtering; consumer must produce new items/selection for creation. Keep an explicit `id` when associating external labels/errors. The clear control reserves space when enabled, including when there is nothing to clear. The list uses Fluid ScrollArea fade and a 300px cap. Adjacent selected options join into one background. Import cohort `styles.css` and `native-menu.css`.
 
 ContextMenu parent owns native `props.open` and checked item state. Map `RequestedOpen`, `RequestedClose`, `Picked`, `Highlighted`, `Settled`; there is no `RequestedQuery`. Supply `trigger` content and `ariaLabel`. `kinds` selects action/checkbox/radio row parts, matching Dropdown's styled contract. Native primitive provides pointer location, touch long press, ContextMenu key/Shift+F10, modal isolation, keyboard navigation and focus restoration. Its node scopes all resources.
 
@@ -25,7 +25,7 @@ bunx --no-install vite preview --config effect-ui/fluid/combobox-browser-vite.co
 bun effect-ui/fluid/combobox-verify.mjs
 ```
 
-The real Chromium browser verifies 17 observable assertions: keyboard active-descendant focus, model order including disabled entry/Enter rejection, multiple selection/chips, filtering/query reset, Escape, horizontal chip focus, Delete-to-input, empty-input Backspace, controlled selection rejection, clear, ContextMenu keyboard/end/action/Escape focus restoration and real right-click/action. Screenshots are under `.audit/effect-ui-migration/combobox-*.png`. Browser test is a local production fixture, not full showcase/browser-matrix proof.
+The Chromium fixture verifies 18 assertions covering keyboard active descendant, rejection of disabled entries, multiple selection, query reset, Escape with the list open, horizontal chip focus, Delete-to-input, empty-input Backspace, controlled selection rejection, clear, and ContextMenu keyboard and pointer actions with focus restoration. Screenshots use `.audit/effect-ui-migration/combobox-*.png`. The separate showcase matrix measures the rendered examples.
 
 ## Remaining parity gaps
 
@@ -33,4 +33,4 @@ The real Chromium browser verifies 17 observable assertions: keyboard active-des
 - Foldkit `createLabel`, `hideSelected`, `allSelectedText` and function filter/icon contracts are not silently emulated. Use explicit consumer `filteredItems`/items and render hooks; creation needs a deliberate consumer action contract.
 - Native ContextMenu is modal, unlike the old dropdown-derived context observer. Old selector `filter` / `clickTarget` APIs and automatic editable-target native-menu exclusion are absent. Consumer must scope trigger content deliberately. Existing observation regression repros must remain in the baseline suite.
 - Native chip keyboard direction supports RTL; touch/long press, browser form reset, IME, screen-reader output, inputInPopup, and teardown instrumented listener counts were not exercised by this fixture.
-- No measured baseline/upstream pixel comparison or WebKit run was performed in this slice. Do not mark the all-pages parity matrix green on these 17 assertions alone.
+- The showcase has separate Chromium and WebKit measurements for the field, the open popup and the two-chip state.

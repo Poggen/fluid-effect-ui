@@ -9,7 +9,7 @@ export const DataTableDocumentation = makeDataTableDemos(
       props: { doc: 'data-table', appearance },
       slots: {
         desktopPreferences,
-        playgroundPreview: h.div.class('min-w-0 px-4 py-5 sm:px-8 sm:py-12').children(preview),
+        playgroundPreview: h.div.class('min-w-0 px-4 py-8 sm:px-6').children(preview),
         playgroundSource: source,
         playgroundControls: controls,
       },

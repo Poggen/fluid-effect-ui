@@ -24,14 +24,19 @@ type Handlers<Msg> = {
     event: Extract<Event, { readonly _tag: Tag }>,
   ) => NoInfer<Msg> | undefined
 }
-type Options<Msg> = Omit<View.Child.Options<Props, Event, NoInfer<Msg>>, 'onEmit'> & {
+type Options<Msg, R> = Omit<View.Child.Options<Props, Event, NoInfer<Msg>>, 'onEmit'> & {
   readonly onEmit?: Handlers<Msg> | ((event: Event) => NoInfer<Msg> | undefined)
+  readonly slots?: {
+    readonly toolbarEnd?: View.Input<Msg, R>
+    readonly beforeTable?: View.Input<Msg, R>
+  }
 }
 const ignore = () => undefined
-function renderDataTable<Msg>(h: Html.H<Msg>, options: Options<Msg>) {
+function renderDataTable<Msg, R = never>(h: Html.H<Msg>, options: Options<Msg, R>) {
   const handlers = options.onEmit
   return DataTableComponent(h, {
     ...options,
+    props: { ...options.props, ...(options.slots ? { layoutSlots: true } : {}) },
     onEmit:
       typeof handlers === 'function'
         ? handlers
@@ -41,6 +46,7 @@ function renderDataTable<Msg>(h: Html.H<Msg>, options: Options<Msg>) {
             SelectionRequested: handlers?.SelectionRequested ?? ignore,
             SearchRequested: handlers?.SearchRequested ?? ignore,
             PageRequested: handlers?.PageRequested ?? ignore,
+            PageSizeRequested: handlers?.PageSizeRequested ?? ignore,
             RowActionRequested: handlers?.RowActionRequested ?? ignore,
             CellEditRequested: handlers?.CellEditRequested ?? ignore,
             ColumnsRequested: handlers?.ColumnsRequested ?? ignore,

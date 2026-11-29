@@ -3,6 +3,8 @@ import { Html } from '@effect/ui/html'
 import { Combobox } from '@effect-ui-visuals/fluid/combobox'
 import { ContextMenu } from '@effect-ui-visuals/fluid/context-menu'
 import { Schema } from 'effect'
+import { comboboxComponents } from './combobox-fixtures'
+import { overlayIcon } from './dropdown-fixtures'
 import { Appearance } from './preferences'
 
 const frameworks = [
@@ -14,18 +16,6 @@ const frameworks = [
   { value: 'solid', label: 'SolidStart' },
   { value: 'qwik', label: 'Qwik City' },
 ]
-const components = [
-  'Accordion',
-  'Badge',
-  'Button',
-  'Calendar',
-  'Card',
-  'Combobox',
-  'Dialog',
-  'Input',
-  'Select',
-  'Tabs',
-].map((label) => ({ value: label.toLowerCase(), label }))
 const views = [
   { value: 'shared', label: 'Shared with me' },
   { value: 'starred', label: 'Starred' },
@@ -66,6 +56,12 @@ const ComboMessage = UiSchema.TaggedEnum({
   Typed: { inputValue: Schema.String },
 })
 const Item = Schema.Struct({ value: Schema.String, label: Schema.String })
+const multiVariants = new Set([
+  'multiple-selection',
+  'create-from-the-query',
+  'hide-picked-rows',
+  'gallery',
+])
 const ComboboxSpecimen = Html.component({
   name: 'Showcase.ComboboxSpecimen',
   props: Schema.Struct({ appearance: Appearance, variant: Schema.optionalKey(Schema.String) }),
@@ -84,7 +80,7 @@ const ComboboxSpecimen = Html.component({
     value:
       props.variant === 'multiple-selection'
         ? ['next', 'astro']
-        : props.variant === 'hide-picked-rows' || props.variant === 'create-from-the-query'
+        : multiVariants.has(props.variant ?? '')
           ? ['button', 'combobox']
           : [],
   }),
@@ -94,9 +90,7 @@ const ComboboxSpecimen = Html.component({
       const create = value.includes('__create__')
       const label = $.model.inputValue.trim()
       const newItem = { value: label.toLowerCase().replace(/\s+/g, '-'), label }
-      const multiple = ['multiple-selection', 'create-from-the-query', 'hide-picked-rows'].includes(
-        $.props.variant ?? '',
-      )
+      const multiple = multiVariants.has($.props.variant ?? '')
       return $.evolve({
         value: create ? [...value.filter((value) => value !== '__create__'), newItem.value] : value,
         created: create ? [...$.model.created, newItem] : $.model.created,
@@ -110,16 +104,15 @@ const ComboboxSpecimen = Html.component({
   },
   view: (h, model) => {
     const variant = h.props.variant ?? 'basic'
-    const multiple = ['multiple-selection', 'create-from-the-query', 'hide-picked-rows'].includes(
-      variant,
-    )
+    const multiple = multiVariants.has(variant)
+    const gallery = variant === 'gallery'
     const data =
       variant === 'with-icons'
         ? views
         : variant === 'long-list'
           ? timezones
-          : variant === 'create-from-the-query' || variant === 'hide-picked-rows'
-            ? [...components, ...model.created]
+          : multiple && variant !== 'multiple-selection'
+            ? [...comboboxComponents, ...model.created]
             : frameworks
     const query = model.inputValue.trim()
     const create =
@@ -130,18 +123,15 @@ const ComboboxSpecimen = Html.component({
       ...data,
       ...(create ? [{ value: '__create__', label: `Create “${query}”` }] : []),
     ]
-    const icon = (path: string) =>
-      h.svg
-        .attrs({
-          width: '16',
-          height: '16',
-          viewBox: '0 0 24 24',
-          fill: 'none',
-          stroke: 'currentColor',
-          'stroke-width': '1.5',
-          'aria-hidden': 'true',
-        })
-        .children(h.path.attr('d', path))
+    const icon = (name: string) =>
+      overlayIcon(h, name, h.props.appearance.size === 'compact' ? 14 : 16)
+    const viewIcons: Readonly<Record<string, string>> = {
+      shared: 'users',
+      starred: 'star',
+      recent: 'clock',
+      private: 'Private',
+      inbox: 'Email',
+    }
     const combo = (borderless = false, disabled = false) =>
       Combobox(h, {
         key: `combo-${variant}-${borderless}-${disabled}`,
@@ -155,23 +145,27 @@ const ComboboxSpecimen = Html.component({
                 : 'Framework',
         shape: h.props.appearance.shape,
         size: h.props.appearance.size,
-        clearable: true,
+        clearable: false,
         variant: borderless ? 'borderless' : 'bordered',
-        emptyText: 'No framework found.',
+        emptyText:
+          variant === 'long-list'
+            ? 'No timezone matches.'
+            : variant === 'with-icons'
+              ? 'No view matches.'
+              : variant === 'hide-picked-rows' && model.value.length === data.length
+                ? 'Every component is added.'
+                : multiple && variant !== 'multiple-selection'
+                  ? 'No component found.'
+                  : 'No framework found.',
         ...(variant === 'error-disabled' && !disabled
           ? { error: 'Pick a framework to continue.' }
           : {}),
         ...(variant === 'with-icons' || variant === 'long-list'
-          ? { leading: icon('M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0') }
+          ? { leading: icon(variant === 'long-list' ? 'Globe' : 'search') }
           : {}),
         ...(variant === 'with-icons'
           ? {
-              renderIcon: (item: (typeof views)[number]) =>
-                icon(
-                  item.value === 'starred'
-                    ? 'm12 3 3 6 6 1-4.5 4.5 1 6.5-5.5-3-5.5 3 1-6.5L3 10l6-1z'
-                    : 'M4 20v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
-                ),
+              renderIcon: (item: (typeof views)[number]) => icon(viewIcons[item.value] ?? ''),
             }
           : {}),
         props: {
@@ -181,18 +175,23 @@ const ComboboxSpecimen = Html.component({
           multiple,
           items,
           disabled,
+          autoHighlight: true,
           placeholder:
             variant === 'long-list'
               ? 'Search timezones…'
               : variant === 'with-icons'
                 ? 'Jump to view…'
                 : multiple
-                  ? 'Add components…'
-                  : borderless
-                    ? 'Borderless'
-                    : variant === 'variants'
-                      ? 'Bordered'
-                      : 'Select a framework…',
+                  ? variant === 'multiple-selection'
+                    ? 'Add frameworks…'
+                    : 'Add components…'
+                  : disabled
+                    ? 'Disabled'
+                    : borderless
+                      ? 'Borderless'
+                      : variant === 'bordered'
+                        ? 'Bordered'
+                        : 'Select a framework…',
           ...(variant === 'hide-picked-rows' || create
             ? {
                 filteredItems: items.filter(
@@ -215,7 +214,15 @@ const ComboboxSpecimen = Html.component({
         },
       })
     return h.div
-      .class('w-72 max-w-full')
+      .class(
+        gallery
+          ? 'mx-auto w-full max-w-[280px]'
+          : multiple
+            ? 'w-[min(360px,calc(100vw-1rem))] shrink-0'
+            : variant === 'long-list'
+              ? 'w-[280px] max-w-full'
+              : 'min-w-0 max-w-full',
+      )
       .children(combo(variant === 'borderless', variant === 'disabled'))
   },
 })
@@ -230,7 +237,7 @@ export const ComboboxDemos = Html.component({
   update: { Unused: ($) => $.model },
   view: (h) =>
     h.props.variant === 'variants' || h.props.variant === 'error-disabled'
-      ? h.div.class('grid gap-5').children(
+      ? h.div.class('flex max-w-full flex-wrap items-start gap-3').children(
           (h.props.variant === 'variants'
             ? ['bordered', 'borderless']
             : ['error-disabled', 'disabled']

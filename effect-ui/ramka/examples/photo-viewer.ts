@@ -58,7 +58,7 @@ export function photoViewer<M>(
             'lightbox-demo-backdrop fixed inset-0',
             options.backdrop === 'scrim'
               ? 'lightbox-demo-backdrop-light'
-              : 'bg-white dark:bg-black',
+              : 'bg-white ramka-dark:bg-black',
           ),
         options.overlay,
         h.div
@@ -102,7 +102,7 @@ export function photoViewer<M>(
                                 g
                                   .media(itemIndex)(h.div)
                                   .class(
-                                    'overflow-hidden rounded-none after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] md:rounded-lg md:after:shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.1)] md:dark:after:shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.12)]',
+                                    'overflow-hidden rounded-none after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] md:rounded-lg md:after:shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.1)] md:ramka-dark:after:shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.12)]',
                                   )
                                   .children(
                                     h.img
@@ -169,14 +169,14 @@ export function photoViewer<M>(
             g
               .caption(h.div)
               .class(
-                'block max-w-full truncate text-[13px] font-medium leading-tight text-neutral-900 dark:text-neutral-50',
+                'block max-w-full truncate text-[13px] font-medium leading-tight text-neutral-900 ramka-dark:text-neutral-50',
               )
               .children(items[g.index]?.caption ?? ''),
             hasStrip
               ? g
                   .counter(h.div)
                   .class(
-                    'text-[11px] leading-tight tabular-nums text-neutral-500 dark:text-neutral-400 md:sr-only',
+                    'text-[11px] leading-tight tabular-nums text-neutral-500 ramka-dark:text-neutral-400 md:sr-only',
                   )
                   .children(`${g.index + 1} of ${items.length}`)
               : null,

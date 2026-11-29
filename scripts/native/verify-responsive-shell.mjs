@@ -6,7 +6,9 @@ const { chromium, webkit, expect } = require('@playwright/test')
 const home = process.argv[2] ?? 'http://127.0.0.1:5399'
 const openHome = async (page) => {
   await page.goto(home)
-  await expect(page.getByRole('heading', { name: 'Fluid Functionalism' })).toBeInViewport()
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Fluid Functionalism', exact: true }),
+  ).toBeInViewport()
 }
 
 for (const [engine, launcher] of Object.entries({ chromium, webkit })) {
@@ -19,7 +21,11 @@ for (const [engine, launcher] of Object.entries({ chromium, webkit })) {
       })
       await openHome(page)
       await page.locator('#app[data-adopted]').waitFor()
-      const heading = page.getByRole('heading', { name: 'Fluid Functionalism' })
+      const heading = page.getByRole('heading', {
+        level: 1,
+        name: 'Fluid Functionalism',
+        exact: true,
+      })
       const main = page.getByRole('main')
       const box = await main.boundingBox()
       assert.ok(box && box.width >= width - 20, 'Narrow viewport leaves the full track for content')

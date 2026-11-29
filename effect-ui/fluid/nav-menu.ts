@@ -2,6 +2,7 @@
 import { NavigationLinks } from '@effect/ui-kit'
 import type { Html } from '@effect/ui/html'
 import type { View } from '@effect/ui'
+import { fontWeights } from './lib/font-weight.js'
 import { cn } from './lib/utils.js'
 import { ObserveNavMotion } from './nav-menu-motion.js'
 import { popupShape, type ShapeVariant } from './lib/shape.js'
@@ -98,7 +99,7 @@ export function NavMenu<Msg, R = never>(h: Html.H<Msg>, p: NavMenuProps<Msg, R>)
                       )
                       .style({
                         fontVariationSettings:
-                          p.current === item.value ? '"wght" 600' : '"wght" 400',
+                          p.current === item.value ? fontWeights.semibold : fontWeights.normal,
                       })
                       .children(
                         item.icon &&
@@ -114,7 +115,7 @@ export function NavMenu<Msg, R = never>(h: Html.H<Msg>, p: NavMenuProps<Msg, R>)
                               .class(
                                 'col-start-1 row-start-1 invisible truncate pt-[0.25em] -mt-[0.25em] pb-[0.25em] -mb-[0.25em] [text-box:trim-both_cap_alphabetic]',
                               )
-                              .style({ fontVariationSettings: '"wght" 600' })
+                              .style({ fontVariationSettings: fontWeights.semibold })
                               .children(item.label),
                             h.span
                               .class(

@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import { Html, HtmlServer } from '@effect/ui/html'
 import { UiSchema } from '@effect/ui'
 import { Effect, Schema } from 'effect'
+import { Window } from 'happy-dom'
 import { CommandMenu, commandMenuRows, defaultCommandMenuFilter } from './command-menu.js'
 const items = [
   {
@@ -48,7 +49,11 @@ const Probe = Html.component({
   view: (h) =>
     CommandMenu(h, {
       key: 'command',
-      props: { id: 'commands', items, query: '' },
+      props: {
+        id: 'commands',
+        items: [{ value: 'disabled', label: 'Unavailable action', disabled: true }, ...items],
+        query: '',
+      },
       ariaLabel: 'Find command',
       size: 'compact',
       onEmit: {
@@ -61,7 +66,7 @@ const Probe = Html.component({
       },
     }),
 })
-test('SSR emits grouped command semantics, disabled option and compact input ladder', () =>
+test('SSR emits grouped commands and points keyboard users at the first enabled action', () =>
   Effect.runPromise(
     Effect.gen(function* () {
       const { html } = yield* HtmlServer.renderToHtml(Probe, {})
@@ -72,5 +77,14 @@ test('SSR emits grouped command semantics, disabled option and compact input lad
       expect(html).toContain('h-10 gap-2 px-3')
       expect(html).toContain('h-7')
       expect(html).toContain('Reports')
+      const document = new Window().document
+      document.body.innerHTML = html
+      const activeId = document
+        .querySelector('[role=combobox]')
+        ?.getAttribute('aria-activedescendant')
+      const option = document.getElementById(activeId ?? '')
+      expect(option?.getAttribute('role')).toBe('option')
+      expect(option?.getAttribute('aria-selected')).toBe('true')
+      expect(option?.textContent).toContain('Alpha')
     }),
   ))

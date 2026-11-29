@@ -284,6 +284,8 @@ export const RadialDemo = Html.component({
           return pullRequests(dayKey, minute, 'dots')
       }
     })()
-    return RadialChart(h, { key: variant, props: { id: 'radial-' + variant, ...props } })
+    return h.div
+      .class('bklit-docs-colors min-w-0')
+      .children(RadialChart(h, { key: variant, props: { id: 'radial-' + variant, ...props } }))
   },
 })

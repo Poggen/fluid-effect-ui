@@ -12,7 +12,9 @@ suggestions?, suggestionsLabel?}`, and emits native Combobox events. Store only
 Combobox also requests picked-label resets, which are field behavior rather than
 command search. `Picked.value` is the requested string action; map it to the item
 with that value, then run application action/navigation. There is no retained
-selection. Ignore `RequestedOpen`/`RequestedClose` for the inline list. Parent
+selection. Until the native combobox highlights a row, the first enabled action
+is announced as active and Enter requests that action. Ignore
+`RequestedOpen`/`RequestedClose` for the inline list. Parent
 owns query acceptance, clearing after close, and close after selection.
 
 `CommandMenuDialog` takes controlled native Dialog `props` and `onEmit`, plus
@@ -44,9 +46,11 @@ guard, description filtering, groups, empty state, outside/Escape dismissal,
 focus restoration/trapping, controlled refusal, global shortcut toggle and
 forced reduced motion. No upstream screenshot/pixel parity or WebKit claim.
 
-The showcase exercises controlled tabs and filters, customized item labels, action-aware footer hints, and keyboard and pointer access to dialog triggers. Full row virtualization, replacement of a complete native option, shared hover motion, and animated result height remain absent. Native Combobox permits arrow-key
-highlighting of disabled options (Enter cannot activate); legacy skipped them.
-Initial empty-query highlight/Enter behavior follows native Combobox rather than
-legacy first-item fallback. Do not expose this as a drop-in migration for those
-modes. Dialog height and hover-color transitions are CSS; reduced-motion
-handling does not establish the old spring trajectory.
+The showcase exercises controlled tabs and filters, customized item labels,
+action-aware footer hints, and keyboard and pointer access to dialog triggers.
+The scoped list mount animates one shared highlight for the active option.
+Native Combobox permits arrow-key highlighting of disabled options (Enter cannot
+activate them). When the pointer leaves a row and native highlight clears, the
+first enabled command becomes active again. Full row virtualization,
+replacement of a complete native option, and animated result height remain
+absent. The dialog transition uses the native Dialog CSS presentation.

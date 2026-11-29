@@ -19,6 +19,7 @@ export function createRingLayer(retained = false) {
   let size = 0
   let active = false
   let hovered: number | null = null
+  let reducedMotion = false
 
   const destroy = () => {
     for (const visual of visuals.values()) {
@@ -52,6 +53,7 @@ export function createRingLayer(retained = false) {
         geometry.rows.find((row) => row.roleIndex === role && row.kind === 'track'),
         geometry.rows.find((row) => row.roleIndex === role && row.kind === 'progress'),
         geometry.fit,
+        reducedMotion,
       )
       visual.hover(props.geometryScrubbing === true ? null : hovered)
     }
@@ -134,7 +136,7 @@ export function createRingLayer(retained = false) {
 
   return {
     renderer: layer,
-    configure(next: RingChartProps, nextSize: number) {
+    configure(next: RingChartProps, nextSize: number, reduce = false) {
       if ((props?.geometryScrubbing === true) !== (next.geometryScrubbing === true) && active) {
         destroy()
         active = true
@@ -142,6 +144,7 @@ export function createRingLayer(retained = false) {
 
       props = next
       size = nextSize
+      reducedMotion = reduce
       sync()
     },
     start,

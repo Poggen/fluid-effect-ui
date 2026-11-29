@@ -71,16 +71,20 @@ export const CuratedGrid = Html.component({
         .class(className)
         .children(h.path.attr('d', d))
     const separator = (className: string) =>
-      h.hr.class(`border-neutral-200 dark:border-neutral-800 ${className}`)
+      h.hr.class(`border-neutral-200 ramka-dark:border-neutral-800 ${className}`)
     const code = (value: string) =>
-      h.code.class('rounded bg-neutral-100 px-1 py-0.5 text-xs dark:bg-neutral-800').children(value)
+      h.code
+        .class('rounded bg-neutral-100 px-1 py-0.5 text-xs ramka-dark:bg-neutral-800')
+        .children(value)
     return h.section
       .attr('aria-label', 'Curated grid')
       .class('mt-10')
       .children(
         h.h2.class('mb-3 text-2xl font-semibold tracking-tight').children('Curated grid'),
         h.p
-          .class('mb-6 max-w-3xl text-[13px] leading-6 text-neutral-500')
+          .class(
+            'mb-6 max-w-3xl text-[13px] leading-6 text-neutral-500 ramka-dark:text-neutral-400',
+          )
           .children(
             'A vacation-rental listing whose cover grid shows the host’s five picks out of a 21-photo tour. The five cover photos close onto their own tiles. The last tile lists every off-page photo in ',
             code('overflowItemIds'),
@@ -103,17 +107,17 @@ export const CuratedGrid = Html.component({
                   .children(
                     h.h3
                       .class(
-                        'text-2xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-50',
+                        'text-2xl font-semibold tracking-tight text-neutral-900 ramka-dark:text-neutral-50',
                       )
                       .children('Casa Alba, a whitewashed villa above the bay'),
                     h.div
                       .class(
-                        'mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-600 dark:text-neutral-400',
+                        'mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-600 ramka-dark:text-neutral-400',
                       )
                       .children(
                         h.span
                           .class(
-                            'inline-flex items-center gap-1 font-medium text-neutral-900 dark:text-neutral-100',
+                            'inline-flex items-center gap-1 font-medium text-neutral-900 ramka-dark:text-neutral-100',
                           )
                           .children(
                             icon(
@@ -153,7 +157,7 @@ export const CuratedGrid = Html.component({
                         .key(photo.id)
                         .attr('aria-label', `Open ${photo.label}`)
                         .class(
-                          `group relative block scroll-my-12 cursor-pointer overflow-hidden border-none bg-neutral-200 p-0 dark:bg-neutral-800 ${cover ? 'col-span-2 aspect-[3/2] md:col-span-1 md:row-span-2 md:aspect-auto' : 'aspect-[4/3] md:aspect-auto'} ${corner} ${triggerFocusClass}`,
+                          `group relative block scroll-my-12 cursor-pointer overflow-hidden border-none bg-neutral-200 p-0 ramka-dark:bg-neutral-800 ${cover ? 'col-span-2 aspect-[3/2] md:col-span-1 md:row-span-2 md:aspect-auto' : 'aspect-[4/3] md:aspect-auto'} ${corner} ${triggerFocusClass}`,
                         )
                         .children(
                           h.img
@@ -175,60 +179,91 @@ export const CuratedGrid = Html.component({
                     g
                       .openAt(0)(h.button)
                       .class(
-                        'absolute end-3 bottom-3 inline-flex items-center gap-1.5 rounded-lg border border-neutral-900/80 bg-white px-3 py-1.5 text-[13px] font-medium text-neutral-900 shadow-sm transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-white/20 dark:bg-neutral-900 dark:text-neutral-50 dark:hover:bg-neutral-800',
+                        'absolute end-3 bottom-3 inline-flex items-center gap-1.5 rounded-[10px] border border-neutral-900/80 bg-white px-3 py-1.5 text-[13px] font-medium text-neutral-900 shadow-sm transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ramka-dark:border-white/20 ramka-dark:bg-neutral-900 ramka-dark:text-neutral-50 ramka-dark:hover:bg-neutral-800',
                       )
                       .children(
-                        icon('M4 9h.01M12 9h.01M20 9h.01M4 15h.01M12 15h.01M20 15h.01', 'size-4'),
+                        h.svg
+                          .attrs({
+                            viewBox: '0 0 24 24',
+                            fill: 'none',
+                            stroke: 'currentColor',
+                            'stroke-width': '2',
+                            'aria-hidden': 'true',
+                          })
+                          .class('size-4')
+                          .children(
+                            [5, 12, 19].flatMap((y) =>
+                              [5, 12, 19].map((x) =>
+                                h.circle.key(`${x},${y}`).attrs({
+                                  cx: String(x),
+                                  cy: String(y),
+                                  r: '1',
+                                }),
+                              ),
+                            ),
+                          ),
                         `Show all ${photos.length} photos`,
                       ),
                   ),
                 h.div.class('mt-8 grid gap-8 md:grid-cols-[1fr_300px]').children(
                   h.div.children(
                     h.h4
-                      .class('text-lg font-semibold text-neutral-900 dark:text-neutral-50')
+                      .class('text-lg font-semibold text-neutral-900 ramka-dark:text-neutral-50')
                       .children('Entire villa hosted by Claire'),
                     h.p
-                      .class('text-sm text-neutral-600 dark:text-neutral-400')
+                      .class('text-sm text-neutral-600 ramka-dark:text-neutral-400')
                       .children('10 guests · 5 bedrooms · 6 beds · 4.5 baths'),
                     separator('my-6'),
                     h.ul
                       .class(
-                        'grid gap-4 text-sm text-neutral-700 sm:grid-cols-2 dark:text-neutral-300',
+                        'grid gap-4 text-sm text-neutral-700 sm:grid-cols-2 ramka-dark:text-neutral-300',
                       )
                       .children(
                         amenities.map(([path, label]) =>
                           h.li
                             .key(label)
                             .class('flex items-center gap-3')
-                            .children(icon(path, 'size-5 shrink-0 text-neutral-500'), label),
+                            .children(
+                              icon(
+                                path,
+                                'size-5 shrink-0 text-neutral-500 ramka-dark:text-neutral-400',
+                              ),
+                              label,
+                            ),
                         ),
                       ),
                     separator('my-6'),
                     h.p
-                      .class('text-sm leading-relaxed text-neutral-700 dark:text-neutral-300')
+                      .class('text-sm leading-relaxed text-neutral-700 ramka-dark:text-neutral-300')
                       .children(
                         'Set on a quiet hillside ten minutes from the old town, Casa Alba opens onto a pool terrace with views across the bay. Inside, a double-height lounge, a kitchen built for long dinners, and five bedrooms spread over two floors.',
                       ),
                   ),
                   h.aside
                     .class(
-                      'h-fit rounded-xl border border-neutral-200 p-5 shadow-sm dark:border-neutral-800',
+                      'h-fit rounded-xl border border-neutral-200 p-5 shadow-sm ramka-dark:border-neutral-800',
                     )
                     .children(
                       h.div
-                        .class('text-xl font-semibold text-neutral-900 dark:text-neutral-50')
+                        .class('text-xl font-semibold text-neutral-900 ramka-dark:text-neutral-50')
                         .children(
                           '€1,240 ',
-                          h.span.class('text-sm font-normal text-neutral-500').children('night'),
+                          h.span
+                            .class(
+                              'text-sm font-normal text-neutral-500 ramka-dark:text-neutral-400',
+                            )
+                            .children('night'),
                         ),
                       h.button
                         .attr('type', 'button')
                         .class(
-                          'mt-4 w-full rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-neutral-100 dark:text-neutral-900',
+                          'mt-4 inline-flex h-8 w-full items-center justify-center rounded-[10px] bg-blue-700 px-2.5 text-sm font-medium text-blue-50 outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ramka-dark:bg-blue-800',
                         )
                         .children('Reserve'),
                       h.p
-                        .class('mt-2 text-center text-xs text-neutral-500')
+                        .class(
+                          'mt-2 text-center text-xs text-neutral-500 ramka-dark:text-neutral-400',
+                        )
                         .children('You won’t be charged yet'),
                       separator('my-4'),
                       h.div.class('flex items-center gap-3').children(
@@ -245,9 +280,11 @@ export const CuratedGrid = Html.component({
                           .class('text-sm')
                           .children(
                             h.div
-                              .class('font-medium text-neutral-900 dark:text-neutral-50')
+                              .class('font-medium text-neutral-900 ramka-dark:text-neutral-50')
                               .children('Claire Rousseau'),
-                            h.div.class('text-neutral-500').children('Superhost · 6 years hosting'),
+                            h.div
+                              .class('text-neutral-500 ramka-dark:text-neutral-400')
+                              .children('Superhost · 6 years hosting'),
                           ),
                       ),
                     ),

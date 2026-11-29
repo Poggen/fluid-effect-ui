@@ -237,6 +237,9 @@ function createPolarCenter() {
   let signature = "", committed = !1, currentData;
   return {
     node,
+    setReducedMotion(reducedMotion) {
+      flow.animated = !reducedMotion;
+    },
     update(options, radius, reading, caption, custom = !1) {
       let side = radius * 2 - 16;
       if (node.className = [
@@ -263,7 +266,7 @@ function createPolarCenter() {
 
 // effect-ui/chart-core/pie/private/host.ts
 var mountPolar = function(element, initialData, initialFocus, observe, clock, initial, observeSize) {
-  let root = document.createElement("div"), surface = document.createElement("div"), overlay = document.createElement("div");
+  let root = document.createElement("div"), surface = document.createElement("div"), overlay = document.createElement("div"), motionPreference = element.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)");
   root.dataset.bkmChart = initial.family, root.dataset.slot = "chart", surface.className = "ts-chart-host relative w-full h-full", overlay.className = "items-center flex inset-0 justify-center pointer-events-none absolute", root.append(surface, overlay), element.append(root);
   let frame = initial, data = initialData, focused = initialFocus, size = 0, chart, interaction, previous = null, destroyed = !1, resizeFrame = 0, measured = !1, centers = [], reading = () => {
     let records = frame.centers(data, size, focused);
@@ -273,7 +276,7 @@ var mountPolar = function(element, initialData, initialFocus, observe, clock, in
       let center = centers[i];
       if (center === void 0)
         center = createPolarCenter(), centers.push(center), overlay.append(center.node);
-      center.update(r.options, r.radius, r.value, r.label, r.custom), center.commit();
+      center.setReducedMotion(motionPreference?.matches ?? !1), center.update(r.options, r.radius, r.value, r.label, r.custom), center.commit();
     });
   }, applyHover = () => {
     let next = frame.scrubbing ? null : focused;
@@ -303,9 +306,11 @@ var mountPolar = function(element, initialData, initialFocus, observe, clock, in
       chart?.destroy(), chart = void 0, surface.hidden = !0, overlay.hidden = !0;
       return;
     }
-    surface.hidden = !1, overlay.hidden = !1, frame.geometry(root, data, size);
+    surface.hidden = !1, overlay.hidden = !1;
+    let reducedMotion = motionPreference?.matches ?? !1;
+    frame.geometry(root, data, size, reducedMotion);
     let options = {
-      ...frame.definition(data, size),
+      ...frame.definition(data, size, reducedMotion),
       width: size,
       height: size,
       measureText: () => ({ width: 0, height: 0, x: 0, y: 0 }),
@@ -330,7 +335,7 @@ var mountPolar = function(element, initialData, initialFocus, observe, clock, in
         paint();
     });
   });
-  return observer.observe(root), paint(), {
+  return observer.observe(root), motionPreference?.addEventListener("change", paint), paint(), {
     configure(next) {
       frame = next, paint();
     },
@@ -344,7 +349,7 @@ var mountPolar = function(element, initialData, initialFocus, observe, clock, in
     destroy() {
       if (destroyed)
         return;
-      destroyed = !0, observer.disconnect(), cancelAnimationFrame(resizeFrame), hold.destroy(), releaseTap(), chart?.destroy();
+      destroyed = !0, motionPreference?.removeEventListener("change", paint), observer.disconnect(), cancelAnimationFrame(resizeFrame), hold.destroy(), releaseTap(), chart?.destroy();
       for (let center of centers)
         center.destroy();
       frame.cleanup(), root.remove();
@@ -741,20 +746,21 @@ var isGenerator = (value) => Predicate.isFunction(value), singleEase = (value) =
 
 // effect-ui/chart-core/pie/entrance-renderer.ts
 function createPieEntranceRenderer() {
-  let base = createSvgChartRenderer(), geometry, props, hovered = null, hoverListeners = /* @__PURE__ */ new Set, currentGeometry = () => geometry, filterOf = (row) => row.showGlow && hovered === row.sliceIndex ? `drop-shadow(0 0 12px ${row.glowColor})` : "none", createSlice = (row, path, delay, complete, initialRadius, enterTransition, initialFilter = filterOf(row)) => {
+  let base = createSvgChartRenderer(), geometry, props, hovered = null, reducedMotion = !1, hoverListeners = /* @__PURE__ */ new Set, currentGeometry = () => geometry, filterOf = (row) => row.showGlow && hovered === row.sliceIndex ? `drop-shadow(0 0 12px ${row.glowColor})` : "none", createSlice = (row, path, delay, complete, initialRadius, enterTransition, initialFilter = filterOf(row)) => {
     let progress = motionValue(0), grow, state = {
       row,
       path,
       progress,
       complete,
       delay,
+      reducedMotion,
       initialFilter,
       stop: constUndefined,
       draw: () => {
         let current = currentGeometry();
         if (current === void 0)
           return;
-        state.path.style.filter = state.initialFilter;
+        state.path.style.filter = reducedMotion ? filterOf(state.row) : state.initialFilter;
         let hot = hovered === state.row.sliceIndex, targetRadius = current.outerRadius + (hot ? state.row.offset : 0);
         if (grow?.retarget(targetRadius), state.complete && grow !== void 0) {
           grow.paintComplete(state.path, current.pathAt(state.row, targetRadius));
@@ -775,7 +781,7 @@ function createPieEntranceRenderer() {
       if (value >= 1 && !state.complete)
         state.initialFilter = filterOf(state.row), state.complete = !0;
       state.draw();
-    }), controls = row.animate ? animateSingleValue(progress, 1, {
+    }), controls = row.animate && !complete ? animateSingleValue(progress, 1, {
       ...mountProgressOptions(enterTransition),
       delay
     }) : void 0;
@@ -808,13 +814,13 @@ function createPieEntranceRenderer() {
           if (path === null)
             continue;
           seen.add(row.roleIndex);
-          let delay = (0.1 + row.sliceIndex * 0.08) * (props.enterStaggerScale ?? 1), prior = roles.get(row.roleIndex), sameComponent = prior !== void 0 && prior.row.animate === row.animate && prior.row.effect === "grow" === (row.effect === "grow");
+          let delay = (0.1 + row.sliceIndex * 0.08) * (props.enterStaggerScale ?? 1), prior = roles.get(row.roleIndex), sameComponent = prior !== void 0 && prior.reducedMotion === reducedMotion && prior.row.animate === row.animate && prior.row.effect === "grow" === (row.effect === "grow");
           if (sameComponent && prior.row.sliceIndex === row.sliceIndex && prior.row.animate === row.animate && prior.delay === delay) {
             prior.row = row, prior.path = path, prior.draw();
             continue;
           }
           prior?.stop();
-          let state = createSlice(row, path, delay, !row.animate || sameComponent && prior.complete, geometry.outerRadius, props.enterTransition, retainedFilter(prior, row, sameComponent));
+          let state = createSlice(row, path, delay, !row.animate || prior?.complete === !0 && (sameComponent || prior.reducedMotion), geometry.outerRadius, props.enterTransition, retainedFilter(prior, row, sameComponent));
           roles.set(row.roleIndex, state);
         }
         for (let [index, state] of roles)
@@ -844,8 +850,8 @@ function createPieEntranceRenderer() {
       for (let listener of hoverListeners)
         listener();
     },
-    configure(nextGeometry, nextProps, focused) {
-      geometry = nextGeometry, props = nextProps, hovered = focused;
+    configure(nextGeometry, nextProps, focused, reduce = !1) {
+      geometry = nextGeometry, props = nextProps, hovered = focused, reducedMotion = reduce;
     }
   };
 }
@@ -925,7 +931,7 @@ var defaultPieColors = [
 
 // effect-ui/chart-core/pie/definition.ts
 var scopePaint = (paint, id) => paint.replace(/url\(#([^)]*)\)/g, `url(#${id}-$1)`);
-function pieGeometry(props, size, id) {
+function pieGeometry(props, size, id, reducedMotion = !1) {
   let hoverOffset = props.hoverOffset ?? 10, innerRadius = props.innerRadius ?? 0, cornerRadius = props.cornerRadius ?? 0, arcs = d3Pie().value((d) => d.value).startAngle(props.startAngle ?? -Math.PI / 2).endAngle(props.endAngle ?? 3 * Math.PI / 2).padAngle(props.padAngle ?? 0).sort(null)([...props.data]).map((a, index) => ({
     data: a.data,
     index,
@@ -942,7 +948,7 @@ function pieGeometry(props, size, id) {
       let arc = arcs[config.index];
       if (arc === void 0)
         return [];
-      let effect = config.hoverEffect ?? "translate";
+      let effect = reducedMotion ? "none" : config.hoverEffect ?? "translate";
       return [
         {
           roleIndex,
@@ -953,7 +959,7 @@ function pieGeometry(props, size, id) {
           fill: config.fill ? scopePaint(config.fill, id) : fill(arc.index),
           effect,
           offset: effect === "none" ? 0 : config.hoverOffset ?? hoverOffset,
-          animate: config.animate !== !1,
+          animate: !reducedMotion && config.animate !== !1,
           glowColor: config.color || color(arc.index),
           showGlow: config.showGlow !== !1,
           className: config.className ?? ""
@@ -971,8 +977,8 @@ function pieGeometry(props, size, id) {
     pathAt: (row, radius) => pieArcPath({ innerRadius, cornerRadius }, radius, row)
   };
 }
-function buildPieDefinition(props, size, id) {
-  let geometry = pieGeometry(props, size, id), { rows, innerRadius, cornerRadius, hoverOffset } = geometry, slices = rows.map((row) => radialArc([row], {
+function buildPieDefinition(props, size, id, reducedMotion = !1) {
+  let geometry = pieGeometry(props, size, id, reducedMotion), { rows, innerRadius, cornerRadius, hoverOffset } = geometry, slices = rows.map((row) => radialArc([row], {
     className: `bkm-pie-arc bkm-pie-s${row.sliceIndex} bkm-pie-role${row.roleIndex} ${row.className}`.trim(),
     fill: (d) => d.fill,
     generator: pieArcGenerator({ innerRadius, cornerRadius }),
@@ -1019,6 +1025,7 @@ class PieHost {
   #focused;
   #props;
   #hover;
+  #reducedMotion = !1;
   #style;
   #containerRef;
   #id;
@@ -1030,20 +1037,23 @@ class PieHost {
       family: "pie",
       scrubbing: props.geometryScrubbing ?? !1,
       indexOf: (r) => r.sliceIndex,
-      definition: (data, size) => {
+      definition: (data, size, reducedMotion) => {
         let definition = {
-          definition: buildPieDefinition({ ...props, data }, size, id),
+          definition: buildPieDefinition({ ...props, data }, size, id, reducedMotion),
           renderer: this.#entrance.renderer,
           ariaLabel: props.ariaLabel ?? "Pie chart",
           idPrefix: id
         };
         return props.ariaDescription === void 0 ? definition : { ...definition, ariaDescription: props.ariaDescription };
       },
-      geometry: (root, data, size) => {
+      geometry: (root, data, size, reducedMotion) => {
         if (root instanceof HTMLDivElement)
           this.#containerRef.current = root;
-        let g = pieGeometry({ ...props, data }, size, id);
-        if (this.#entrance.configure(g, props, this.#focused), this.#style === void 0)
+        if (reducedMotion && !this.#reducedMotion)
+          this.#driver.destroy();
+        this.#reducedMotion = reducedMotion;
+        let g = pieGeometry({ ...props, data }, size, id, reducedMotion);
+        if (this.#entrance.configure(g, props, this.#focused, reducedMotion), this.#style === void 0)
           this.#style = document.createElement("style"), root.append(this.#style);
         root.dataset.bkmPieScope = id, this.#style.textContent = buildPieCss(0.4, g.rows, `[data-bkm-pie-scope="${CSS.escape(id)}"]`);
         let geometry = {
@@ -1382,7 +1392,7 @@ import { animateSingleValue as animateSingleValue2, createAnimationState as crea
 import { Option, Schema as Schema3 } from "effect";
 var SVG_NS2 = "http://www.w3.org/2000/svg", decodeScale = Schema3.decodeUnknownOption(Schema3.Number);
 function createRingVisual(initialProps, initialRing, initialFocus = null) {
-  let element = document.createElementNS(SVG_NS2, "g"), track = document.createElementNS(SVG_NS2, "path"), path = document.createElementNS(SVG_NS2, "path"), expand = motionValue2(0), progress = motionValue2(0), props = initialProps, ring = initialRing, hovered = initialFocus, initialFilter, trackRow, progressRow, fit = 1, expandComplete = !1, progressComplete = !1, lastExpandDelay, lastProgressDelay, lastIndex, visual, animation;
+  let element = document.createElementNS(SVG_NS2, "g"), track = document.createElementNS(SVG_NS2, "path"), path = document.createElementNS(SVG_NS2, "path"), expand = motionValue2(0), progress = motionValue2(0), props = initialProps, ring = initialRing, hovered = initialFocus, reducedMotion = !1, initialFilter, trackRow, progressRow, fit = 1, expandComplete = !1, progressComplete = !1, lastExpandDelay, lastProgressDelay, lastIndex, visual, animation;
   element.classList.add("cursor-pointer"), element.append(track);
   let hoverScale = () => {
     if (hovered === ring.index)
@@ -1408,10 +1418,15 @@ function createRingVisual(initialProps, initialRing, initialFocus = null) {
       path.remove();
     else
       path.setAttribute("d", d), path.setAttribute("fill", progressRow?.fill ?? ""), element.append(path);
-    initialFilter ??= ring.showGlow !== !1 && hovered === ring.index ? `drop-shadow(0 0 12px ${ringColor(props.data, ring)})` : "none", element.style.filter = initialFilter;
+    let filter = ring.showGlow !== !1 && hovered === ring.index ? `drop-shadow(0 0 12px ${ringColor(props.data, ring)})` : "none";
+    initialFilter ??= filter, element.style.filter = reducedMotion ? filter : initialFilter;
   }, paintMotion = (enterDone) => {
     if (props.geometryScrubbing === !0) {
       stopVisual(), element.style.removeProperty("scale"), element.style.removeProperty("transform"), element.style.removeProperty("opacity");
+      return;
+    }
+    if (reducedMotion) {
+      stopVisual(), element.style.removeProperty("scale"), element.style.removeProperty("transform"), element.style.opacity = String(opacity());
       return;
     }
     if (!enterDone && !expandComplete) {
@@ -1445,11 +1460,11 @@ function createRingVisual(initialProps, initialRing, initialFocus = null) {
   });
   return {
     element,
-    configure: (nextProps, nextRing, nextTrack, nextProgress, nextFit) => {
-      props = nextProps, ring = nextRing, trackRow = nextTrack, progressRow = nextProgress, fit = nextFit;
+    configure: (nextProps, nextRing, nextTrack, nextProgress, nextFit, reduce = !1) => {
+      props = nextProps, ring = nextRing, trackRow = nextTrack, progressRow = nextProgress, fit = nextFit, reducedMotion = reduce;
       let stagger = props.enterStaggerScale ?? 1, expandDelay = ring.index * 0.08 * stagger, progressDelay = (0.6 + ring.index * 0.1) * stagger, changedIndex = ring.index !== lastIndex;
-      if (props.geometryScrubbing === !0) {
-        expand.stop(), progress.stop(), expandComplete = !0, progressComplete = !0, paint();
+      if (reducedMotion || props.geometryScrubbing === !0) {
+        expand.stop(), progress.stop(), expandComplete = !0, progressComplete = !0, lastIndex = ring.index, lastExpandDelay = expandDelay, lastProgressDelay = progressDelay, paint();
         return;
       }
       if (changedIndex || expandDelay !== lastExpandDelay)
@@ -1468,6 +1483,8 @@ function createRingVisual(initialProps, initialRing, initialFocus = null) {
       hovered = index, paint();
     },
     scale() {
+      if (reducedMotion)
+        return 1;
       return Option.getOrElse(decodeScale(visual?.getValue("scale")?.get()), () => Math.max(0, Math.min(1, expand.get())));
     },
     destroy() {
@@ -1478,7 +1495,7 @@ function createRingVisual(initialProps, initialRing, initialFocus = null) {
 
 // effect-ui/chart-core/ring/layer.ts
 function createRingLayer(retained = !1) {
-  let visuals = /* @__PURE__ */ new Map, composed = /* @__PURE__ */ new WeakMap, props, size = 0, active = !1, hovered = null, destroy = () => {
+  let visuals = /* @__PURE__ */ new Map, composed = /* @__PURE__ */ new WeakMap, props, size = 0, active = !1, hovered = null, reducedMotion = !1, destroy = () => {
     for (let visual of visuals.values())
       visual.destroy();
     visuals.clear(), active = !1;
@@ -1490,7 +1507,7 @@ function createRingLayer(retained = !1) {
       let visual = visuals.get(role);
       if (visual === void 0)
         visual = createRingVisual(props, ring, props.geometryScrubbing === !0 ? null : hovered), visuals.set(role, visual);
-      visual.configure(props, ring, geometry.rows.find((row) => row.roleIndex === role && row.kind === "track"), geometry.rows.find((row) => row.roleIndex === role && row.kind === "progress"), geometry.fit), visual.hover(props.geometryScrubbing === !0 ? null : hovered);
+      visual.configure(props, ring, geometry.rows.find((row) => row.roleIndex === role && row.kind === "track"), geometry.rows.find((row) => row.roleIndex === role && row.kind === "progress"), geometry.fit, reducedMotion), visual.hover(props.geometryScrubbing === !0 ? null : hovered);
     }
     for (let [role, visual] of visuals)
       if (role >= rings.length)
@@ -1540,10 +1557,10 @@ function createRingLayer(retained = !1) {
   };
   return {
     renderer: layer,
-    configure(next, nextSize) {
+    configure(next, nextSize, reduce = !1) {
       if (props?.geometryScrubbing === !0 !== (next.geometryScrubbing === !0) && active)
         destroy(), active = !0;
-      props = next, size = nextSize, sync();
+      props = next, size = nextSize, reducedMotion = reduce, sync();
     },
     start,
     hover(index) {
@@ -1563,7 +1580,7 @@ function createRingLayer(retained = !1) {
 // effect-ui/chart-core/ring/definition.ts
 function buildRingDefinition(props, size, runtime) {
   let { rows, fit } = ringGeometry(props, size), generator = ringArcGenerator(fit), resource = runtime.layer ?? createRingLayer();
-  resource.configure(props, size);
+  resource.configure(props, size, runtime.reducedMotion);
   let layer = resource.renderer, marks = rows.map((row) => radialArc2([row], {
     className: `bkm-rg-arc bkm-rg-${row.ringIndex} bkm-rg-${row.kind}`,
     fill: (d) => d.fill,
@@ -1623,18 +1640,21 @@ class RingHost {
       family: "ring",
       scrubbing: props.geometryScrubbing ?? !1,
       indexOf: (r) => r.ringIndex,
-      definition: (data, size) => {
-        this.#layer.hover(this.#focused), this.#layer.configure({ ...props, data }, size), this.#layer.start();
+      definition: (data, size, reducedMotion) => {
+        this.#layer.hover(this.#focused);
+        let scene = buildRingDefinition({ ...props, data }, size, {
+          layer: this.#layer,
+          reducedMotion,
+          clock: this.#clock,
+          renderStart: this.#start,
+          claim: this.#claim,
+          hovered: () => this.#focused,
+          scaleOf: (index) => this.#layer.scale(index)
+        });
+        this.#layer.start();
         let definition = {
           renderer: ringRenderer,
-          definition: buildRingDefinition({ ...props, data }, size, {
-            layer: this.#layer,
-            clock: this.#clock,
-            renderStart: this.#start,
-            claim: this.#claim,
-            hovered: () => this.#focused,
-            scaleOf: (index) => this.#layer.scale(index)
-          }),
+          definition: scene,
           ariaLabel: props.ariaLabel ?? "Ring chart",
           idPrefix: this.#id
         };

@@ -89,7 +89,7 @@ export const AccordionPlayground = Html.component({
   view: (h, model) => {
     const config = { expand: model.expand, highlight: model.highlight }
     const { shape, size } = h.props.appearance
-    const preview = h.div.class('min-w-0 justify-self-center').children(
+    const preview = h.div.class('flex w-full min-w-0 justify-center px-4 py-10 sm:px-6').children(
       Accordion(h, {
         key: 'questions',
         items: questions,

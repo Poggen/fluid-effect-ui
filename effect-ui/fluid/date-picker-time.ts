@@ -5,6 +5,7 @@ import { Combobox } from '@effect/ui-kit'
 import { Schema } from 'effect'
 import { cn } from './lib/utils.js'
 import { sizeMap } from './lib/size.js'
+import { shapeMap } from './lib/shape.js'
 import { panelClass, positionerClass, rowClass } from './native-menu.js'
 
 export const ClockTime = Schema.String.check(Schema.isPattern(/^(?:[01]\d|2[0-3]):[0-5]\d$/u))
@@ -52,6 +53,9 @@ const Props = Schema.Struct({
   hourCycle: Schema.optional(Schema.Literals([12, 24])),
   shape: Schema.optional(Schema.Literals(['sharp', 'rounded', 'pill'])),
   compact: Schema.Boolean,
+  outline: Schema.Boolean,
+  rangeSegment: Schema.Boolean,
+  arrow: Schema.optionalKey(Schema.Boolean),
   disabled: Schema.Boolean,
   motion: Schema.optional(Schema.Literals(['user', 'always', 'never'])),
 })
@@ -101,6 +105,12 @@ export const DatePickerTimeSlot = Html.component({
       reducedMotion: props.motion ?? 'user',
     }
     const size = sizeMap[presentation.size]
+    const segmentShape = props.outline
+      ? { sharp: 'rounded-none', rounded: 'rounded-[5px]', pill: 'rounded-[17px]' }[
+          presentation.shape
+        ]
+      : shapeMap[presentation.shape].item
+    const segmentHeight = props.outline ? (props.compact ? 'h-[22px]' : 'h-[30px]') : size.control
     const time = new Intl.DateTimeFormat(props.locale ?? 'en-US', {
       hour: props.hourCycle === 24 ? '2-digit' : 'numeric',
       minute: '2-digit',
@@ -118,6 +128,11 @@ export const DatePickerTimeSlot = Html.component({
     const times = Array.from(choices).sort((left, right) => left - right)
     const items = times.map((minutes) => ({ value: clockValue(minutes), label: format(minutes) }))
     const display = model.draft ?? (accepted === null ? '' : format(accepted))
+    const longest = items.reduce(
+      (label, item) => (item.label.length > label.length ? item.label : label),
+      props.placeholder,
+    )
+    const sampleLabels = new Set([display || props.placeholder, longest, format(720)])
     return Combobox(h, {
       key: 'time-slot',
       props: {
@@ -148,34 +163,70 @@ export const DatePickerTimeSlot = Html.component({
           .children(
             parts
               .inputGroup(h.div)
-              .class('flex min-w-0 items-center gap-1.5 rounded')
+              .class(
+                cn(
+                  'inline-flex min-w-0 items-center has-focus-visible:ring-1 has-focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
+                  props.compact ? 'gap-1 px-1.5' : 'gap-1.5 px-2',
+                  props.rangeSegment && 'max-sm:px-1.5',
+                  segmentHeight,
+                  segmentShape,
+                ),
+              )
               .children(
-                parts
-                  .input(h.input)
-                  .attrs({ 'aria-label': props.label, placeholder: props.placeholder })
-                  .class(
-                    cn(
-                      'w-[9ch] min-w-0 rounded bg-transparent px-1.5 text-foreground tabular-nums outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
-                      size.text,
-                      size.control,
-                    ),
-                  )
-                  .on(
-                    'keydown',
-                    ({ key, composing }) =>
-                      key === 'Enter' && !composing && parts.highlighted === null
-                        ? Message.Enter()
-                        : undefined,
-                    { preventDefault: true },
+                h.svg
+                  .attrs({
+                    'aria-hidden': 'true',
+                    width: String(size.icon),
+                    height: String(size.icon),
+                    viewBox: '0 0 24 24',
+                    fill: 'none',
+                    stroke: 'currentColor',
+                    'stroke-width': '1.5',
+                    'stroke-linecap': 'round',
+                    'stroke-linejoin': 'round',
+                  })
+                  .class('shrink-0 text-muted-foreground')
+                  .children(
+                    props.arrow
+                      ? h.path.attr('d', 'M5 12h14m-7-7 7 7-7 7')
+                      : [
+                          h.circle.attrs({ cx: '12', cy: '12', r: '10' }),
+                          h.path.attr('d', 'M12 6v6l4 2'),
+                        ],
                   ),
+                h.span.class(cn('inline-grid min-w-0 tabular-nums', size.field)).children(
+                  [...sampleLabels].map((label) =>
+                    h.span
+                      .key(label)
+                      .attr('aria-hidden', 'true')
+                      .class('invisible col-start-1 row-start-1 whitespace-pre')
+                      .children(label),
+                  ),
+                  parts
+                    .input(h.input)
+                    .attrs({ 'aria-label': props.label, placeholder: props.placeholder, size: '1' })
+                    .class(
+                      'col-start-1 row-start-1 w-full min-w-0 rounded-none bg-transparent p-0 text-foreground outline-none placeholder:text-muted-foreground',
+                    )
+                    .on(
+                      'keydown',
+                      ({ key, composing }) =>
+                        key === 'Enter' && !composing && parts.highlighted === null
+                          ? Message.Enter()
+                          : undefined,
+                      { preventDefault: true },
+                    ),
+                ),
                 props.after !== undefined &&
                   accepted !== null &&
                   accepted > props.after &&
                   h.span
+                    .attr('data-slot', 'date-picker-duration')
                     .class(
                       cn(
-                        'shrink-0 pr-1.5 text-muted-foreground opacity-60 tabular-nums',
+                        'shrink-0 whitespace-nowrap text-muted-foreground',
                         size.text,
+                        (model.open || model.draft !== null) && 'invisible',
                       ),
                     )
                     .children(Duration(accepted - props.after)),

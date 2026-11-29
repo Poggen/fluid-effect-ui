@@ -493,7 +493,7 @@ export const ChartGuidesDemo = Html.component({
     }
     return h.div
       .attr('data-guide-demo', kind)
-      .class('w-full min-w-0 space-y-4 px-3 py-4 sm:px-4')
+      .class('bklit-docs-colors mx-auto w-full min-w-0 max-w-[684px] space-y-4 px-5 py-4 sm:px-4')
       .children(demo())
   },
 })

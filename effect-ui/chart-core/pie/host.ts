@@ -15,6 +15,7 @@ export class PieHost implements PolarHost<PieData> {
   #focused: number | null
   #props: PieChartProps
   #hover: PolarFrame<PieData, PieArcRow>['hover'] | undefined
+  #reducedMotion = false
   #style: HTMLStyleElement | undefined
   readonly #containerRef: { current: HTMLDivElement | null }
   readonly #id: string
@@ -44,9 +45,9 @@ export class PieHost implements PolarHost<PieData> {
       family: 'pie',
       scrubbing: props.geometryScrubbing ?? false,
       indexOf: (r) => r.sliceIndex,
-      definition: (data, size) => {
+      definition: (data, size, reducedMotion) => {
         const definition = {
-          definition: buildPieDefinition({ ...props, data }, size, id),
+          definition: buildPieDefinition({ ...props, data }, size, id, reducedMotion),
           renderer: this.#entrance.renderer,
           ariaLabel: props.ariaLabel ?? 'Pie chart',
           idPrefix: id,
@@ -56,13 +57,15 @@ export class PieHost implements PolarHost<PieData> {
           ? definition
           : { ...definition, ariaDescription: props.ariaDescription }
       },
-      geometry: (root, data, size) => {
+      geometry: (root, data, size, reducedMotion) => {
         if (root instanceof HTMLDivElement) {
           this.#containerRef.current = root
         }
 
-        const g = pieGeometry({ ...props, data }, size, id)
-        this.#entrance.configure(g, props, this.#focused)
+        if (reducedMotion && !this.#reducedMotion) this.#driver.destroy()
+        this.#reducedMotion = reducedMotion
+        const g = pieGeometry({ ...props, data }, size, id, reducedMotion)
+        this.#entrance.configure(g, props, this.#focused, reducedMotion)
 
         if (this.#style === undefined) {
           this.#style = document.createElement('style')

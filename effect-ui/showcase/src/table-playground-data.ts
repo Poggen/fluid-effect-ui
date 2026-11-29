@@ -578,7 +578,7 @@ const columns: readonly DataTableColumn[] = [
   {
     id: 'name',
     header: 'Component',
-    width: 118,
+    width: 111,
     pin: 'left',
     hideable: false,
     lines: 2,
@@ -587,7 +587,7 @@ const columns: readonly DataTableColumn[] = [
   {
     id: 'primitives',
     header: 'Primitives',
-    width: 122,
+    width: 103,
     filter: 'options',
     options: primitives,
     badges: { 'Radix + Base UI': 'blue', None: 'gray' },
@@ -605,7 +605,7 @@ const columns: readonly DataTableColumn[] = [
   {
     id: 'props',
     header: 'Props',
-    width: 76,
+    width: 78,
     filter: 'number',
     editor: { type: 'number', options: [5, 10, 20, 30, 40, 50] },
   },
@@ -620,13 +620,13 @@ const columns: readonly DataTableColumn[] = [
   {
     id: 'tags',
     header: 'Tags',
-    width: 112,
+    width: 224,
     filter: 'options',
     options: tags.map((value) => ({ value, label: value })),
     editor: { type: 'tags', options: tags, creatable: true },
   },
-  { id: 'website', header: 'Website', width: 238, editor: { type: 'text', link: true } },
-  { id: 'summary', header: 'Summary', width: 280, lines: 1, editor: { type: 'text' } },
+  { id: 'website', header: 'Website', width: 240, editor: { type: 'text', link: true } },
+  { id: 'summary', header: 'Summary', width: 256, lines: 1, editor: { type: 'text' } },
 ]
 const rows: readonly DataTableRow[] = entries.flatMap(
   ([id, name, summary, primitives, fluidHover, props, added, tags, parts]) => {

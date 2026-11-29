@@ -1,135 +1,130 @@
-import { UiSchema, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import { Dropdown } from '@effect-ui-visuals/fluid/dropdown'
+/* @license Lucide icon geometry. See NOTICE (lucide-react.txt). */
+import type { Html } from '@effect/ui/html'
 import {
-  BreadcrumbButton,
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
 } from '@effect-ui-visuals/fluid/breadcrumb'
 import { Schema } from 'effect'
-import { Appearance } from './preferences'
+import type { Appearance } from './preferences'
+import { tabsDemoIcon } from './tabs-demo-icons'
 
-const Kind = Schema.Literals(['icons', 'dropdown', 'click', 'separator', 'links'])
+const Kind = Schema.Literals(['icons', 'separator', 'links'])
 export const isCompoundBreadcrumb = Schema.is(Kind)
-const Message = UiSchema.TaggedEnum({
-  Opened: { open: Schema.Boolean },
-  Selected: { value: Schema.String },
-})
-const sections = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'analytics', label: 'Analytics' },
-  { value: 'settings', label: 'Settings' },
+
+const paths = {
+  Projects: [
+    'M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z',
+  ],
+  Website: ['M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20', 'M2 12h20'],
+  Design: [
+    'M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z',
+  ],
+  'Roadmap.md': [
+    'M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z',
+    'M14 2v5a1 1 0 0 0 1 1h5',
+    'M10 9H8',
+    'M16 13H8',
+    'M16 17H8',
+  ],
+} as const
+const iconTrail = ['Home', 'Projects', 'Website', 'Design'] as const
+const referenceLinks = [
+  { label: 'Button', href: '/components/button' },
+  { label: 'Dropdown', href: '/components/dropdown' },
+] as const
+const standardLinks = [
+  { label: 'Home', href: '#' },
+  { label: 'Docs', href: '#' },
 ]
-const icon = <Msg>(h: Html.H<Msg>, d: string) =>
-  h.svg
+
+function icon<Msg>(h: Html.H<Msg>, label: keyof typeof paths | 'Home') {
+  if (label === 'Home') return tabsDemoIcon(h, 'Home').attr('stroke-width', '2')
+  return h.svg
     .attrs({
       width: '16',
       height: '16',
       viewBox: '0 0 24 24',
       stroke: 'currentColor',
-      'stroke-width': '1.5',
+      'stroke-width': '2',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
       fill: 'none',
       'aria-hidden': 'true',
     })
-    .children(h.path.attr('d', d))
-export const BreadcrumbCompoundDemo = Html.component({
-  name: 'Showcase.BreadcrumbCompoundDemo',
-  props: Schema.Struct({ appearance: Appearance, kind: Kind }),
-  model: Schema.Struct({ open: Schema.Boolean, selected: Schema.String }),
-  message: Message,
-}).make({
-  init: () => ({ open: false, selected: 'overview' }),
-  update: {
-    Opened: ($, { open }) => $.evolve({ open }),
-    Selected: ($, { value }) => $.evolve({ selected: value, open: false }),
-  },
-  view: (h, { open, selected }) => {
-    const { appearance, kind } = h.props
-    const prefix = `compound-${kind}`
-    const selectedLabel = sections.find(({ value }) => value === selected)?.label ?? 'Overview'
-    const common = { ...appearance, ...(kind === 'separator' ? { separator: '/' } : {}) }
-    const hasMenu = kind === 'dropdown' || kind === 'click'
-    const first = BreadcrumbLink(h, {
-      ...common,
-      id: `${prefix}-home`,
-      label: 'Home',
-      href: '/components/breadcrumb',
-      ...(kind === 'icons'
-        ? { children: [icon(h, 'm3 10 9-7 9 7v11h-6v-7H9v7H3z'), h.span.children('Home')] }
-        : {}),
-    })
-    const last = BreadcrumbPage(h, {
-      ...common,
-      id: `${prefix}-current`,
-      label: selectedLabel,
-      ...(kind === 'icons'
-        ? {
-            children: [
-              icon(h, 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'),
-              h.span.class('min-w-0 truncate').children(selectedLabel),
-            ],
-          }
-        : {}),
-    })
-    const wrap = <R>(middle: View.Content<typeof Message.Type, R>) =>
-      h.nav
-        .attrs({ 'aria-label': `${kind} breadcrumb` })
-        .class('min-w-0 w-full')
-        .children(
-          BreadcrumbList(h, {
-            ...appearance,
-            children: [
-              BreadcrumbItem(h, { children: [first] }),
-              BreadcrumbItem(h, { children: [middle] }),
-              BreadcrumbItem(h, { children: [last] }),
-            ],
-          }),
-        )
-    return hasMenu
-      ? wrap(
-          Dropdown(h, {
-            ariaLabel: 'Project sections',
-            trigger: 'Projects',
-            renderTrigger: (parts) =>
-              parts.trigger({
-                element: BreadcrumbButton(h, {
+    .children(
+      paths[label].map((d) => h.path.attr('d', d)),
+      label === 'Website' && h.circle.attrs({ cx: '12', cy: '12', r: '10' }),
+      label === 'Design' &&
+        [
+          ['13.5', '6.5'],
+          ['17.5', '10.5'],
+          ['6.5', '12.5'],
+          ['8.5', '7.5'],
+        ].map(([cx, cy]) => h.circle.attrs({ cx, cy, r: '.5', fill: 'currentColor' })),
+    )
+}
+
+export function breadcrumbCompoundDemo<Msg>(
+  h: Html.H<Msg>,
+  appearance: typeof Appearance.Type,
+  kind: typeof Kind.Type,
+) {
+  const common = { ...appearance, ...(kind === 'separator' ? { separator: '/' } : {}) }
+  const finish = kind === 'icons' ? 'Roadmap.md' : 'Breadcrumb'
+  const items =
+    kind === 'icons'
+      ? iconTrail.map((label) => ({
+          label,
+          href: '#',
+          children: [
+            icon(h, label),
+            label !== 'Home' && h.span.class('min-w-0 truncate').children(label),
+          ],
+        }))
+      : kind === 'links'
+        ? referenceLinks
+        : standardLinks
+  return h.nav
+    .attr('aria-label', kind + ' breadcrumb')
+    .class('min-w-0 w-full' + (kind === 'icons' ? ' overflow-x-auto scrollbar-hide' : ''))
+    .children(
+      BreadcrumbList(h, {
+        ...appearance,
+        ...(kind === 'icons' ? { className: 'w-max' } : {}),
+        children: [
+          ...items.map(({ label, href, ...options }, index) =>
+            BreadcrumbItem(h, {
+              children: [
+                BreadcrumbLink(h, {
                   ...common,
-                  id: `${prefix}-sections`,
-                  label: 'Projects',
-                  open,
-                }),
+                  ...options,
+                  id: kind + '-' + index,
+                  label,
+                  href,
+                }).on('click', () => undefined, { preventDefault: true }),
+              ],
+            }),
+          ),
+          BreadcrumbItem(h, {
+            children: [
+              BreadcrumbPage(h, {
+                ...common,
+                id: kind + '-current',
+                label: finish,
+                ...(kind === 'icons'
+                  ? {
+                      children: [
+                        icon(h, 'Roadmap.md'),
+                        h.span.class('min-w-0 truncate').children(finish),
+                      ],
+                    }
+                  : {}),
               }),
-            ...appearance,
-            key: 'sections',
-            props: {
-              open,
-              items: sections,
-              modal: false,
-              openOnHover: kind === 'dropdown',
-              sideOffset: 4,
-            },
-            onEmit: {
-              RequestedOpen: () => Message.Opened({ open: true }),
-              RequestedClose: () => Message.Opened({ open: false }),
-              Picked: ({ value }) => Message.Selected({ value }),
-              Highlighted: () => undefined,
-              RequestedQuery: () => undefined,
-              Settled: () => undefined,
-            },
+            ],
           }),
-        )
-      : wrap(
-          BreadcrumbLink(h, {
-            ...common,
-            id: `${prefix}-projects`,
-            label: 'Projects',
-            href: '/components/breadcrumb',
-            ...(kind === 'icons'
-              ? { children: [icon(h, 'M3 7h7l2-3h9v17H3z'), h.span.children('Projects')] }
-              : {}),
-          }),
-        )
-  },
-})
+        ],
+      }),
+    )
+}

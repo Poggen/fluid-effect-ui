@@ -227,7 +227,7 @@ export const ThinkingIndicator = Html.component({
           )
           .style({ fontVariationSettings: fontWeights.normal })
           .children(
-            h.span.class('col-start-1 row-start-1 invisible shimmer-text').children('Moonwalking'),
+            h.span.class('col-start-1 row-start-1 invisible').children('Moonwalking'),
             reduced
               ? h.span.class('col-start-1 row-start-1 text-muted-foreground').children('Thinking')
               : [previous && slot(previous, true), slot(word, false)],

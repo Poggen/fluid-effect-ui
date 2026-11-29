@@ -24,7 +24,6 @@ import { Appearance } from './preferences'
 import { dateControlSelect, dateControlSwitch } from './date-playground-controls'
 import { Examples } from './examples'
 import { SidebarSettings } from './sidebar-settings-demos'
-import { SidebarRailComparison } from './sidebar-rail-comparison'
 import { SidebarCallouts } from './sidebar-callout-demos'
 import {
   AI_NAV,
@@ -358,9 +357,12 @@ export const SidebarAdvancedDemos = Html.component({
           ],
         }),
       )
-    const frame = (children: View.Children<typeof Message.Type, Scope.Scope>) =>
+    const frame = (children: View.Children<typeof Message.Type, Scope.Scope>, square = false) =>
       h.div
-        .class('relative flex h-[560px] min-h-0 w-full overflow-hidden bg-background md:h-[640px]')
+        .class(
+          'relative flex min-h-0 w-full overflow-hidden bg-background ' +
+            (square ? 'aspect-square' : 'h-[560px] md:h-[640px]'),
+        )
         .children(children)
     const shell = (
       layout: typeof Layout.Type,
@@ -491,22 +493,20 @@ export const SidebarAdvancedDemos = Html.component({
     if (variant.startsWith('layout-'))
       return frame([shell(phraseLayout(variant), 'hover', true, false)])
     if (variant === 'collapse-click' || variant === 'collapse-hover')
-      return frame([
-        shell(
-          'inset',
-          variant === 'collapse-click' ? 'click' : 'hover',
-          variant !== 'collapse-click',
-          false,
-          true,
-        ),
-      ])
+      return frame(
+        [
+          shell(
+            'inset',
+            variant === 'collapse-click' ? 'click' : 'hover',
+            variant !== 'collapse-click',
+            false,
+            true,
+          ),
+        ],
+        true,
+      )
     if (variant === 'settings')
       return SidebarSettings(h, { key: 'settings', props: { appearance: h.props.appearance } })
-    if (variant === 'icon-rail')
-      return SidebarRailComparison(h, {
-        key: 'rail-comparison',
-        props: { appearance: h.props.appearance },
-      })
     const horizontal = variant === 'header-horizontal' || variant === 'alignment'
     const railContent =
       variant === 'nesting'
@@ -525,43 +525,46 @@ export const SidebarAdvancedDemos = Html.component({
             }),
           )
         : [threads(variant === 'actions', variant === 'actions' || variant === 'alignment')]
-    return frame([
-      Sidebar(h, {
-        key: 'rail-' + variant,
-        props: { open: true },
-        ariaLabel: 'Workspace sidebar',
-        collapsible: 'none',
-        width: 256,
-        className: 'max-w-full max-sm:w-full!',
-        onEmit: () => undefined,
-        header: header(horizontal),
-        children: [SidebarMenu(h, { shape, children: railContent })],
-        footer: h.div.children(
-          variant.startsWith('callout-') &&
-            SidebarCallouts(h, {
-              key: 'callouts',
-              props: { variant, appearance: h.props.appearance },
-            }),
-          footer('account', horizontal),
-        ),
-      }),
-      h.div
-        .class('hidden min-w-0 flex-1 sm:block')
-        .children(
-          h.output
-            .class('block px-3 py-2 text-sm text-muted-foreground')
-            .children(model.lastAction || model.current),
-        ),
-      variant === 'alignment' &&
-        h.div
-          .class('pointer-events-none absolute inset-y-0 left-0 z-20 w-64 max-w-full opacity-35')
-          .attr('aria-hidden', 'true')
-          .children(
-            [14, 38, 42, 66, 70, 94].map((inset) =>
-              h.span.class('absolute inset-y-0 w-px bg-info').style({ right: inset + 'px' }),
-            ),
+    return frame(
+      [
+        Sidebar(h, {
+          key: 'rail-' + variant,
+          props: { open: true },
+          ariaLabel: 'Workspace sidebar',
+          collapsible: 'none',
+          width: 256,
+          className: 'max-w-full max-sm:w-full!',
+          onEmit: () => undefined,
+          header: header(horizontal),
+          children: [SidebarMenu(h, { shape, children: railContent })],
+          footer: h.div.children(
+            variant.startsWith('callout-') &&
+              SidebarCallouts(h, {
+                key: 'callouts',
+                props: { variant, appearance: h.props.appearance },
+              }),
+            footer('account', horizontal),
           ),
-    ])
+        }),
+        h.div
+          .class('hidden min-w-0 flex-1 sm:block')
+          .children(
+            h.output
+              .class('block px-3 py-2 text-sm text-muted-foreground')
+              .children(model.lastAction || model.current),
+          ),
+        variant === 'alignment' &&
+          h.div
+            .class('pointer-events-none absolute inset-y-0 left-0 z-20 w-64 max-w-full opacity-35')
+            .attr('aria-hidden', 'true')
+            .children(
+              [14, 38, 42, 66, 70, 94].map((inset) =>
+                h.span.class('absolute inset-y-0 w-px bg-info').style({ right: inset + 'px' }),
+              ),
+            ),
+      ],
+      variant.startsWith('header-') || variant.startsWith('callout-'),
+    )
   },
 })
 function phraseLayout(variant: string): typeof Layout.Type {

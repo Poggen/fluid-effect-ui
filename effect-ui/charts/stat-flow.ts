@@ -43,9 +43,9 @@ export const ChartStatFlow = Html.component({
     const formatted = formatStatValue(props)
     return h.div
       .attr('data-effect-stat-flow', '')
-      .class('bk-stat-flow')
+      .class('bk-stat-flow flex flex-col')
       .children(
-        h.span.class(props.valueClassName ?? 'bk-stat-value').children(
+        h.span.class(props.valueClassName ?? 'bk-stat-value text-2xl font-bold').children(
           h
             .el(STAT_HOST)
             .attr('role', 'img')
@@ -53,7 +53,7 @@ export const ChartStatFlow = Html.component({
             .onMount(AnimateNumber({ configuration: props }))
             .children(formatted),
         ),
-        h.span.class(props.labelClassName ?? 'bk-stat-label').children(props.label),
+        h.span.class(props.labelClassName ?? 'bk-stat-label text-xs').children(props.label),
       )
   },
 })

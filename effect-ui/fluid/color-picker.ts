@@ -145,7 +145,12 @@ export const ColorPicker = Html.component({
             shape: h.props.shape ?? 'rounded',
             size: h.props.size ?? 'default',
             reducedMotion: h.props.reducedMotion ?? 'user',
-            triggerClassName: 'min-w-0 w-full border-0 text-muted-foreground',
+            triggerClassName: cn(
+              'min-w-0 w-full border-0 text-muted-foreground data-popup-open:text-foreground [&_svg]:size-3.5 [&_svg]:stroke-[1.5] data-popup-open:[&_svg]:rotate-180',
+              h.props.reducedMotion !== 'always' &&
+                '[&_svg]:transition-transform [&_svg]:duration-150',
+              h.props.reducedMotion !== 'never' && 'motion-reduce:[&_svg]:transition-none',
+            ),
             props: {
               id: `${h.props.id}-format`,
               open: model.formatOpen,

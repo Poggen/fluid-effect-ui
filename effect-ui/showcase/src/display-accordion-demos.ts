@@ -5,71 +5,137 @@ import { Schema } from 'effect'
 import { Appearance } from './preferences'
 
 const Message = UiSchema.TaggedEnum({ Changed: { value: Schema.Array(Schema.String) } })
+const kinds = ['standalone', 'single', 'multiple', 'row-highlight', 'gallery'] as const
+const items = {
+  gallery: [
+    {
+      value: 'first',
+      label: 'What is Fluid Functionalism?',
+      content:
+        'A design philosophy where every animation serves a functional purpose — motion is information, not decoration.',
+    },
+    {
+      value: 'second',
+      label: 'How does fluid hover work?',
+      content:
+        'The closest item to your cursor is highlighted before you click, reducing targeting errors.',
+    },
+    {
+      value: 'third',
+      label: 'Why spring physics?',
+      content:
+        'Springs respond naturally to interruption — if a user reverses mid-transition, the animation adapts.',
+    },
+    {
+      value: 'fourth',
+      label: 'Is it compatible with shadcn/ui?',
+      content: 'Yes. Your existing theme, radius tokens, and setup apply automatically.',
+    },
+    {
+      value: 'fifth',
+      label: 'How do I install a component?',
+      content: 'One CLI command — dependencies and shared utilities resolve themselves.',
+    },
+  ],
+  standalone: [
+    {
+      value: 'first',
+      label: 'What is this component?',
+      content: 'A collapsible accordion with animated expand/collapse and spring-animated chevron.',
+    },
+  ],
+  single: [
+    {
+      value: 'first',
+      label: 'Getting Started',
+      content:
+        'Install the component and import it into your project. The accordion supports both single and multiple expand modes.',
+    },
+    {
+      value: 'second',
+      label: 'Styling',
+      content:
+        'The component integrates with the shape system for rounded, pill or sharp border-radius variants. All animations use spring physics.',
+    },
+    {
+      value: 'third',
+      label: 'Accessibility',
+      content:
+        'The accordion supports WAI-ARIA attributes, keyboard navigation, and focus management.',
+    },
+    {
+      value: 'fourth',
+      label: 'Animation',
+      content:
+        'Smooth height transitions and spring-animated chevron rotation. The fluid hover background tracks your cursor.',
+    },
+  ],
+  multiple: [
+    {
+      value: 'first',
+      label: 'First Section',
+      content: 'Multiple items can be expanded at the same time.',
+    },
+    {
+      value: 'second',
+      label: 'Second Section',
+      content: 'Click any trigger to expand or collapse independently.',
+    },
+    {
+      value: 'third',
+      label: 'Third Section',
+      content: 'Each item operates independently in multiple mode.',
+    },
+  ],
+  'row-highlight': [
+    {
+      value: 'first',
+      label: 'Expanded, but not tinted',
+      content: 'The panel reads as part of the page rather than a filled block.',
+    },
+    {
+      value: 'second',
+      label: 'Hover any row',
+      content: 'The fill follows your cursor instead of marking a state.',
+    },
+    {
+      value: 'third',
+      label: 'Compare with the sections above',
+      content: 'Those hold a block across the row and its panel while open.',
+    },
+  ],
+} satisfies Record<
+  (typeof kinds)[number],
+  readonly { value: string; label: string; content: string }[]
+>
+
 const Example = Html.component({
   name: 'Showcase.AccordionExample',
   props: Schema.Struct({
     appearance: Appearance,
-    kind: Schema.Literals(['standalone', 'single', 'multiple', 'row-highlight']),
+    kind: Schema.Literals(kinds),
   }),
   model: Schema.Array(Schema.String),
   message: Message,
 }).make({
-  init: ({ props }) => (props.kind === 'row-highlight' ? ['first'] : []),
+  init: ({ props }) => (props.kind === 'multiple' ? ['first', 'third'] : ['first']),
   update: { Changed: ($, { value }) => $.set(value) },
-  view: (h, value) =>
-    Accordion(h, {
+  view: (h, value) => {
+    const { kind, appearance } = h.props
+    const group = Accordion(h, {
       key: 'sections',
       value,
-      ...h.props.appearance,
-      multiple: h.props.kind === 'multiple',
-      highlight: h.props.kind === 'row-highlight' ? 'trigger' : 'item',
+      ...appearance,
+      multiple: kind === 'multiple',
+      highlight: kind === 'row-highlight' ? 'trigger' : 'item',
       keepMounted: true,
       onToggled: (value) => Message.Changed({ value }),
-      items:
-        h.props.kind === 'standalone'
-          ? [
-              {
-                value: 'shipping',
-                label: 'How does shipping work?',
-                content: 'Orders are shipped in two business days.',
-              },
-            ]
-          : h.props.kind === 'row-highlight'
-            ? [
-                {
-                  value: 'first',
-                  label: 'Expanded, but not tinted',
-                  content: 'The panel reads as part of the page rather than a filled block.',
-                },
-                {
-                  value: 'second',
-                  label: 'Hover any row',
-                  content: 'The fill follows your cursor instead of marking a state.',
-                },
-                {
-                  value: 'third',
-                  label: 'Compare with the sections above',
-                  content: 'Those hold a block across the row and its panel while open.',
-                },
-              ]
-            : [
-                {
-                  value: 'first',
-                  label: 'First Section',
-                  content: 'This is the content of the first section.',
-                },
-                {
-                  value: 'second',
-                  label: 'Second Section',
-                  content: 'This is the content of the second section.',
-                },
-                {
-                  value: 'third',
-                  label: 'Third Section',
-                  content: 'This is the content of the third section.',
-                },
-              ],
-    }),
+      items: items[kind],
+    })
+    return kind === 'standalone'
+      ? h.div.class('flex min-h-[120px] items-center').children(group)
+      : group
+  },
 })
 export const AccordionDemos = Html.component({
   name: 'Showcase.AccordionDemos',
@@ -87,17 +153,20 @@ export const AccordionDemos = Html.component({
           { kind: 'single', title: 'Single Expand' },
           { kind: 'multiple', title: 'Multi Expand' },
           { kind: 'row-highlight', title: 'Row highlight' },
+          { kind: 'gallery', title: '' },
         ] as const
       )
-        .filter(({ kind }) => h.props.variant === undefined || h.props.variant === kind)
+        .filter(({ kind }) =>
+          h.props.variant === undefined ? kind !== 'gallery' : h.props.variant === kind,
+        )
         .map(({ kind, title }) =>
-          h.section.attr('data-specimen', kind).children(
-            h.h2
-              .attr('aria-hidden', h.props.variant === undefined ? undefined : 'true')
-              .class((h.props.variant === undefined ? '' : 'sr-only ') + 'mb-4 text-sm font-medium')
-              .children(title),
-            Example(h, { key: kind, props: { kind, appearance: h.props.appearance } }),
-          ),
+          h.section
+            .attr('data-specimen', kind)
+            .children(
+              h.props.variant === undefined &&
+                h.h2.class('mb-4 text-sm font-medium').children(title),
+              Example(h, { key: kind, props: { kind, appearance: h.props.appearance } }),
+            ),
         ),
     ),
 })

@@ -155,11 +155,7 @@ export function Slider<Msg>(h: Html.H<Msg>, props: SliderProps<Msg>) {
             ? props.valuePosition === undefined || horizontalValue || valuePosition === 'tooltip'
               ? 'h-9 min-h-9 px-[10px]'
               : 'h-5 min-h-5 px-[10px]'
-            : cn(
-                scrubber ? 'h-9' : 'h-8',
-                'px-[11px] border border-border overflow-hidden',
-                shape.bg,
-              ),
+            : cn('h-8 border border-border overflow-hidden', !scrubber && 'px-[11px]', shape.bg),
         ),
       )
       const boundControl = stepped
@@ -213,13 +209,15 @@ export function Slider<Msg>(h: Html.H<Msg>, props: SliderProps<Msg>) {
                   compact
                     ? cn(
                         'left-[10px] right-[10px] h-[18px]',
-                        valuePosition === 'tooltip'
-                          ? 'top-[17px]'
-                          : props.valuePosition !== undefined && !horizontalValue
-                            ? 'top-px'
-                            : 'top-[9px]',
+                        props.valuePosition !== undefined &&
+                          !horizontalValue &&
+                          valuePosition !== 'tooltip'
+                          ? 'top-px'
+                          : 'top-[9px]',
                       )
-                    : 'inset-x-3 inset-y-0',
+                    : scrubber
+                      ? 'inset-0'
+                      : 'inset-x-3 inset-y-0',
                 ),
               )
               .children(
@@ -232,7 +230,11 @@ export function Slider<Msg>(h: Html.H<Msg>, props: SliderProps<Msg>) {
                   ),
                 slider
                   .indicator(h.div)
-                  .attr('data-slider-painted-fill', '')
+                  .attrs({
+                    'data-slider-painted-fill': '',
+                    'data-scalar-fill':
+                      displayedValues.length === 1 && compact ? 'compact' : undefined,
+                  })
                   .style(
                     stepped
                       ? { left: `${indicatorStart}%`, width: `${indicatorEnd - indicatorStart}%` }
@@ -248,15 +250,23 @@ export function Slider<Msg>(h: Html.H<Msg>, props: SliderProps<Msg>) {
                     ),
                   ),
                 (props.variant === 'pips' || props.showSteps === true) && count > 0 && count <= 101
-                  ? Array.from({ length: count }, (_, index) =>
-                      h.span
+                  ? Array.from({ length: count }, (_, index) => {
+                      const mark = position(steps[index] ?? min + index * step)
+                      return h.span
                         .attr('aria-hidden', 'true')
                         .attr('data-slider-step-mark', '')
                         .class(
-                          'absolute top-1/2 size-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-muted-foreground opacity-30',
+                          cn(
+                            'absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-muted-foreground opacity-30',
+                            compact ? 'size-1' : 'size-[5px]',
+                            compact &&
+                              mark >= indicatorStart &&
+                              mark <= indicatorEnd &&
+                              'opacity-0',
+                          ),
                         )
-                        .style({ left: `${position(steps[index] ?? min + index * step)}%` }),
-                    )
+                        .style({ left: `${mark}%` })
+                    })
                   : undefined,
                 values.map((_, index) =>
                   slider.thumb({
@@ -303,7 +313,10 @@ export function Slider<Msg>(h: Html.H<Msg>, props: SliderProps<Msg>) {
                             .attr('aria-hidden', 'true')
                             .attr('data-slider-scrub-handle', '')
                             .class(
-                              'pointer-events-none absolute inset-y-2 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-foreground/25 transition-colors duration-80 motion-reduce:transition-none',
+                              cn(
+                                'pointer-events-none absolute inset-y-2 w-0.5 -translate-x-1/2 rounded-full bg-foreground/25 transition-[background-color,top,bottom] duration-80 group-hover/slider:inset-y-[7px] group-has-[:focus-visible]/slider:inset-y-[7px] motion-reduce:transition-none',
+                                displayedValues[index] === min ? 'left-[13px]' : '-left-1',
+                              ),
                             ),
                       ),
                     input: h.input.attrs({

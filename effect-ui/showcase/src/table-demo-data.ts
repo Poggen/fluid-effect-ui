@@ -430,18 +430,30 @@ const members: readonly DataTableColumn[] = [
   },
   { id: 'lastActive', header: 'Last active', width: 112, filter: 'date', display: 'day' },
 ]
+const teamWidths: Readonly<Record<string, number>> = {
+  name: 106,
+  email: 76,
+  role: 69,
+  status: 82,
+  lastActive: 109,
+}
+const teamColumns = members.map((column) => ({
+  ...column,
+  width: teamWidths[column.id] ?? column.width ?? 109,
+}))
+
 const invoices: readonly DataTableColumn[] = [
-  { id: 'id', header: 'Invoice', width: 100, filter: false },
-  { id: 'customer', header: 'Customer', width: 180, filter: 'text' },
+  { id: 'id', header: 'Invoice', width: 88, filter: false },
+  { id: 'customer', header: 'Customer', width: 103, filter: 'text' },
   {
     id: 'status',
     header: 'Status',
-    width: 100,
+    width: 82,
     filter: 'options',
     options: options('Paid', 'Open', 'Overdue', 'Draft'),
     badges: { Paid: 'green', Open: 'blue', Overdue: 'red', Draft: 'gray' },
   },
-  { id: 'amount', header: 'Amount', width: 106, filter: 'number', display: 'dollars' },
+  { id: 'amount', header: 'Amount', width: 90, filter: 'number', display: 'euros' },
   { id: 'due', header: 'Due', width: 100, filter: 'date', display: 'day' },
 ]
 const tasks: readonly DataTableColumn[] = [
@@ -636,11 +648,16 @@ const keyboard: readonly DataTableColumn[] = [
 ]
 export const dataTableFixtures = {
   playground: dataTablePlayground,
-  selection: { label: 'Team', columns: members, rows: dataTableMembers },
-  filters: { label: 'Invoices', columns: invoices, rows: rows(INVOICES) },
+  gallery: dataTablePlayground,
+  selection: { label: 'Team', columns: teamColumns, rows: dataTableMembers },
+  filters: {
+    label: 'Invoices',
+    columns: invoices,
+    rows: rows(INVOICES).map((row) => ({ ...row, values: { ...row.values, id: row.id } })),
+  },
   'saved-views': { label: 'People', columns: dataTableViewsColumns, rows: dataTableMembers },
   editable: { label: 'Tasks', columns: tasks, rows: rows(TASKS) },
-  columns: { label: 'People', columns: orderedMembers, rows: dataTableMembers.slice(0, 6) },
+  columns: { label: 'Members', columns: orderedMembers, rows: dataTableMembers.slice(0, 6) },
   frozen: { label: 'Accounts', columns: accounts, rows: rows(ACCOUNTS) },
   'reordering-rows': { label: 'Launch checklist', columns: steps, rows: rows(STEPS) },
   'sub-rows': { label: 'Files', columns: files, rows: fileRows(FILES) },

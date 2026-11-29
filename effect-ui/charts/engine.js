@@ -2494,6 +2494,59 @@ var fadePaint = function(ctx, s, fade, yValue) {
     return ctx.state.gradients.push({ id, x1: 0, y1: 0, x2: 1, y2: 0, stops }), `url(#${id})`;
   }, lineValue };
 }, clamp01 = (value) => Math.min(1, Math.max(0, value)), FLAT_LINE_RISE_PX = 0.002;
+function signFadeMask(key, fade, { left, top, width, height, resources }, bleed) {
+  let paint = guideResourceId(key), gradient = paint + "-fade", mask = paint + "-mask", bounds = {
+    x: left - bleed,
+    y: top - bleed,
+    width: width + 2 * bleed,
+    height: height + 2 * bleed
+  };
+  return resources.nodes.push({
+    tag: "linearGradient",
+    attributes: {
+      id: gradient,
+      gradientUnits: "userSpaceOnUse",
+      x1: left,
+      x2: left + width,
+      y1: 0,
+      y2: 0
+    },
+    children: [
+      { offset: 0, opacity: fade === "right" ? 1 : 0 },
+      { offset: 0.15, opacity: 1 },
+      { offset: 0.85, opacity: 1 },
+      { offset: 1, opacity: fade === "left" ? 1 : 0 }
+    ].map(({ offset, opacity }) => ({
+      tag: "stop",
+      attributes: { offset, "stop-color": "white", "stop-opacity": opacity }
+    }))
+  }, {
+    tag: "mask",
+    attributes: { id: mask, maskUnits: "userSpaceOnUse", ...bounds },
+    children: [{ tag: "rect", attributes: { ...bounds, fill: `url(#${gradient})` } }]
+  }), resources.css.push(`.${paint}{mask:url(#${mask})}`), paint;
+}
+function maskLine(mark, paint) {
+  return {
+    ...mark,
+    initialize(context) {
+      let initialized = mark.initialize(context);
+      return {
+        ...initialized,
+        render(context) {
+          let scene = initialized.render(context);
+          return {
+            ...scene,
+            nodes: scene.nodes.map((node) => ({
+              ...node,
+              className: [node.className, paint].filter(Boolean).join(" ")
+            }))
+          };
+        }
+      };
+    }
+  };
+}
 
 // effect-ui/chart-core/cartesian/series-marks.ts
 import { dot as dot3 } from "@tanstack/charts";
@@ -2603,7 +2656,7 @@ var areaFill = function(ctx, area) {
     strokeWidth: s.strokeWidth,
     curve,
     strokeOpacity: plOpacity
-  }, lineId = `${input.uid}-line-${s.kind}-${s.index}`;
+  }, lineId = `${input.uid}-line-${s.kind}-${s.index}`, mask = s.profitLoss && s.fadeEdges !== !1 ? signFadeMask(lineId, s.fadeEdges, ctx.plot, s.strokeWidth * 4) : void 0;
   state.hoverDim.push({
     select: `g${keyStarts(`${keyAttr(s.id)}:`)}:not(${keyStarts(`${keyAttr(s.id)}:hl`)}):not(${keyStarts(`${keyAttr(s.id)}:fill`)}):not(${keyIs(`${keyAttr(s.id)}:dot`)}):not(${keyStarts(`${keyAttr(s.id)}:active-`)}):not(${keyHas(":marker")})`,
     opacity: dimOpacityOf(s),
@@ -2611,21 +2664,22 @@ var areaFill = function(ctx, area) {
     legendOpacity: dimOpacityOf(s)
   });
   let pushLineMark = (mark) => {
+    let line = ctx.wrap(mask === void 0 ? mark : maskLine(mark, mask), "l");
     if (ctx.focusRows === void 0)
-      state.marks.push(mark);
+      state.marks.push(line);
     else
-      pushDecorative(state.marks, mark);
+      pushDecorative(state.marks, line);
   };
   if (dashAt === void 0)
-    pushLineMark(ctx.wrap(ctx.lineY(rows, { id: s.id, ...common, stroke: paintFor(rows, lineId) }), "l"));
+    pushLineMark(ctx.lineY(rows, { id: s.id, ...common, stroke: paintFor(rows, lineId) }));
   else {
     let { head, tail } = splitAtDash(ctx, dashAt);
-    pushLineMark(ctx.wrap(ctx.lineY(head, { id: s.id, ...common, stroke: paintFor(head, lineId) }), "l")), pushLineMark(ctx.wrap(ctx.lineY(tail, {
+    pushLineMark(ctx.lineY(head, { id: s.id, ...common, stroke: paintFor(head, lineId) })), pushLineMark(ctx.lineY(tail, {
       id: `${s.id}:tail`,
       ...common,
       stroke: paintFor(tail, `${lineId}-tail`),
       strokeDasharray: s.dashArray.replace(",", " ")
-    }), "l"));
+    }));
   }
   if (ctx.focusRows !== void 0)
     state.marks.push(ctx.wrap(ctx.lineY(ctx.focusRows, {
@@ -2763,7 +2817,13 @@ var requireTimeSeriesLayers = function(children) {
       innerWidth: width - margin.left - margin.right,
       innerHeight: height - margin.top - margin.bottom
     };
-    let primaryAxis = yAxes.find((axis) => axisId(axis.yAxisId) === DEFAULT_Y_AXIS_ID), primaryDomain = yDomains.get(DEFAULT_Y_AXIS_ID) ?? [0, 100], rowGuides = gridRowGuides(grid, scaleLinear4().domain(primaryDomain), primaryAxis !== void 0, primaryAxis?.numTicks), wrap = createTimeSeriesWrap(options, plotSize, margin), state = {
+    let primaryAxis = yAxes.find((axis) => axisId(axis.yAxisId) === DEFAULT_Y_AXIS_ID), primaryDomain = yDomains.get(DEFAULT_Y_AXIS_ID) ?? [0, 100], rowGuides = gridRowGuides(grid, scaleLinear4().domain(primaryDomain), primaryAxis !== void 0, primaryAxis?.numTicks), wrap = createTimeSeriesWrap(options, plotSize, margin), guideResources = { nodes: [], css: [] }, plot = {
+      left: margin.left,
+      top: margin.top,
+      width: plotSize.innerWidth,
+      height: plotSize.innerHeight,
+      resources: guideResources
+    }, state = {
       marks: [],
       gradients: userGradients(options.children.filter((child) => child.kind === "gradient")),
       hoverDim: [],
@@ -2785,6 +2845,7 @@ var requireTimeSeriesLayers = function(children) {
         markerRows: drawingRows.rows,
         yDomains,
         fadeDomain: [xDomain[0], xDomain[1]],
+        plot,
         xAccessor: options.x,
         keyOf: (row) => options.x(row).getTime(),
         lineY: importedLine,
@@ -2809,6 +2870,7 @@ var requireTimeSeriesLayers = function(children) {
         markerRows: emptySkeleton,
         yDomains,
         fadeDomain: [xDomain[0], xDomain[1]],
+        plot,
         xAccessor: (row) => toDate(row.date),
         keyOf: (row) => toDate(row.date).getTime(),
         lineY: importedLine,
@@ -2823,7 +2885,7 @@ var requireTimeSeriesLayers = function(children) {
         xDomain,
         yDomain: yDomains.get(DEFAULT_Y_AXIS_ID) ?? [0, 100]
       })
-    })), guideResources = { nodes: [], css: [] }, guides = {
+    })), guides = {
       id: options.id,
       data,
       x: options.x,

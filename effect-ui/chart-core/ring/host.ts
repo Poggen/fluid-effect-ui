@@ -46,21 +46,21 @@ export class RingHost implements PolarHost<RingData> {
       family: 'ring',
       scrubbing: props.geometryScrubbing ?? false,
       indexOf: (r) => r.ringIndex,
-      definition: (data, size) => {
+      definition: (data, size, reducedMotion) => {
         this.#layer.hover(this.#focused)
-        this.#layer.configure({ ...props, data }, size)
+        const scene = buildRingDefinition({ ...props, data }, size, {
+          layer: this.#layer,
+          reducedMotion,
+          clock: this.#clock,
+          renderStart: this.#start,
+          claim: this.#claim,
+          hovered: () => this.#focused,
+          scaleOf: (index) => this.#layer.scale(index),
+        })
         this.#layer.start()
-
         const definition = {
           renderer: ringRenderer,
-          definition: buildRingDefinition({ ...props, data }, size, {
-            layer: this.#layer,
-            clock: this.#clock,
-            renderStart: this.#start,
-            claim: this.#claim,
-            hovered: () => this.#focused,
-            scaleOf: (index) => this.#layer.scale(index),
-          }),
+          definition: scene,
           ariaLabel: props.ariaLabel ?? 'Ring chart',
           idPrefix: this.#id,
         }

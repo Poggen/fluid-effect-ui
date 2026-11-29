@@ -168,28 +168,26 @@ export const ButtonDocumentation = Html.component({
     }
     const { appearance } = h.props
     const { shape, size } = appearance
-    const preview = h.div
-      .class('grid min-h-[280px] place-content-center justify-items-center gap-3 px-6')
-      .children(
-        h.div.attr('data-button-playground-preview', '').children(
-          Button(h, {
-            shape,
-            variant: model.variant,
-            ...buttonPresentation(config),
-            loading: model.loading,
-            active: model.active,
-            disabled: model.disabled,
-            ...(model.leadingIcon ? { leadingIcon: icon(h, 'M8 3v10M3 8h10') } : {}),
-            ...(model.trailingIcon ? { trailingIcon: icon(h, 'M3 8h10M9 4l4 4-4 4') } : {}),
-            children: model.iconOnly ? [icon(h, 'M8 3v10M3 8h10')] : [model.label],
-            onPress: Message.Pressed(),
-          }),
-        ),
-        model.presses > 0 &&
-          h.output
-            .class('absolute bottom-4 text-sm text-muted-foreground')
-            .children(`Pressed ${model.presses} ${model.presses === 1 ? 'time' : 'times'}`),
-      )
+    const preview = h.div.class('grid place-content-center justify-items-center gap-3').children(
+      h.div.attr('data-button-playground-preview', '').children(
+        Button(h, {
+          shape,
+          variant: model.variant,
+          ...buttonPresentation(config),
+          loading: model.loading,
+          active: model.active,
+          disabled: model.disabled,
+          ...(model.leadingIcon ? { leadingIcon: icon(h, 'M8 3v10M3 8h10') } : {}),
+          ...(model.trailingIcon ? { trailingIcon: icon(h, 'M3 8h10M9 4l4 4-4 4') } : {}),
+          children: model.iconOnly ? [icon(h, 'M8 3v10M3 8h10')] : [model.label],
+          onPress: Message.Pressed(),
+        }),
+      ),
+      model.presses > 0 &&
+        h.output
+          .class('absolute bottom-4 text-sm text-muted-foreground')
+          .children(`Pressed ${model.presses} ${model.presses === 1 ? 'time' : 'times'}`),
+    )
     const controls = h.section
       .onMount(preset.mount({ config }).pipe(Mount.map((config) => Message.Restored({ config }))))
       .attr('aria-label', 'Button playground controls')

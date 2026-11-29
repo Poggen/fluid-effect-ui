@@ -99,10 +99,17 @@ export function Banner<Msg, R = never>(h: Html.H<Msg>, options: BannerOptions<Ms
       .children(
         status === 'default'
           ? h.g
-              .attrs({ stroke: 'currentColor', 'stroke-width': '1.5', 'stroke-linecap': 'round' })
+              .attrs({
+                stroke: 'currentColor',
+                'stroke-width': '1.5',
+                'stroke-linecap': 'round',
+                'stroke-linejoin': 'round',
+              })
               .children(
-                h.circle.attrs({ cx: '12', cy: '12', r: '10' }),
-                h.path.attr('d', 'M12 16v-4m0-4h.01'),
+                h.path.attr(
+                  'd',
+                  'M12 16v-4m0-4h.01M22 12c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2s10 4.477 10 10Z',
+                ),
               )
           : h.g.children(
               status === 'warning'
@@ -209,6 +216,7 @@ export function Banner<Msg, R = never>(h: Html.H<Msg>, options: BannerOptions<Ms
                               stroke: 'currentColor',
                               fill: 'none',
                               'stroke-width': '1.5',
+                              'stroke-linecap': 'round',
                               'aria-hidden': 'true',
                             })
                             .children(h.path.attr('d', 'M18 6 6 18M6 6l12 12')),

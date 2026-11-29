@@ -3,19 +3,23 @@ import type { View } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { componentDescriptions, componentDocHeader, componentDocInstall } from './component-docs'
 import { CodeBlock } from '@effect-ui-visuals/fluid/code-block'
+import { Button } from '@effect-ui-visuals/fluid/button'
 import type { InputCopyWrite } from '@effect-ui-visuals/fluid/input-copy'
 import { Tabs } from '@effect-ui-visuals/fluid/tabs'
 import { Switch } from '@effect-ui-visuals/fluid/switch'
 import { Schema } from 'effect'
 import type { Scope } from 'effect'
+import { fontWeights } from '../../fluid/lib/font-weight'
+import { shapeMap } from '../../fluid/lib/shape'
 import { CarouselDemos } from './carousel-demos'
 import { BannerDemos, CardDemos, tableDemo } from './composition-demos'
 import { GroupDemos, SliderDemos } from './control-demos'
 import { buttonDemos, SwitchDemos } from './demos'
 import { badgeDemos, ChoiceDemos, FieldDemos } from './form-demos'
-import { BreadcrumbDemos, TabsDemos } from './overlay-demos'
+import { BreadcrumbDemos } from './display-navigation-demos'
+import { TabsDemos } from './tabs-demos'
 import { ChatDemos, ChatVariant } from './transcript-demos'
-import { ReasoningDemos } from './thinking-steps-demos'
+import { ReasoningDemos, ReasoningVariant } from './thinking-steps-demos'
 import { QuestionDemos, QuestionVariant } from './question-demos'
 import { ComposerDemos, ComposerVariant } from './composer-demos'
 import { codeDemos } from './code-demos'
@@ -26,6 +30,8 @@ import { thinkingIndicatorDemos } from './thinking-indicator-demos'
 import { ObservePreview, PreviewMeasurement, inspectionReadout } from './preview-inspector'
 import { Doc, componentExamples, labels, snippets } from './example-catalog'
 import { componentApi } from './component-api'
+import { SidebarRailComparison } from './sidebar-rail-comparison'
+import { sidebarIcon } from './sidebar-example-data'
 
 const LineDemo = Component.lazy('Showcase.LineDemo', () =>
   import('./line-demo').then(({ LineDemo }) => LineDemo),
@@ -243,7 +249,7 @@ const renderExample = <Msg>(
     case 'live-line':
     case 'brush':
     case 'sunburst':
-      return ChartPlaygrounds(h, { props: { kind: doc } })
+      return ChartPlaygrounds(h, { props: { kind: doc, startPaused: variant === 'gallery' } })
     case 'patternarea':
     case 'bardepth':
     case 'barsquares':
@@ -282,7 +288,7 @@ const renderExample = <Msg>(
       return ChartAtomDemos(h, { props: { kind: doc } })
     case 'thinking-steps':
       return ReasoningDemos(h, {
-        props: { appearance, variant: variant === 'images' ? 'images' : 'basic' },
+        props: { appearance, variant: Schema.is(ReasoningVariant)(variant) ? variant : 'basic' },
       })
     case 'ask-user-questions':
       return QuestionDemos(h, {
@@ -316,12 +322,35 @@ const renderExample = <Msg>(
   }
 }
 
+export const GalleryExample = Html.component({
+  name: 'Showcase.GalleryExample',
+  props: Schema.Struct({ doc: Doc, appearance: Appearance }),
+  model: Schema.Void,
+  message: Schema.Never,
+}).make({
+  init: () => undefined,
+  update: ($) => $.model,
+  view: (h) => {
+    const { doc, appearance } = h.props
+    const variant =
+      doc === 'field'
+        ? 'input'
+        : doc === 'live-line' || doc === 'sankey'
+          ? 'gallery'
+          : (componentExamples[doc]?.[0]?.id ?? 'overview')
+    return h.div
+      .attr('data-gallery-preview', '')
+      .children(renderExample(h, doc, appearance, variant))
+  },
+})
+
 const playgroundStage: Partial<Record<typeof Doc.Type, string>> = {
-  accordion: 'h-[420px] items-start px-4 pt-10',
-  banner: 'min-h-[340px] items-center px-4 py-5',
+  accordion: 'h-[420px] items-start',
+  banner: 'min-h-[340px] items-center px-4 py-12 sm:px-8',
+  button: 'min-h-[280px] items-center px-4 py-12 sm:px-8',
   calendar: 'min-h-[420px] items-start',
   card: 'min-h-[600px] items-center p-4',
-  'command-menu': 'min-h-[480px] items-start px-4 py-12 sm:px-8',
+  'command-menu': 'min-h-[480px] items-start px-4 pt-14 pb-12 sm:px-8',
   combobox: 'min-h-[360px] items-start px-4 pt-[72px] pb-12 sm:px-8',
   'date-picker': 'min-h-[480px] items-start',
   dropdown: 'min-h-[360px] items-start px-4 py-12 sm:px-8',
@@ -331,9 +360,25 @@ const calendarStage: Readonly<Record<string, string>> = {
   single: 'min-h-[360px]',
   range: 'min-h-[360px]',
   'booked-and-unavailable': 'min-h-[360px]',
+  'weekdays-only': 'min-h-[360px]',
   'week-numbers': 'min-h-[360px]',
   'cell-size': 'min-h-[420px]',
 }
+
+const datePickerStage: Readonly<Record<string, string>> = {
+  date: 'min-h-[420px]',
+  'range-with-presets': 'min-h-[460px]',
+  'date-and-time': 'min-h-[420px]',
+  'single-time': 'min-h-[420px]',
+  'booked-days': 'min-h-[460px]',
+}
+
+const expandedComboboxExamples = new Set([
+  'multiple-selection',
+  'create-from-the-query',
+  'hide-picked-rows',
+  'long-list',
+])
 
 const Tab = Schema.Literals(['Preview', 'Code'])
 const Measurement = Schema.NullOr(PreviewMeasurement)
@@ -341,6 +386,7 @@ const PageMessage = UiSchema.TaggedEnum({
   Selected: { id: Schema.String, tab: Tab },
   InspectChanged: { id: Schema.String, checked: Schema.Boolean },
   Measured: { id: Schema.String, measurement: Measurement },
+  RailPlaybackToggled: {},
 })
 export const Examples = Html.component({
   name: 'ShowcaseExamples',
@@ -350,10 +396,11 @@ export const Examples = Html.component({
     tabs: Schema.Record(Schema.String, Tab),
     inspections: Schema.Record(Schema.String, Schema.Boolean),
     measurements: Schema.Record(Schema.String, Measurement),
+    railPaused: Schema.Boolean,
   }),
   message: PageMessage,
 }).make({
-  init: () => ({ tabs: {}, inspections: {}, measurements: {} }),
+  init: () => ({ tabs: {}, inspections: {}, measurements: {}, railPaused: false }),
   update: {
     Selected: ($, { id, tab }) =>
       $.evolve({
@@ -369,8 +416,9 @@ export const Examples = Html.component({
       $.evolve({
         measurements: { ...$.model.measurements, [id]: measurement },
       }),
+    RailPlaybackToggled: ($) => $.evolve({ railPaused: !$.model.railPaused }),
   },
-  view: (h, { tabs, inspections, measurements }) => {
+  view: (h, { tabs, inspections, measurements, railPaused }) => {
     const { doc, appearance } = h.props
     const isComponent = componentDescriptions[doc] !== undefined
     const isChart = !isComponent && doc !== 'maximize'
@@ -398,114 +446,163 @@ export const Examples = Html.component({
     ]
     const frames = examples.map((example, index) => {
       const { id } = example
+      const continuation =
+        (doc === 'date-picker' && id === 'single-time') ||
+        (doc === 'calendar' && id === 'weekdays-only') ||
+        (example.caption !== undefined && example.caption === example.title)
+      const dateStage = doc === 'date-picker' ? datePickerStage[id] : undefined
       const active = tabs[id] ?? 'Preview'
       const hasPlayground = hasPlaygroundRail && id === 'playground'
+      const isRailComparison = doc === 'sidebar' && id === 'icon-rail'
       const canInspect = isComponent && active === 'Preview' && example.layout !== 'full'
       const inspecting = canInspect && inspections[id] === true
+      const frameClass =
+        'relative isolate min-w-0 border border-border/60 transition-[border-color] duration-150 ease-out focus-within:border-foreground/40 ' +
+        shapeMap[appearance.shape].container
       return h.section
         .key(example.id)
-        .attr('aria-labelledby', 'specimen-' + doc + '-' + example.id)
-        .class(isComponent ? 'mt-6 flex min-w-0 flex-col gap-4' : 'flex min-w-0 flex-col gap-3')
+        .attr('aria-labelledby', continuation ? undefined : 'specimen-' + doc + '-' + id)
+        .attr('aria-label', continuation ? example.title : undefined)
+        .class(
+          continuation
+            ? 'flex min-w-0 flex-col gap-4'
+            : isComponent
+              ? 'mt-6 flex min-w-0 flex-col gap-4'
+              : 'flex min-w-0 flex-col gap-3',
+        )
         .children(
-          h.h2
-            .id('specimen-' + doc + '-' + example.id)
-            .class('-mb-2 text-site-title font-semibold text-foreground leading-none')
-            .children(example.title),
+          !continuation &&
+            h.h2
+              .id('specimen-' + doc + '-' + id)
+              .class('-mb-2 text-site-title text-foreground leading-none')
+              .style({ fontVariationSettings: fontWeights.semibold })
+              .children(example.title),
           example.description &&
             h.p.class('text-site-body text-muted-foreground').children(example.description),
-          h.div
-            .class(
-              'relative min-w-0 border border-border/60 focus-within:border-foreground/40 ' +
-                (appearance.shape === 'sharp' ? 'rounded-[1px]' : 'rounded-xl'),
-            )
-            .children(
-              Tabs(h, {
-                key: 'preview-' + example.id,
-                ariaLabel: index === 0 ? 'Preview mode' : example.title + ' preview mode',
-                value: active,
-                keepMounted: true,
-                activateOnFocus: true,
-                shape: appearance.shape,
-                size: appearance.size,
-                className: 'mx-0 my-0 border-b border-border/60 px-3 py-3',
-                onSelected: (value) =>
-                  PageMessage.Selected({
-                    id: example.id,
-                    tab: value === 'Code' ? 'Code' : 'Preview',
-                  }),
-                items: [
-                  {
-                    value: 'Preview',
-                    label: 'Preview',
-                    panel: h.div
-                      .attr('data-keyboard-scope', '')
-                      .class(
-                        example.layout === 'full' || isChart
-                          ? 'relative min-w-0'
-                          : hasPlayground
-                            ? 'relative flex min-w-0 justify-center ' +
-                              (playgroundStage[doc] ?? 'min-h-[280px] items-center px-4')
-                            : 'relative flex min-w-0 items-center justify-center px-4 py-12 sm:px-8 ' +
-                              ((doc === 'calendar' ? calendarStage[id] : undefined) ??
-                                'min-h-[120px]'),
-                      )
-                      .children(
-                        hasPlayground
-                          ? h.slots.playgroundPreview
-                          : renderExample(h, doc, appearance, id),
-                        inspecting &&
-                          h.div
-                            .attr('aria-hidden', 'true')
-                            .class('absolute inset-0 z-10 cursor-crosshair')
-                            .onMount(
-                              ObservePreview({}).pipe(
-                                Mount.map((measurement) =>
-                                  PageMessage.Measured({ id, measurement }),
+          example.caption !== undefined
+            ? h.div.class('flex min-w-0 flex-col gap-2').children(
+                h.div
+                  .attr('data-keyboard-scope', '')
+                  .class(frameClass)
+                  .children(renderExample(h, doc, appearance, id)),
+                h.p
+                  .class('pb-2 text-center text-site-caption text-muted-foreground')
+                  .children(example.caption),
+              )
+            : h.div.class(frameClass).children(
+                Tabs(h, {
+                  key: 'preview-' + example.id,
+                  ariaLabel: index === 0 ? 'Preview mode' : example.title + ' preview mode',
+                  value: active,
+                  keepMounted: true,
+                  activateOnFocus: true,
+                  shape: appearance.shape,
+                  size: appearance.size,
+                  className: 'mx-0 my-0 border-b border-border/60 px-3 py-3',
+                  onSelected: (value) =>
+                    PageMessage.Selected({
+                      id: example.id,
+                      tab: value === 'Code' ? 'Code' : 'Preview',
+                    }),
+                  items: [
+                    {
+                      value: 'Preview',
+                      label: 'Preview',
+                      panel: h.div
+                        .attr('data-keyboard-scope', '')
+                        .class(
+                          example.layout === 'full' || isChart
+                            ? 'relative min-w-0'
+                            : hasPlayground
+                              ? 'relative flex min-w-0 justify-center ' +
+                                (playgroundStage[doc] ?? 'min-h-[280px] items-center px-4')
+                              : dateStage !== undefined
+                                ? 'relative flex min-w-0 items-start justify-center px-4 py-12 sm:px-8 ' +
+                                  dateStage
+                                : doc === 'card'
+                                  ? 'relative flex min-h-[120px] min-w-0 items-center justify-center p-4'
+                                  : 'relative flex min-w-0 justify-center px-4 py-12 sm:px-8 ' +
+                                    (doc === 'accordion' ? 'items-start ' : 'items-center ') +
+                                    ((doc === 'dropdown' && id !== 'triggered') ||
+                                    (doc === 'combobox' && expandedComboboxExamples.has(id))
+                                      ? 'min-h-[160px]'
+                                      : ((doc === 'calendar' ? calendarStage[id] : undefined) ??
+                                        'min-h-[120px]')),
+                        )
+                        .children(
+                          hasPlayground
+                            ? h.slots.playgroundPreview
+                            : isRailComparison
+                              ? SidebarRailComparison(h, {
+                                  key: 'rail-comparison',
+                                  props: { appearance, paused: railPaused },
+                                })
+                              : renderExample(h, doc, appearance, id),
+                          inspecting &&
+                            h.div
+                              .attr('aria-hidden', 'true')
+                              .class('absolute inset-0 z-10 cursor-crosshair')
+                              .onMount(
+                                ObservePreview({}).pipe(
+                                  Mount.map((measurement) =>
+                                    PageMessage.Measured({ id, measurement }),
+                                  ),
                                 ),
                               ),
-                            ),
-                        inspecting && inspectionReadout(h, measurements[id] ?? null),
+                          inspecting && inspectionReadout(h, measurements[id] ?? null),
+                        ),
+                    },
+                    {
+                      value: 'Code',
+                      label: 'Code',
+                      panel: h.div.class('min-w-0').children(
+                        (hasPlayground ? h.slots.playgroundSource : undefined) ??
+                          CodeBlock(h, {
+                            id: doc + '-' + example.id + '-example-source',
+                            code: example.code ?? snippets[doc],
+                            language: 'typescript',
+                            hideHeader: true,
+                            label:
+                              example.code === undefined ? 'Component usage' : 'Example source',
+                            shape: appearance.shape,
+                            size: appearance.size,
+                          }),
                       ),
-                  },
-                  {
-                    value: 'Code',
-                    label: 'Code',
-                    panel: h.div.class('min-w-0').children(
-                      (hasPlayground ? h.slots.playgroundSource : undefined) ??
-                        CodeBlock(h, {
-                          id: doc + '-' + example.id + '-example-source',
-                          code: example.code ?? snippets[doc],
-                          language: 'typescript',
-                          hideHeader: true,
-                          label: example.code === undefined ? 'Component usage' : 'Example source',
-                          shape: appearance.shape,
-                          size: appearance.size,
-                        }),
-                    ),
-                  },
-                ],
-              }),
-              canInspect &&
-                h.div
-                  .class(
-                    'absolute right-3 top-0 z-20 flex items-center ' +
-                      (appearance.size === 'compact' ? 'h-[52px]' : 'h-[60px]'),
-                  )
-                  .children(
-                    Switch(h, {
-                      key: 'inspect-' + id,
-                      props: {
-                        id: doc + '-' + id + '-inspect',
-                        label: 'Inspect',
-                        checked: inspecting,
-                        size: appearance.size,
-                        className: 'h-8 px-2 rounded-md',
-                        shape: appearance.shape,
-                      },
-                      onEmit: ({ checked }) => PageMessage.InspectChanged({ id, checked }),
+                    },
+                  ],
+                }),
+                isRailComparison &&
+                  active === 'Preview' &&
+                  h.div.class('absolute right-3 top-0 z-20 flex h-[60px] items-center').children(
+                    Button(h, {
+                      ...appearance,
+                      variant: 'ghost',
+                      leadingIcon: sidebarIcon(h, railPaused ? 'play' : 'pause'),
+                      ariaLabel: railPaused ? 'Play rail comparison' : 'Pause rail comparison',
+                      onPress: PageMessage.RailPlaybackToggled(),
                     }),
                   ),
-            ),
+                canInspect &&
+                  h.div
+                    .class(
+                      'absolute right-3 top-0 z-20 flex items-center ' +
+                        (appearance.size === 'compact' ? 'h-[52px]' : 'h-[60px]'),
+                    )
+                    .children(
+                      Switch(h, {
+                        key: 'inspect-' + id,
+                        props: {
+                          id: doc + '-' + id + '-inspect',
+                          label: 'Inspect',
+                          checked: inspecting,
+                          size: appearance.size,
+                          className: 'h-8 px-2 rounded-md',
+                          shape: appearance.shape,
+                        },
+                        onEmit: ({ checked }) => PageMessage.InspectChanged({ id, checked }),
+                      }),
+                    ),
+              ),
         )
     })
     const api = componentApi(h, doc)

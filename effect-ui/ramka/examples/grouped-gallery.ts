@@ -180,10 +180,12 @@ const HostedGallery = Html.component({
                   .class('leading-tight')
                   .children(
                     h.div
-                      .class('text-[13px] font-semibold text-neutral-900 dark:text-neutral-50')
+                      .class(
+                        'text-[13px] font-semibold text-neutral-900 ramka-dark:text-neutral-50',
+                      )
                       .children(group.title),
                     h.div
-                      .class('text-[11px] text-neutral-500 dark:text-neutral-400')
+                      .class('text-[11px] text-neutral-500 ramka-dark:text-neutral-400')
                       .children(group.subtitle),
                   ),
                 albums

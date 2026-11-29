@@ -36,6 +36,9 @@ import { Dialog } from './popup-dialog.js'
 import { cn } from './lib/utils.js'
 import { panelClass, positionerClass, rowClass } from './native-menu.js'
 import { Button } from './button.js'
+import { dataTablePagination } from './data-table-pagination.js'
+import { fontWeights } from './lib/font-weight.js'
+import { sizeMap } from './lib/size.js'
 
 const blocked = (props: Props) => props.disabled === true || props.loading === true
 function sameCell(cell: State['edit'], rowId: string, columnId: string) {
@@ -56,24 +59,26 @@ function widths(props: Props, id: string, width: number) {
 /** Data belongs to the caller. This child owns transient interaction state. */
 export const DataTableComponent = Html.component({
   name: 'FluidDataTable',
+  slots: ['toolbarEnd', 'beforeTable'],
   props: DataTableProps,
   model: Model,
   message: Message,
   events: DataTableEvents,
   restore: false,
 }).make({
-  init: () => ({
+  init: ({ props }) => ({
     filterOpen: null,
     columnOpen: null,
     contextRow: null,
     activeRow: null,
     focusedRow: null,
-    filtersHidden: false,
+    filtersHidden: props.filtersInitiallyHidden ?? false,
     edit: null,
     focus: null,
     pendingMove: null,
     columnsOpen: false,
     searchOpen: false,
+    pageSizeOpen: false,
   }),
   update: {
     FilterOpen: ($, { id }) => $.evolve({ filterOpen: $.props.disabled ? null : id }),
@@ -180,6 +185,20 @@ export const DataTableComponent = Html.component({
       $.props.disabled ? $.model : $.emit(DataTableEvents.SearchRequested({ search })),
     Paged: ($, { pageIndex }) =>
       $.props.disabled ? $.model : $.emit(DataTableEvents.PageRequested({ pageIndex })),
+    PageSizeOpen: ($, { open }) => $.evolve({ pageSizeOpen: !blocked($.props) && open }),
+    PageSizePicked: ($, { pageSize }) => {
+      const oldSize = $.props.pageSize
+      if (blocked($.props) || !oldSize || !$.props.pageSizes?.includes(pageSize)) return $.model
+      const { count } = tableRows($.props)
+      const oldPageIndex = Math.min(
+        $.props.pageIndex ?? 0,
+        Math.max(0, Math.ceil(count / oldSize) - 1),
+      )
+      const pageIndex = Math.floor((oldPageIndex * oldSize) / pageSize)
+      return $.evolve({ pageSizeOpen: false }).emit(
+        DataTableEvents.PageSizeRequested({ pageSize, pageIndex }),
+      )
+    },
     ContextOpened: ($, { triggerId }) =>
       $.evolve({
         contextRow: $.props.disabled
@@ -340,9 +359,12 @@ export const DataTableComponent = Html.component({
   view: (h, model) => {
     const props = h.props
     const iconToolbar = props.toolbar === 'icons'
+    const searchFirst = iconToolbar && !props.showTitle
+    const searchWraps = iconToolbar && props.searchCollapsible === false
     const { rows, count } = tableRows(props)
     const pageSize = props.pageSize ?? Math.max(1, count)
     const pageCount = Math.max(1, Math.ceil(count / pageSize))
+    const size = sizeMap[props.size ?? 'default']
     const pageIndex = Math.min(props.pageIndex ?? 0, pageCount - 1)
     const interactions = {
       history: props.history === true || props.editable === true || props.reorderRows === true,
@@ -368,7 +390,14 @@ export const DataTableComponent = Html.component({
       h.div
         .class(
           iconToolbar
-            ? 'flex flex-wrap items-center justify-end gap-1'
+            ? cn(
+                'flex flex-wrap items-center gap-1',
+                props.showTitle
+                  ? searchWraps
+                    ? 'mb-1 justify-start'
+                    : 'mb-1 justify-end'
+                  : 'justify-between',
+              )
             : 'flex flex-wrap items-start justify-between gap-2',
         )
         .children(
@@ -377,11 +406,15 @@ export const DataTableComponent = Html.component({
               .class(
                 cn(
                   'mr-auto font-heading-display text-foreground',
-                  iconToolbar ? 'text-site-display leading-none font-semibold' : 'text-site-title',
+                  iconToolbar ? size.type.display : 'text-site-title',
+                  iconToolbar && props.selectable && 'pl-7',
                 ),
               )
+              .style(iconToolbar ? { fontVariationSettings: fontWeights.semibold } : {})
               .children(props.label),
-          props.showFilters !== false && filterControls(h, props, model),
+          searchFirst && props.showSearch !== false && dataTableSearch(h, props, model),
+          props.showFilters !== false &&
+            filterControls(h, props, model, iconToolbar ? 'trigger' : 'both'),
           props.columnVisibility &&
             Dropdown(h, {
               key: 'columns',
@@ -425,8 +458,11 @@ export const DataTableComponent = Html.component({
                 Settled: () => undefined,
               },
             }),
-          props.showSearch !== false && dataTableSearch(h, props, model),
+          !searchFirst && props.showSearch !== false && dataTableSearch(h, props, model),
+          props.layoutSlots && h.slots.toolbarEnd,
         ),
+      props.layoutSlots && h.slots.beforeTable,
+      iconToolbar && props.showFilters !== false && filterControls(h, props, model, 'chips'),
       Menu(h, {
         key: 'row-context',
         props: {
@@ -497,37 +533,15 @@ export const DataTableComponent = Html.component({
             Settled: () => undefined,
           },
         }),
-      h.div
-        .class('flex items-center justify-between gap-2 text-caption text-muted-foreground')
-        .children(
-          h.span
-            .attr('aria-live', 'polite')
-            .children(
-              props.selectable
-                ? `${props.selectedIds?.length ?? 0} of ${count} rows selected`
-                : `${count} rows`,
-            ),
-          props.pageSize !== undefined &&
-            h.div.class('flex items-center gap-2').children(
-              Button(h, {
-                variant: 'ghost',
-                buttonSize: 'compact',
-                ariaLabel: 'Previous page',
-                disabled: props.disabled === true || pageIndex === 0,
-                onPress: Message.Paged({ pageIndex: Math.max(0, pageIndex - 1) }),
-                children: ['Previous'],
-              }),
-              h.span.children(`Page ${pageIndex + 1} of ${pageCount}`),
-              Button(h, {
-                variant: 'ghost',
-                buttonSize: 'compact',
-                ariaLabel: 'Next page',
-                disabled: props.disabled === true || pageIndex + 1 >= pageCount,
-                onPress: Message.Paged({ pageIndex: pageIndex + 1 }),
-                children: ['Next'],
-              }),
-            ),
-        ),
+      props.showFooter !== false &&
+        dataTablePagination(h, props, {
+          count,
+          rowsOnPage: rows.length,
+          pageCount,
+          pageIndex,
+          pageSize,
+          open: model.pageSizeOpen,
+        }),
     )
   },
 })

@@ -1,4 +1,7 @@
 import { DateTime } from 'effect'
+import type { SeriesMark } from './build-state'
+import { guideResourceId } from './guide-resources'
+import type { GuideResources } from './guide-resources'
 import type { SeriesContext } from './series-marks'
 import type { ResolvedSeries } from './series'
 
@@ -120,6 +123,82 @@ export const fadePaint: <Row extends Readonly<Record<string, unknown>>>(
 const clamp01: (value: number) => number = (value: number) => Math.min(1, Math.max(0, value))
 
 const FLAT_LINE_RISE_PX = 0.002
+
+export interface SeriesPlot {
+  readonly left: number
+  readonly top: number
+  readonly width: number
+  readonly height: number
+  readonly resources: GuideResources
+}
+
+export function signFadeMask(
+  key: string,
+  fade: true | 'left' | 'right',
+  { left, top, width, height, resources }: SeriesPlot,
+  bleed: number,
+) {
+  const paint = guideResourceId(key)
+  const gradient = paint + '-fade'
+  const mask = paint + '-mask'
+  const bounds = {
+    x: left - bleed,
+    y: top - bleed,
+    width: width + 2 * bleed,
+    height: height + 2 * bleed,
+  }
+  resources.nodes.push(
+    {
+      tag: 'linearGradient',
+      attributes: {
+        id: gradient,
+        gradientUnits: 'userSpaceOnUse',
+        x1: left,
+        x2: left + width,
+        y1: 0,
+        y2: 0,
+      },
+      children: [
+        { offset: 0, opacity: fade === 'right' ? 1 : 0 },
+        { offset: 0.15, opacity: 1 },
+        { offset: 0.85, opacity: 1 },
+        { offset: 1, opacity: fade === 'left' ? 1 : 0 },
+      ].map(({ offset, opacity }) => ({
+        tag: 'stop',
+        attributes: { offset, 'stop-color': 'white', 'stop-opacity': opacity },
+      })),
+    },
+    {
+      tag: 'mask',
+      attributes: { id: mask, maskUnits: 'userSpaceOnUse', ...bounds },
+      children: [{ tag: 'rect', attributes: { ...bounds, fill: `url(#${gradient})` } }],
+    },
+  )
+  resources.css.push(`.${paint}{mask:url(#${mask})}`)
+  return paint
+}
+
+export function maskLine<Row>(mark: SeriesMark<Row>, paint: string): SeriesMark<Row> {
+  return {
+    ...mark,
+    initialize(context) {
+      const initialized = mark.initialize(context)
+      return {
+        ...initialized,
+        render(context) {
+          const scene = initialized.render(context)
+          return {
+            ...scene,
+            nodes: scene.nodes.map((node) => ({
+              ...node,
+              className: [node.className, paint].filter(Boolean).join(' '),
+            })),
+          }
+        },
+      }
+    },
+  }
+}
 
 export type Paint<Row> = (part: ReadonlyArray<Row>, id: string) => string
 

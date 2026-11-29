@@ -18,7 +18,7 @@ import {
 import { ObserveFluidHover, fluidHoverClasses } from './fluid-hover-motion.js'
 import { datePickerLabelSizer } from './date-picker-label.js'
 import { TypedDatePicker } from './date-picker-typed.js'
-import { shapeMap } from './lib/shape.js'
+import { popupShape, shapeMap } from './lib/shape.js'
 import { sizeMap } from './lib/size.js'
 import { cn } from './lib/utils.js'
 export { DatePicker as DatePickerHeadless } from '@effect/ui-kit'
@@ -105,11 +105,28 @@ export function DatePicker<Msg>(h: Html.H<Msg>, props: DatePickerProps<Msg>) {
   const compact = props.compact === true
   const size = sizeMap[compact ? 'compact' : 'default']
   const shape = shapeMap[props.shape ?? 'rounded']
+  const timed = props.time !== undefined || props.timeRange !== undefined
+  const popupClass = cn(
+    'fluid-date-popup select-none bg-surface-3 p-1 shadow-surface-3 outline-none max-h-[min(560px,var(--available-height,560px))] overflow-y-auto',
+    popupShape(shape.variant).container,
+  )
+  const segmentHeight = outline ? (compact ? 'h-[22px]' : 'h-[30px]') : size.control
+  const segmentPadding = cn(
+    compact ? 'px-1.5' : 'px-2',
+    props.timeRange !== undefined && 'max-sm:px-1.5',
+  )
+  const segmentShape = outline
+    ? { sharp: 'rounded-none', rounded: 'rounded-[5px]', pill: 'rounded-[17px]' }[shape.variant]
+    : shape.item
+  const outlineClass =
+    outline && cn('border border-border p-0.5', compact ? 'min-w-32' : 'min-w-40', shape.input)
   const timeProps = {
     step: Number.isFinite(props.step) ? (props.step ?? 15) : 15,
     locale: typeof props.locale === 'string' ? props.locale : props.locale?.[0],
     hourCycle: props.hourCycle,
     compact,
+    outline,
+    rangeSegment: props.timeRange !== undefined,
     disabled: props.disabled === true || props.readOnly === true,
     shape: props.shape,
     motion: props.reducedMotion,
@@ -150,13 +167,13 @@ export function DatePicker<Msg>(h: Html.H<Msg>, props: DatePickerProps<Msg>) {
             },
             onEmit: ({ value }) => shiftStart(value),
           }),
-          h.span.attr('aria-hidden', 'true').class('text-muted-foreground').children('→'),
           DatePickerTimeSlot(h, {
             key: 'end-time',
             props: {
               ...timeProps,
               label: 'End time',
               placeholder: 'End',
+              arrow: true,
               after: start ?? undefined,
               value: props.timeRange?.end ?? null,
             },
@@ -169,6 +186,19 @@ export function DatePicker<Msg>(h: Html.H<Msg>, props: DatePickerProps<Msg>) {
           props: { ...timeProps, label: 'Time', placeholder: 'Time', value: props.time },
           onEmit: ({ value }) => props.onTimeChange?.(value),
         })
+  const timeSegments =
+    timed &&
+    h.span.class('inline-flex max-w-full min-w-0 flex-wrap items-center').children(timeFields)
+  const separator =
+    timed &&
+    h.span
+      .attr('aria-hidden', 'true')
+      .class(
+        cn(
+          'relative z-[1] mx-0.5 h-4 w-px shrink-0 bg-border',
+          props.timeRange !== undefined && 'max-sm:mx-0 max-sm:my-1 max-sm:h-px max-sm:basis-full',
+        ),
+      )
   const clearButton =
     outline &&
     props.clearable !== false &&
@@ -225,9 +255,9 @@ export function DatePicker<Msg>(h: Html.H<Msg>, props: DatePickerProps<Msg>) {
           .onMount(ObserveFluidHover({ reducedMotion: props.reducedMotion ?? 'user' }))
           .class(
             cn(
-              'relative inline-flex max-w-full flex-wrap items-center gap-1',
+              'relative inline-flex max-w-full flex-wrap items-center',
               props.disabled && 'pointer-events-none opacity-50',
-              outline && cn('border border-border p-0.5', shape.input),
+              outlineClass,
             ),
           )
           .children(
@@ -236,10 +266,12 @@ export function DatePicker<Msg>(h: Html.H<Msg>, props: DatePickerProps<Msg>) {
               .attrs({ 'data-slot': 'date-picker-trigger', 'data-fluid-hover-index': 'date' })
               .class(
                 cn(
-                  'relative z-[1] inline-flex min-w-0 items-center gap-1.5 px-2 focus-within:ring-1 focus-within:ring-[color:var(--focus-ring,#6B97FF)]',
-                  size.control,
+                  'relative z-[1] inline-flex min-w-0 items-center gap-1.5 focus-within:ring-1 focus-within:ring-[color:var(--focus-ring,#6B97FF)]',
+                  segmentHeight,
+                  segmentPadding,
                   size.text,
-                  shape.item,
+                  segmentShape,
+                  outline && !timed && 'flex-1',
                 ),
               )
               .children(
@@ -262,33 +294,31 @@ export function DatePicker<Msg>(h: Html.H<Msg>, props: DatePickerProps<Msg>) {
                   ),
                 ),
               ),
-            timeFields,
+            separator,
+            timeSegments,
             clearButton,
             props.name !== undefined &&
               h.input
                 .attrs({ type: 'hidden', name: props.name })
                 .disabled(props.disabled === true)
                 .value(formValue(props)),
-            parts.popover
-              .portal(h.dialog)
-              ?.children(
+            parts.popover.portal(h.dialog)?.children(
+              parts.popover.positioner(h.div.class('z-50 max-w-[calc(100vw-16px)]')).children(
                 parts.popover
-                  .positioner(h.div.class('z-50 max-w-[calc(100vw-16px)]'))
+                  .popup(
+                    h.div
+                      .attrs({
+                        'data-slot': 'date-picker-popup',
+                        'data-reduced-motion': props.reducedMotion ?? 'user',
+                      })
+                      .class(popupClass),
+                  )
                   .children(
-                    parts.popover
-                      .popup(
-                        h.div
-                          .attr('data-reduced-motion', props.reducedMotion ?? 'user')
-                          .class(
-                            'fluid-date-popup rounded-xl border border-border bg-background p-4 shadow-lg max-h-[min(560px,var(--available-height,560px))] overflow-y-auto',
-                          ),
-                      )
-                      .children(
-                        parts.popover.title(h.h2.class('sr-only')).children(props.label),
-                        calendarContent(h, parts, props, props.key),
-                      ),
+                    parts.popover.title(h.h2.class('sr-only')).children(props.label),
+                    calendarContent(h, parts, props, props.key),
                   ),
               ),
+            ),
           ),
     })
   return NativeDatePicker(h, {
@@ -309,10 +339,10 @@ export function DatePicker<Msg>(h: Html.H<Msg>, props: DatePickerProps<Msg>) {
         .onMount(ObserveFluidHover({ reducedMotion: props.reducedMotion ?? 'user' }))
         .class(
           cn(
-            'relative inline-flex max-w-full flex-wrap items-center gap-1',
+            'relative inline-flex max-w-full flex-wrap items-center',
             props.disabled && 'pointer-events-none opacity-50',
             legacy && 'gap-2',
-            outline && cn('border border-border p-0.5', shape.input),
+            outlineClass,
           ),
         )
         .children(
@@ -341,10 +371,11 @@ export function DatePicker<Msg>(h: Html.H<Msg>, props: DatePickerProps<Msg>) {
                     ? 'fluid-calendar-nav'
                     : cn(
                         'relative z-[1] inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap outline-none transition-colors duration-80 data-popup-open:bg-active focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] disabled:opacity-50',
-                        size.control,
+                        segmentHeight,
                         size.text,
-                        shape.item,
-                        size.px,
+                        segmentShape,
+                        segmentPadding,
+                        outline && !timed && 'flex-1',
                         props.value === null && 'text-muted-foreground',
                       ),
                 ),
@@ -353,7 +384,7 @@ export function DatePicker<Msg>(h: Html.H<Msg>, props: DatePickerProps<Msg>) {
               (legacy || outline || typeable) && calendarIcon(h, compact),
               !legacy &&
                 !typeable &&
-                h.span.class('inline-grid text-left tabular-nums').children(
+                h.span.class('inline-grid items-center text-left tabular-nums').children(
                   h.span
                     .class('col-start-1 row-start-1 [text-box:trim-both_cap_alphabetic]')
                     .children(formattedDate(props)),
@@ -365,24 +396,27 @@ export function DatePicker<Msg>(h: Html.H<Msg>, props: DatePickerProps<Msg>) {
                   }),
                 ),
             ),
-          timeFields,
+          separator,
+          timeSegments,
           clearButton,
           props.name !== undefined &&
             h.input
               .attrs({ type: 'hidden', name: props.name })
               .disabled(props.disabled === true)
               .value(formValue(props)),
-          parts
-            .positioner(h.div.class('z-50'))
-            .children(
-              parts
-                .popup(
-                  h.div
-                    .attr('aria-label', props.label)
-                    .class('rounded-xl border border-border bg-background p-4 shadow-lg'),
-                )
-                .children(calendarContent(h, parts, props, props.key)),
-            ),
+          parts.positioner(h.div.class('z-50')).children(
+            parts
+              .popup(
+                h.div
+                  .attrs({
+                    'aria-label': props.label,
+                    'data-slot': 'date-picker-popup',
+                    'data-reduced-motion': props.reducedMotion ?? 'user',
+                  })
+                  .class(popupClass),
+              )
+              .children(calendarContent(h, parts, props, props.key)),
+          ),
         ),
   })
 }

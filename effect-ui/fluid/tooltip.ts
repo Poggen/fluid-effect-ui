@@ -34,6 +34,7 @@ export function Tooltip<Msg, R = never>(h: Html.H<Msg>, options: TooltipOptions<
   const shape = shapeMap[options.shape ?? 'rounded'].bg
   return NativeTooltip(h, {
     ...options,
+    props: { sideOffset: 8, ...options.props },
     view: (parts) => {
       const root = h.span.class('contents')
       return (
@@ -80,6 +81,11 @@ export function Tooltip<Msg, R = never>(h: Html.H<Msg>, options: TooltipOptions<
                   .children(
                     h.span
                       .attr('data-slot', 'tooltip-label')
+                      .class(
+                        options.description === undefined
+                          ? 'block [text-box:trim-both_cap_alphabetic]'
+                          : '',
+                      )
                       .style({
                         fontVariationSettings: options.description
                           ? fontWeights.semibold

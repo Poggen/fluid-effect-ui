@@ -76,7 +76,9 @@ export const ShareableAlbums = Html.component({
       .children(
         h.h3.class('mb-3 text-2xl font-semibold tracking-tight').children('Shareable albums'),
         h.p
-          .class('mb-6 max-w-3xl text-[13px] leading-6 text-neutral-500')
+          .class(
+            'mb-6 max-w-3xl text-[13px] leading-6 text-neutral-500 ramka-dark:text-neutral-400',
+          )
           .children(
             'Every photo in this journal has its own link, and all six albums share one lightbox. Open a photo, copy its link, or reload. Back and Forward follow the photo links across albums.',
           ),
@@ -102,10 +104,12 @@ export const ShareableAlbums = Html.component({
                         .class('min-w-0 leading-tight')
                         .children(
                           h.div
-                            .class('text-sm font-semibold text-neutral-900 dark:text-neutral-50')
+                            .class(
+                              'text-sm font-semibold text-neutral-900 ramka-dark:text-neutral-50',
+                            )
                             .children(album.title),
                           h.div
-                            .class('text-xs text-neutral-500')
+                            .class('text-xs text-neutral-500 ramka-dark:text-neutral-400')
                             .children(`${album.author.name} · ${album.location} · ${album.posted}`),
                         ),
                     ),
@@ -125,7 +129,7 @@ export const ShareableAlbums = Html.component({
                           'aria-label': `Open ${photo.caption}${overflow ? `, ${hidden.length} more` : ''}`,
                         })
                         .class(
-                          'relative block scroll-my-12 cursor-pointer overflow-hidden border-none bg-neutral-200 p-0 dark:bg-neutral-800',
+                          'relative block scroll-my-12 cursor-pointer overflow-hidden border-none bg-neutral-200 p-0 ramka-dark:bg-neutral-800',
                           tile === 0 && 'col-span-2 row-span-2',
                           corner,
                           triggerFocusClass,

@@ -5,7 +5,9 @@ import { DateTime, Effect, Option, Schema } from 'effect'
 import { Select } from './select.js'
 import { Combobox } from './combobox.js'
 import { DatePicker } from './date-picker.js'
-import { Badge } from './badge.js'
+import { cn } from './lib/utils.js'
+import { resolvePresentation, type Presentation } from './card-presentation.js'
+import { Badge, type BadgeColor } from './badge.js'
 import { DataTableEditor, DataTableValue, text, type DataTableColumn } from './data-table-state.js'
 
 export const FocusDataTableCell = Mount.make(
@@ -250,8 +252,13 @@ export function dataTableCellValue<Msg>(
   h: Html.H<Msg>,
   column: DataTableColumn,
   value: typeof DataTableValue.Type,
+  presentation: Presentation,
 ) {
   const { editor, display } = column
+  const badge = (label: string, color: BadgeColor) =>
+    h.span
+      .class('flex h-[1lh] min-w-0 items-center')
+      .children(Badge(h, { ...presentation, variant: 'ghost', color, children: [label] }))
   if (display === 'keys' && typeof value === 'object' && value !== null)
     return h.span
       .class('flex min-w-0 flex-wrap items-center gap-1')
@@ -266,7 +273,7 @@ export function dataTableCellValue<Msg>(
       )
   if (column.badges && typeof value === 'string') {
     const color = column.badges[value]
-    if (color) return Badge(h, { variant: 'ghost', color, children: [value] })
+    if (color) return badge(value, color)
   }
   if (display === 'dollars' && typeof value === 'number') return dollars.format(value)
   if (display === 'euros' && typeof value === 'number') return euros.format(value)
@@ -278,16 +285,33 @@ export function dataTableCellValue<Msg>(
   }
   if (editor?.type === 'select') {
     const picked = editor.options.find((option) => option.value === value)
-    if (picked)
-      return Badge(h, {
-        variant: 'ghost',
-        color: picked.color ?? 'gray',
-        children: [picked.label ?? picked.value],
-      })
+    if (picked) return badge(picked.label ?? picked.value, picked.color ?? 'gray')
   }
-  if (editor?.type === 'tags' && typeof value === 'object' && value !== null)
+  if (editor?.type === 'tags' && typeof value === 'object' && value !== null) {
+    const { shape, size } = resolvePresentation(presentation)
     return h.span
-      .class('flex min-w-0 flex-wrap gap-1')
-      .children(value.map((label) => Badge(h, { variant: 'ghost', children: [label] })))
+      .class(
+        cn(
+          'flex min-w-0 items-center gap-1',
+          column.lines === 'wrap'
+            ? '-my-0.5 flex-wrap'
+            : 'h-[1lh] overflow-x-clip [mask-image:linear-gradient(to_right,black_calc(100%-16px),transparent)]',
+        ),
+      )
+      .children(
+        value.map((label) =>
+          h.span
+            .class(
+              cn(
+                'inline-flex shrink-0 items-center bg-hover px-2 text-foreground',
+                shape.variant === 'pill' ? 'rounded-full' : shape.item,
+                size.variant === 'compact' ? 'h-5' : 'h-6',
+                size.type.caption,
+              ),
+            )
+            .children(label),
+        ),
+      )
+  }
   return text(value)
 }

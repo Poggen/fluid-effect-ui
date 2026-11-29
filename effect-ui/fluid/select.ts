@@ -12,6 +12,8 @@ import {
   panelClass,
   rowClass,
   checkIcon,
+  menuLabelClass,
+  menuSeparatorClass,
   type MenuPresentation,
 } from './native-menu.js'
 
@@ -32,8 +34,10 @@ export type SelectOptions<Msg, R = never> = View.Child.Options<
     readonly invalid?: boolean
     readonly error?: string
     readonly triggerClassName?: string
-    readonly leading?: View.Content<Msg, R>
-    readonly renderIcon?: (item: SelectProps['items'][number]) => View.Content<Msg, R>
+    /** IDs that describe the trigger in addition to its own error feedback. */
+    readonly triggerDescribedBy?: string
+    readonly leading?: View.Content<Msg, R> | undefined
+    readonly renderIcon?: (item: SelectProps['items'][number]) => View.Content<Msg, R> | undefined
   }
 
 /** Parent owns open and value; native requests never mutate consumer state implicitly. */
@@ -41,6 +45,8 @@ export function Select<Msg, R = never>(h: Html.H<Msg>, options: SelectOptions<Ms
   const size = sizeMap[options.size ?? 'default']
   const shape = shapeMap[options.shape ?? 'rounded']
   const errorId = `${options.props.id ?? options.key ?? 'fluid-select'}-error`
+  const describedBy =
+    [options.triggerDescribedBy, options.error && errorId].filter(Boolean).join(' ') || undefined
   // Keep native keyboard order and DOM order identical, even when group declarations overlap.
   const groups: Array<{ label: string | undefined; items: Array<SelectProps['items'][number]> }> =
     []
@@ -66,7 +72,7 @@ export function Select<Msg, R = never>(h: Html.H<Msg>, options: SelectOptions<Ms
           .attrs({
             'aria-label': options.ariaLabel,
             'aria-invalid': options.invalid || !!options.error ? 'true' : undefined,
-            'aria-describedby': options.error ? errorId : undefined,
+            'aria-describedby': describedBy,
             'data-fluid-select-trigger': '',
           })
           .class(
@@ -81,21 +87,34 @@ export function Select<Msg, R = never>(h: Html.H<Msg>, options: SelectOptions<Ms
               size.gap,
               shape.input,
               size.variant === 'compact' ? 'min-w-[128px]' : 'min-w-[160px]',
-              (options.invalid || !!options.error) && 'border-destructive/50',
+              (options.invalid || !!options.error) &&
+                'border-destructive/50 hover:border-destructive/50',
               options.className,
               options.triggerClassName,
             ),
           )
           .children(
-            options.leading,
-            parts
-              .value(h.span)
-              .class(
-                'min-w-0 flex-1 text-left truncate [text-box:trim-both_cap_alphabetic] py-1 -my-1 data-placeholder:text-muted-foreground',
+            h.span
+              .class(cn('flex min-w-0 flex-1 items-center', size.gap))
+              .children(
+                options.leading &&
+                  h.span
+                    .class(
+                      'inline-flex shrink-0 text-muted-foreground transition-colors duration-80 group-hover:text-foreground',
+                    )
+                    .children(options.leading),
+                parts
+                  .value(h.span)
+                  .class(
+                    'min-w-0 flex-1 text-left truncate [text-box:trim-both_cap_alphabetic] py-1 -my-1 data-placeholder:text-muted-foreground',
+                  ),
               ),
             parts
               .icon(h.span)
               .attr('aria-hidden', 'true')
+              .class(
+                'shrink-0 text-muted-foreground transition-colors duration-80 group-hover:text-foreground',
+              )
               .children(
                 h.svg
                   .attrs({
@@ -105,6 +124,8 @@ export function Select<Msg, R = never>(h: Html.H<Msg>, options: SelectOptions<Ms
                     fill: 'none',
                     stroke: 'currentColor',
                     'stroke-width': '2',
+                    'stroke-linecap': 'round',
+                    'stroke-linejoin': 'round',
                   })
                   .children(h.path.attrs({ d: 'M6 9l6 6 6-6' })),
               ),
@@ -122,7 +143,7 @@ export function Select<Msg, R = never>(h: Html.H<Msg>, options: SelectOptions<Ms
                 'aria-label': options.ariaLabel,
                 'data-reduced-motion': options.reducedMotion ?? 'user',
               })
-              .class(cn(panelClass(options), 'max-h-[min(300px,var(--available-height))]'))
+              .class(cn(panelClass(options), 'max-h-[min(300px,var(--available-height))] gap-0.5'))
               .children(
                 groups.flatMap(({ label, items }, index) => {
                   const rows = items.map((item) =>
@@ -151,10 +172,11 @@ export function Select<Msg, R = never>(h: Html.H<Msg>, options: SelectOptions<Ms
                   return label === undefined
                     ? rows
                     : [
+                        index > 0 && h.div.attr('role', 'separator').class(menuSeparatorClass),
                         parts.group({ element: h.div, group: String(index) }).children(
                           parts
                             .groupLabel({ element: h.div, group: String(index) })
-                            .class('px-2 py-1 text-xs text-muted-foreground')
+                            .class(menuLabelClass(options))
                             .children(label),
                           rows,
                         ),
@@ -163,7 +185,10 @@ export function Select<Msg, R = never>(h: Html.H<Msg>, options: SelectOptions<Ms
               ),
           ),
         options.error &&
-          h.p.id(errorId).class(cn(size.text, 'text-destructive')).children(options.error),
+          h.p
+            .id(errorId)
+            .class(cn(size.type.caption, 'pl-3 text-destructive'))
+            .children(options.error),
       ),
   })
 }

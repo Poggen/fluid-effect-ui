@@ -11,6 +11,41 @@ for (const [name, launcher, options] of [
 ]) {
   const browser = await launcher.launch(options)
   try {
+    const area = new URL('/charts/area', origin)
+    const chartColors = (page, host = '[data-chart-surface]') =>
+      page
+        .locator(`main ${host} svg .ts-chart__grid line`)
+        .first()
+        .evaluate((grid) => {
+          const label = grid.closest('svg')?.querySelector('.ts-chart__axes text')
+          if (!label) throw new Error('Missing chart axis label')
+          return [getComputedStyle(grid).stroke, getComputedStyle(label).fill]
+        })
+    const palettePage = await browser.newPage({ colorScheme: 'light', reducedMotion: 'reduce' })
+    const overrides = new URL(area)
+    overrides.searchParams.set('theme', 'dark')
+    await palettePage.goto(overrides.href)
+    await palettePage.locator('#app[data-adopted]').waitFor()
+    const darkPalette = await chartColors(palettePage)
+    await palettePage.emulateMedia({ colorScheme: 'dark' })
+    overrides.searchParams.set('theme', 'light')
+    await palettePage.goto(overrides.href)
+    await palettePage.locator('#app[data-adopted]').waitFor()
+    const lightPalette = await chartColors(palettePage)
+    assert.notDeepEqual(darkPalette, lightPalette)
+    const firstPaint = await browser.newPage({ colorScheme: 'dark', javaScriptEnabled: false })
+    for (const [page, host] of [
+      [firstPaint, '[data-chart-fallback]'],
+      [palettePage, '[data-chart-surface]'],
+    ]) {
+      await page.goto(area.href)
+      if (page === palettePage) await page.locator('#app[data-adopted]').waitFor()
+      await expect.poll(() => chartColors(page, host)).toEqual(darkPalette)
+      await page.emulateMedia({ colorScheme: 'light' })
+      await expect.poll(() => chartColors(page, host)).toEqual(lightPalette)
+      await page.close()
+    }
+
     for (const reducedMotion of ['no-preference', 'reduce']) {
       const page = await browser.newPage({
         reducedMotion,

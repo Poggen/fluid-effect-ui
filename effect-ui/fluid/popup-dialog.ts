@@ -21,6 +21,7 @@ export interface DialogPresentation {
   readonly position?: 'center' | 'top'
   readonly className?: string
   readonly contentClassName?: string
+  readonly headerClassName?: string
   readonly reducedMotion?: 'user' | 'always' | 'never'
 }
 export type DialogOptions<Msg, R = never> = View.Child.Options<
@@ -121,7 +122,7 @@ export function Dialog<Msg, R = never>(h: Html.H<Msg>, options: DialogOptions<Ms
                 ),
               )
               .children(
-                h.div.class('flex flex-col gap-1.5 mb-4').children(
+                h.div.class(cn('flex flex-col gap-1.5 mb-4', options.headerClassName)).children(
                   parts
                     .title(h.h2)
                     .attr('data-fluid-dialog-title', '')

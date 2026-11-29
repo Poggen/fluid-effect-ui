@@ -39,11 +39,11 @@ export const FieldCompositionDemos = Html.component({
   }),
   message: Message,
 }).make({
-  init: () => ({
+  init: ({ props }) => ({
     values: {},
     checks: { replies: true, kubernetes: true },
     open: false,
-    selected: '',
+    selected: props.variant === 'horizontal' ? 'English' : '',
     submitted: false,
   }),
   update: {
@@ -105,71 +105,93 @@ export const FieldCompositionDemos = Html.component({
       items: ReadonlyArray<string>,
       description: string,
       horizontal = false,
-    ) =>
-      Field(h, {
+    ) => {
+      const triggerId = `field-${variant}-select`
+      const descriptionId = triggerId + '-description'
+      return Field(h, {
         key: 'select-field',
         shape,
         size,
         orientation: horizontal ? 'horizontal' : 'vertical',
-        props: { described: true },
-        view: (parts) =>
-          h.div
-            .class(horizontal ? 'flex w-full items-center justify-between gap-5' : 'grid gap-1')
-            .children(
-              h.div
-                .class('grid gap-1')
-                .children(
-                  parts.label(FieldLabel(h, { size, children: [label] })),
-                  parts.description(FieldDescription(h, { size, children: [description] })),
-                ),
-              Select(h, {
-                key: 'select',
-                shape,
-                size,
-                ariaLabel: label,
-                triggerClassName: horizontal ? '' : 'w-full',
-                props: {
-                  open: model.open,
-                  value: model.selected || null,
-                  items: items.map((label) => ({ value: label, label })),
-                  placeholder: horizontal
-                    ? 'Pick one'
-                    : label === 'What stage is your company at?'
-                      ? 'Select an option'
-                      : 'Choose a department',
-                },
-                onEmit: {
-                  RequestedOpen: () => Message.Opened({ open: true }),
-                  RequestedClose: () => Message.Opened({ open: false }),
-                  Settled: () => undefined,
-                  Picked: ({ value }) =>
-                    typeof value === 'string' ? Message.Selected({ value }) : undefined,
-                },
-              }),
-            ),
-      })
-    const checkbox = (id: string, label: string, description = '') =>
-      h.div.class('grid gap-1').children(
-        Checkbox(h, {
-          key: id,
-          props: {
-            id: `field-${variant}-${id}`,
+        props: { id: triggerId },
+        view: (parts) => {
+          const heading = parts.label(
+            FieldLabel(h, { size, htmlFor: triggerId, children: [label] }),
+          )
+          const details =
+            description && FieldDescription(h, { id: descriptionId, size, children: [description] })
+          const menu = Select(h, {
+            key: 'select',
             shape,
             size,
-            label,
-            checked: model.checks[id] ?? false,
-            ...(description ? { describedBy: `field-${variant}-${id}-description` } : {}),
-          },
-          onEmit: { ChangeRequested: ({ checked }) => Message.Checked({ id, checked }) },
-        }),
-        description &&
-          FieldDescription(h, {
-            id: `field-${variant}-${id}-description`,
-            size,
-            className: 'pl-6',
-            children: [description],
-          }),
-      )
+            ariaLabel: label,
+            triggerClassName: horizontal ? '' : 'w-full',
+            ...(description ? { triggerDescribedBy: descriptionId } : {}),
+            props: {
+              id: triggerId,
+              open: model.open,
+              value: model.selected || null,
+              items: items.map((label) => ({ value: label, label })),
+              placeholder: horizontal
+                ? 'Pick one'
+                : variant === 'form'
+                  ? 'Select an option'
+                  : 'Choose a department',
+            },
+            onEmit: {
+              RequestedOpen: () => Message.Opened({ open: true }),
+              RequestedClose: () => Message.Opened({ open: false }),
+              Settled: () => undefined,
+              Picked: ({ value }) =>
+                typeof value === 'string' ? Message.Selected({ value }) : undefined,
+            },
+          })
+          return horizontal
+            ? [FieldContent(h, { children: [heading, details] }), menu]
+            : [heading, menu, details]
+        },
+      })
+    }
+    const checkbox = (id: string, label: string, description = '', error = '') => {
+      const controlId = `field-${variant}-${id}`
+      const feedbackId = controlId + '-feedback'
+      return Field(h, {
+        key: id,
+        shape,
+        size,
+        orientation: 'horizontal',
+        props: { id: controlId, invalid: !!error },
+        view: (parts) => {
+          const heading = parts.label(FieldLabel(h, { size, children: [label] }))
+          return [
+            Checkbox(h, {
+              key: id,
+              props: {
+                id: controlId,
+                shape,
+                size,
+                label,
+                externalLabel: true,
+                checked: model.checks[id] ?? false,
+                invalid: !!error,
+                ...(error || description ? { describedBy: feedbackId } : {}),
+              },
+              onEmit: { ChangeRequested: ({ checked }) => Message.Checked({ id, checked }) },
+            }),
+            error || description
+              ? FieldContent(h, {
+                  children: [
+                    heading,
+                    error
+                      ? FieldError(h, { id: feedbackId, size, children: [error] })
+                      : FieldDescription(h, { id: feedbackId, size, children: [description] }),
+                  ],
+                })
+              : heading,
+          ]
+        },
+      })
+    }
     if (variant === 'textarea')
       return h.div
         .class('w-full max-w-sm')
@@ -184,7 +206,7 @@ export const FieldCompositionDemos = Html.component({
         )
     if (variant === 'select' || variant === 'horizontal')
       return h.div
-        .class('w-full max-w-sm')
+        .class(variant === 'horizontal' ? 'w-full max-w-md' : 'w-full max-w-sm')
         .children(
           select(
             variant === 'horizontal' ? 'Language' : 'Department',
@@ -199,6 +221,7 @@ export const FieldCompositionDemos = Html.component({
         )
     if (variant === 'checkbox')
       return FieldSet(h, {
+        className: 'w-full max-w-sm',
         children: [
           FieldLegend(h, { size, variant: 'label', children: ['Notify me about'] }),
           FieldGroup(h, {
@@ -276,7 +299,7 @@ export const FieldCompositionDemos = Html.component({
         ],
       })
     if (variant === 'validation-and-errors')
-      return h.div.class('grid w-full max-w-sm gap-5').children(
+      return h.div.class('grid w-full max-w-sm gap-4').children(
         input('email', 'Work email address', '', '', false, 'Enter a valid email address'),
         FieldError(h, {
           size,
@@ -325,10 +348,12 @@ export const FieldCompositionDemos = Html.component({
                     ['Pre-seed', 'Seed', 'Series A', 'Series B', 'Growth'],
                     '',
                   ),
-                  checkbox('conduct', 'I agree to the code of conduct *'),
-                  model.submitted &&
-                    !model.checks.conduct &&
-                    FieldError(h, { size, children: ['Required to join the event'] }),
+                  checkbox(
+                    'conduct',
+                    'I agree to the code of conduct *',
+                    '',
+                    model.submitted && !model.checks.conduct ? 'Required to join the event' : '',
+                  ),
                   input('notes', "Is there anything else you'd like us to know?", '', '', true),
                 ],
               }),

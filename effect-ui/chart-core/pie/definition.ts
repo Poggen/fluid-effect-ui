@@ -13,7 +13,7 @@ export const DEFAULT_HOVER_OFFSET = 10
 export const scopePaint: (paint: string, id: string) => string = (paint: string, id: string) =>
   paint.replace(/url\(#([^)]*)\)/g, `url(#${id}-$1)`)
 
-export function pieGeometry(props: PieChartProps, size: number, id: string) {
+export function pieGeometry(props: PieChartProps, size: number, id: string, reducedMotion = false) {
   const hoverOffset = props.hoverOffset ?? 10
   const innerRadius = props.innerRadius ?? 0
   const cornerRadius = props.cornerRadius ?? 0
@@ -59,7 +59,7 @@ export function pieGeometry(props: PieChartProps, size: number, id: string) {
   const rows: ReadonlyArray<PieArcRow> = configs.flatMap((config, roleIndex) => {
     const arc = arcs[config.index]
     if (arc === undefined) return []
-    const effect = config.hoverEffect ?? 'translate'
+    const effect = reducedMotion ? 'none' : (config.hoverEffect ?? 'translate')
     return [
       {
         roleIndex,
@@ -70,7 +70,7 @@ export function pieGeometry(props: PieChartProps, size: number, id: string) {
         fill: config.fill ? scopePaint(config.fill, id) : fill(arc.index),
         effect,
         offset: effect === 'none' ? 0 : (config.hoverOffset ?? hoverOffset),
-        animate: config.animate !== false,
+        animate: !reducedMotion && config.animate !== false,
         glowColor: config.color || color(arc.index),
         showGlow: config.showGlow !== false,
         className: config.className ?? '',
@@ -93,8 +93,13 @@ export function pieGeometry(props: PieChartProps, size: number, id: string) {
   }
 }
 
-export function buildPieDefinition(props: PieChartProps, size: number, id: string) {
-  const geometry = pieGeometry(props, size, id)
+export function buildPieDefinition(
+  props: PieChartProps,
+  size: number,
+  id: string,
+  reducedMotion = false,
+) {
+  const geometry = pieGeometry(props, size, id, reducedMotion)
   const { rows, innerRadius, cornerRadius, hoverOffset } = geometry
 
   const slices = rows.map((row) =>

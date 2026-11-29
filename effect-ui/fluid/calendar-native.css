@@ -4,7 +4,7 @@
 .fluid-calendar-weekday {
   width: var(--cell-size);
   height: calc(var(--cell-size) * 0.8);
-  font-size: 11px;
+  height: round(down, calc(var(--cell-size) * 0.8), 1px);
   font-weight: 400;
   color: var(--muted-foreground);
 }
@@ -19,8 +19,6 @@
   border-radius: 999px;
   color: var(--foreground);
   background: transparent;
-  font: inherit;
-  font-size: 13px;
   cursor: pointer;
   outline: none;
   transition:
@@ -31,6 +29,9 @@
   color: var(--muted-foreground);
   opacity: 0.6;
 }
+[data-hide-outside-days] .fluid-calendar-day[data-outside-month][tabindex='-1'] {
+  visibility: hidden;
+}
 .fluid-calendar-day[data-selected],
 .fluid-calendar-day[data-range-start],
 .fluid-calendar-day[data-range-end] {
@@ -38,7 +39,7 @@
   color: var(--background);
 }
 .fluid-calendar-day[data-in-range]:not([data-range-start]):not([data-range-end]) {
-  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+  background: var(--hover);
   border-radius: 0;
   color: var(--foreground);
 }

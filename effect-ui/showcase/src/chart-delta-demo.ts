@@ -220,67 +220,80 @@ export const ChartDeltaDemo = Html.component({
   view: (h, { indices, sign }) => {
     if (h.props.kind === 'profit-loss-line') {
       const id = 'profit-loss'
-      return h.div.class('flex w-full min-w-0 flex-col gap-2').children(
-        TimeSeriesChart(h, {
-          key: id,
-          props: {
-            id,
-            ariaLabel: 'Profit and loss by day',
-            kind: 'line',
-            data: profitLossData,
-            responsive: true,
-            aspectRatio: 2,
-            yAxes: [],
-            grid: {
-              highlightRowValues: [0],
-              highlightRowStroke: 'var(--foreground)',
-              highlightRowStrokeDasharray: '4,4',
-              highlightRowStrokeOpacity: 0.35,
-            },
-            series: [
-              {
-                kind: 'line',
-                dataKey: 'pnl',
-                color: 'transparent',
-                fadeEdges: false,
-                strokeWidth: 0,
-                showHighlight: false,
+      return h.div
+        .class('mx-auto flex w-full min-w-0 max-w-[684px] flex-col gap-2 px-5 py-4 sm:px-4')
+        .children(
+          TimeSeriesChart(h, {
+            key: id,
+            props: {
+              id,
+              ariaLabel: 'Profit and loss by day',
+              kind: 'line',
+              data: profitLossData,
+              responsive: true,
+              aspectRatio: 2,
+              yAxes: [],
+              grid: {
+                highlightRowValues: [0],
+                highlightRowStroke: 'var(--foreground)',
+                highlightRowStrokeDasharray: '4,4',
+                highlightRowStrokeOpacity: 0.35,
               },
-            ],
-            profitLossLines: [{ dataKey: 'pnl', fadeEdges: true }],
-            profitLossLegendIndex: sign,
-            tooltip: {
-              indicatorColorDataKey: 'color',
-              rows: [
-                { label: resolveProfitLossTooltipLabel(''), dataKey: 'pnl', colorDataKey: 'color' },
+              series: [
+                {
+                  kind: 'line',
+                  dataKey: 'pnl',
+                  color: 'transparent',
+                  fadeEdges: false,
+                  strokeWidth: 0,
+                  showHighlight: false,
+                },
               ],
+              profitLossLines: [{ dataKey: 'pnl', fadeEdges: true }],
+              profitLossLegendIndex: sign,
+              tooltip: {
+                indicatorColorDataKey: 'color',
+                rows: [
+                  {
+                    label: resolveProfitLossTooltipLabel(''),
+                    dataKey: 'pnl',
+                    colorDataKey: 'color',
+                  },
+                ],
+              },
             },
-          },
-        }),
-        ProfitLossLegend(h, {
-          id: 'profit-loss-legend',
-          align: 'center',
-          hoveredIndex: sign,
-          onHoverChange: (index) =>
-            Message.SignObserved({ index: index === 0 || index === 1 ? index : null }),
-        }),
+          }),
+          ProfitLossLegend(h, {
+            id: 'profit-loss-legend',
+            align: 'center',
+            hoveredIndex: sign,
+            onHoverChange: (index) =>
+              Message.SignObserved({ index: index === 0 || index === 1 ? index : null }),
+          }),
+        )
+    }
+    const sparkline = () => {
+      switch (h.props.variant) {
+        case 'synced':
+          return synced(h, indices.synced ?? null)
+        case 'crosshair':
+          return crosshairDemo(h)
+        case 'hover-feel':
+          return hoverFeel(h)
+        case 'many':
+          return h.div
+            .class('grid w-full grid-cols-4 gap-x-4 gap-y-2 py-4 sm:grid-cols-8')
+            .children(smallCharts.map((props) => Sparkline(h, { key: props.id, props })))
+        default:
+          return h.div
+            .class('grid w-full gap-3 py-4 sm:grid-cols-3')
+            .children(kpis.map((specimen) => kpiCard(h, specimen, indices[specimen.id] ?? null)))
+      }
+    }
+    return h.div
+      .class(
+        'bklit-docs-colors mx-auto flex w-full min-w-0 max-w-[684px] justify-center px-5 sm:px-4',
       )
-    }
-    switch (h.props.variant) {
-      case 'synced':
-        return synced(h, indices.synced ?? null)
-      case 'crosshair':
-        return crosshairDemo(h)
-      case 'hover-feel':
-        return hoverFeel(h)
-      case 'many':
-        return h.div
-          .class('grid w-full grid-cols-4 gap-x-4 gap-y-2 py-4 sm:grid-cols-8')
-          .children(smallCharts.map((props) => Sparkline(h, { key: props.id, props })))
-      default:
-        return h.div
-          .class('mx-auto grid w-full max-w-2xl gap-3 py-4 sm:grid-cols-3')
-          .children(kpis.map((specimen) => kpiCard(h, specimen, indices[specimen.id] ?? null)))
-    }
+      .children(sparkline())
   },
 })

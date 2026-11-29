@@ -111,6 +111,7 @@ export const InputMessage = Html.component({
         .children(
           InputMessageAttachments(h, {
             files: p.files ?? [],
+            shape: shape.variant,
             disabled: p.disabled === true,
             onRemove: (id) =>
               Message.Forward({ event: InputMessageEvents.RemoveFileRequested({ id }) }),
@@ -230,11 +231,14 @@ export const InputMessage = Html.component({
                           .attr('aria-hidden', 'true')
                           .class('block h-3 w-3 rounded-[3px] bg-current')
                       : h.svg
+                          .class(compact ? 'block size-[15px]!' : 'block size-[19px]!')
                           .attrs({
                             viewBox: '0 0 24 24',
                             fill: 'none',
                             stroke: 'currentColor',
-                            'stroke-width': '2',
+                            'stroke-width': '1.5',
+                            'stroke-linecap': 'round',
+                            'stroke-linejoin': 'round',
                             'aria-hidden': 'true',
                             width: compact ? '15' : '19',
                             height: compact ? '15' : '19',
@@ -314,7 +318,10 @@ export const InputMessage = Html.component({
                     .trigger(h.button)
                     .attr('aria-label', 'Attach files')
                     .class(
-                      'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-hover outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
+                      cn(
+                        'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-hover outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
+                        p.fileTrigger === 'focus-only' && 'sr-only focus-visible:not-sr-only',
+                      ),
                     )
                     .children(
                       h.svg

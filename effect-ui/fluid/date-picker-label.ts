@@ -41,7 +41,9 @@ export function datePickerLabelSizer<Msg>(
         .class('inline-grid')
         .children(
           [...new Set(values)].map((value) =>
-            h.span.class('col-start-1 row-start-1').children(value),
+            h.span
+              .class('col-start-1 row-start-1 [text-box:trim-both_cap_alphabetic]')
+              .children(value),
           ),
         )
     })

@@ -4,6 +4,7 @@ import type { ComboboxProps, ComboboxEvents } from '@effect/ui-kit/Combobox'
 import type { View } from '@effect/ui'
 import type { Html } from '@effect/ui/html'
 import { ComboboxChipFocus } from './combobox-focus.js'
+import { ScrollArea } from './scroll-area.js'
 import { sizeMap } from './lib/size.js'
 import { shapeMap } from './lib/shape.js'
 import { cn } from './lib/utils.js'
@@ -40,8 +41,8 @@ export type ComboboxOptions<Msg, R = never> = View.Child.Options<
     readonly variant?: 'bordered' | 'borderless'
     readonly clearable?: boolean
     readonly emptyText?: string
-    readonly leading?: View.Content<Msg, R>
-    readonly renderIcon?: (item: ComboboxProps['items'][number]) => View.Content<Msg, R>
+    readonly leading?: View.Content<Msg, R> | undefined
+    readonly renderIcon?: (item: ComboboxProps['items'][number]) => View.Content<Msg, R> | undefined
   }
 
 /** Store all native requests in the parent: open, inputValue and value are controlled. */
@@ -50,28 +51,34 @@ export function Combobox<Msg, R = never>(h: Html.H<Msg>, options: ComboboxOption
   const shape = shapeMap[options.shape ?? 'rounded']
   const errorId = `${options.props.id ?? options.key ?? 'fluid-combobox'}-error`
   const invalid = options.invalid === true || !!options.error
-  const icon = (path: string) =>
+  const compact = size.variant === 'compact'
+  const icon = (path: string, width = size.icon, strokeWidth = '1.5') =>
     h.svg
       .attrs({
-        width: String(size.icon),
-        height: String(size.icon),
+        width: String(width),
+        height: String(width),
         viewBox: '0 0 24 24',
         fill: 'none',
         stroke: 'currentColor',
-        'stroke-width': '1.5',
+        'stroke-width': strokeWidth,
         'stroke-linecap': 'round',
         'aria-hidden': 'true',
       })
       .children(h.path.attr('d', path))
   const fieldButton = cn(
     'flex shrink-0 items-center justify-center text-muted-foreground outline-none transition-colors duration-80 hover:text-foreground focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
-    size.variant === 'compact' ? 'size-5' : 'size-6',
-    shape.input,
+    compact ? 'size-5' : 'size-6',
+    options.shape === 'sharp'
+      ? 'rounded-[1px]'
+      : options.shape === 'pill'
+        ? 'rounded-full'
+        : 'rounded-md',
   )
   return NativeCombobox(h, {
     ...options,
     props: { modal: false, sideOffset: 4, highlightItemOnHover: false, ...options.props },
     view: (parts) => {
+      const selected = new Set(parts.selectedItems.map(({ value }) => value))
       const input = parts
         .input(h.input)
         .attrs({
@@ -119,11 +126,20 @@ export function Combobox<Msg, R = never>(h: Html.H<Msg>, options: ComboboxOption
                   ? '!items-start min-h-7 py-1'
                   : '!items-start min-h-9 py-1.5'
                 : size.control,
-              invalid && 'ring-destructive/50',
+              invalid &&
+                'ring-destructive/50 hover:ring-destructive/50 focus-within:ring-destructive/50',
             ),
           )
           .children(
-            options.leading,
+            options.leading &&
+              h.span
+                .class(
+                  cn(
+                    'inline-flex shrink-0 items-center text-muted-foreground transition-colors group-focus-within:text-foreground',
+                    options.props.multiple && (compact ? 'h-5' : 'h-6'),
+                  ),
+                )
+                .children(options.leading),
             options.props.multiple
               ? parts
                   .chips(h.div)
@@ -158,22 +174,26 @@ export function Combobox<Msg, R = never>(h: Html.H<Msg>, options: ComboboxOption
                             .attr('aria-label', `Remove ${item.label}`)
                             .class(
                               cn(
-                                'inline-flex shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-active hover:text-foreground',
+                                'relative inline-flex shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-active hover:text-foreground before:absolute before:-inset-0.5',
                                 size.variant === 'compact' ? 'size-4' : 'size-5',
                               ),
                             )
-                            .children(icon('M18 6 6 18M6 6l12 12')),
+                            .children(icon('M18 6 6 18M6 6l12 12', compact ? 10 : 12, '2')),
                         ),
                     ),
                     h.span.class('flex min-w-6 max-w-full flex-auto').children(input),
                   )
               : input,
             options.clearable !== false &&
-              parts
-                .clear({ element: h.button })
-                ?.attrs({ 'aria-label': 'Clear selection', 'data-combo-clear': '' })
-                .class(fieldButton)
-                .children(icon('M6 6l12 12M6 18L18 6')),
+              h.span
+                .class(compact ? 'flex size-5 shrink-0' : 'flex size-6 shrink-0')
+                .children(
+                  parts
+                    .clear({ element: h.button })
+                    ?.attrs({ 'aria-label': 'Clear selection', 'data-combo-clear': '' })
+                    .class(fieldButton, 'hover:bg-hover active:bg-active')
+                    .children(icon('M6 6l12 12M6 18L18 6')),
+                ),
             parts
               .trigger(h.button)
               .attrs({ 'aria-label': 'Toggle options', 'data-combo-toggle': '' })
@@ -191,46 +211,78 @@ export function Combobox<Msg, R = never>(h: Html.H<Msg>, options: ComboboxOption
                 'data-fluid-combobox-panel': '',
                 'data-reduced-motion': options.reducedMotion ?? 'user',
               })
-              .class(panelClass(options))
+              .class(
+                cn(
+                  panelClass(options),
+                  'max-h-[min(300px,var(--available-height))] overflow-hidden p-0',
+                  options.contentClassName,
+                ),
+              )
               .children(
-                parts
-                  .empty(h.div)
-                  .attr('data-fluid-empty-results', '')
-                  .class(
-                    cn('text-center text-muted-foreground [&:not(:empty)]:py-6 px-3', size.text),
-                  )
-                  .children(options.emptyText ?? 'No results found.'),
-                parts
-                  .list(h.div)
-                  .attr('aria-label', options.ariaLabel)
-                  .children(
-                    parts.items.map((item) =>
-                      parts
-                        .item({ element: h.div, value: item.value })
-                        .attr('data-combo-value', item.value)
-                        .class(rowClass(options))
-                        .children(
-                          options.renderIcon?.(item),
-                          h.span
-                            .class(
-                              'flex-1 min-w-0 truncate [text-box:trim-both_cap_alphabetic] py-1 -my-1',
-                            )
-                            .children(item.label),
-                          h.span
-                            .class('shrink-0')
-                            .style({ width: `${size.icon}px` })
-                            .children(
-                              parts
-                                .itemIndicator({ element: h.span, value: item.value })
-                                ?.children(checkIcon(h, size.icon)),
-                            ),
+                ScrollArea(h, {
+                  key: 'combobox-scroll',
+                  shape: options.shape ?? 'rounded',
+                  fade: true,
+                  className: 'flex min-h-0 flex-1 flex-col',
+                  viewportClassName: 'min-h-0 flex-1 focus-visible:ring-0!',
+                  children: [
+                    parts
+                      .empty(h.div)
+                      .attr('data-fluid-empty-results', '')
+                      .class(
+                        cn(
+                          'text-center text-muted-foreground empty:absolute [&:not(:empty)]:py-6 px-3',
+                          size.text,
                         ),
-                    ),
-                  ),
+                      )
+                      .children(options.emptyText ?? 'No results found.'),
+                    parts
+                      .list(h.div)
+                      .attr('aria-label', options.ariaLabel)
+                      .class('relative flex flex-col gap-0.5 p-1 outline-none data-empty:p-0')
+                      .children(
+                        parts.items.map((item, index) => {
+                          const checked = options.props.multiple && selected.has(item.value)
+                          const previous = parts.items[index - 1]
+                          const next = parts.items[index + 1]
+                          return parts
+                            .item({ element: h.div, value: item.value })
+                            .attr('data-combo-value', item.value)
+                            .class(
+                              rowClass(options),
+                              checked &&
+                                previous &&
+                                selected.has(previous.value) &&
+                                'rounded-t-none! before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-0.5 before:bg-active',
+                              checked && next && selected.has(next.value) && 'rounded-b-none!',
+                            )
+                            .children(
+                              options.renderIcon?.(item),
+                              h.span
+                                .class(
+                                  'flex-1 min-w-0 truncate [text-box:trim-both_cap_alphabetic] py-1 -my-1',
+                                )
+                                .children(item.label),
+                              h.span
+                                .class('shrink-0')
+                                .style({ width: `${size.icon}px` })
+                                .children(
+                                  parts
+                                    .itemIndicator({ element: h.span, value: item.value })
+                                    ?.children(checkIcon(h, size.icon)),
+                                ),
+                            )
+                        }),
+                      ),
+                  ],
+                }),
               ),
           ),
         options.error &&
-          h.p.id(errorId).class(cn(size.text, 'text-destructive')).children(options.error),
+          h.p
+            .id(errorId)
+            .class(cn(size.type.caption, 'pl-3 text-destructive'))
+            .children(options.error),
       )
     },
   })

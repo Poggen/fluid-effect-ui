@@ -14,6 +14,8 @@ import {
 const Message = UiSchema.TaggedEnum({
   DensityChanged: { rtl: Schema.Boolean, columns: Schema.Number },
 })
+const densityButtonClass =
+  'inline-flex h-7 w-7 items-center justify-center rounded-full text-neutral-600 transition hover:bg-black/5 disabled:pointer-events-none disabled:opacity-30 ramka-dark:text-neutral-300 ramka-dark:hover:bg-white/10'
 const options = (rtl: boolean) =>
   ({
     loop: true,
@@ -91,17 +93,17 @@ export const PhotoExamples = Html.component({
           .attr('aria-label', rtl ? 'Photos app (RTL)' : 'Photos app')
           .children(
             h.h2
-              .class('mb-3 text-xl font-medium')
+              .class('mb-3 px-4 text-xl font-medium')
               .children(rtl ? 'Photos app (RTL)' : 'Photos app'),
             h.div
               .attrs({ dir: rtl ? 'rtl' : 'ltr' })
               .class(
-                'max-h-[calc(100svh-12rem)] overflow-y-auto overscroll-y-contain select-none bg-background',
+                'max-h-[calc(100svh-12rem)] overflow-y-auto overscroll-y-contain select-none bg-white ramka-dark:bg-black',
               )
               .children(
                 h.div
                   .class(
-                    'pointer-events-auto sticky top-0 z-30 flex shrink-0 items-center gap-3 border-b border-black/[0.06] bg-background px-4 py-2.5 dark:border-white/[0.08]',
+                    'pointer-events-auto sticky top-0 z-30 flex shrink-0 items-center gap-3 border-b border-black/[0.06] bg-white px-4 py-2.5 ramka-dark:border-white/[0.08] ramka-dark:bg-black',
                   )
                   .children(
                     h.div
@@ -109,35 +111,31 @@ export const PhotoExamples = Html.component({
                       .children(
                         h.span
                           .class(
-                            'text-[19px] font-bold leading-6 tracking-tight text-neutral-900 dark:text-neutral-50',
+                            'text-[19px] font-bold leading-6 tracking-tight text-neutral-900 ramka-dark:text-neutral-50',
                           )
                           .children('Library'),
                         h.span
                           .class(
-                            'text-[11px] font-medium leading-4 text-neutral-500 dark:text-neutral-400',
+                            'text-[11px] font-medium leading-4 text-neutral-500 ramka-dark:text-neutral-400',
                           )
                           .children('48 Photos · July 2024'),
                       ),
                     h.div.class('flex flex-1 items-center justify-end').children(
                       h.div
                         .class(
-                          'flex items-center gap-0.5 rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.09]',
+                          'flex items-center gap-0.5 rounded-full bg-black/[0.05] p-0.5 ramka-dark:bg-white/[0.09]',
                         )
                         .children(
                           h.button
                             .attrs({ type: 'button', 'aria-label': 'Smaller photos' })
                             .disabled(columns >= 10)
-                            .class(
-                              'inline-flex h-7 w-7 items-center justify-center rounded-full text-neutral-600 disabled:opacity-30',
-                            )
+                            .class(densityButtonClass)
                             .on('click', Message.DensityChanged({ rtl, columns: columns + 1 }))
                             .children(icon('minus')),
                           h.button
                             .attrs({ type: 'button', 'aria-label': 'Larger photos' })
                             .disabled(columns <= 2)
-                            .class(
-                              'inline-flex h-7 w-7 items-center justify-center rounded-full text-neutral-600 disabled:opacity-30',
-                            )
+                            .class(densityButtonClass)
                             .on('click', Message.DensityChanged({ rtl, columns: columns - 1 }))
                             .children(icon('plus')),
                         ),
@@ -241,7 +239,7 @@ export const PhotoExamples = Html.component({
                                 g
                                   .backdrop(h.div)
                                   .class(
-                                    'lightbox-demo-backdrop fixed inset-0 bg-white dark:bg-black',
+                                    'lightbox-demo-backdrop fixed inset-0 bg-white ramka-dark:bg-black',
                                   ),
                                 h.div
                                   .class(
@@ -328,7 +326,7 @@ export const PhotoExamples = Html.component({
                                     g
                                       .caption(h.div)
                                       .class(
-                                        'text-[13px] font-medium text-neutral-900 dark:text-neutral-50',
+                                        'text-[13px] font-medium text-neutral-900 ramka-dark:text-neutral-50',
                                       )
                                       .children(photoMedia[g.index]?.caption ?? ''),
                                     g

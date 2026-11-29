@@ -13,7 +13,7 @@ import { CommandMenuDialog } from '@effect-ui-visuals/fluid/command-menu-dialog'
 import { Elevated } from '@effect-ui-visuals/fluid/elevated'
 import { Select } from '@effect-ui-visuals/fluid/select'
 import { shapeMap } from '../../fluid/lib/shape'
-import { Schema } from 'effect'
+import { Effect, Schema } from 'effect'
 import { Appearance } from './preferences'
 import { makePlaygroundPreset } from './playground-presets'
 import { Examples } from './examples'
@@ -39,6 +39,7 @@ const plain: ReadonlyArray<CommandMenuItem> = items.map(({ value, label, group, 
   ...(disabled ? { disabled } : {}),
 }))
 const Variant = Schema.Literals([
+  'gallery',
   'playground',
   'basic',
   'details',
@@ -139,6 +140,7 @@ CommandMenuDialog(h, {
 })`,
 })
 const Message = UiSchema.TaggedEnum({
+  PlatformRead: { mac: Schema.Boolean },
   Restored: { config: PresetConfig },
   Queried: { query: Schema.String },
   Picked: { value: Schema.String },
@@ -150,6 +152,21 @@ const Message = UiSchema.TaggedEnum({
   ShortcutChanged: { shortcut: Shortcut },
 })
 
+const ReadCommandPlatform = Mount.make('Showcase/CommandPlatform', {}, (node: HTMLDivElement) =>
+  Effect.sync(() => {
+    const navigator = node.ownerDocument.defaultView?.navigator
+    const platform = navigator && 'userAgentData' in navigator ? navigator.userAgentData : undefined
+    const uaPlatform =
+      typeof platform === 'object' &&
+      platform !== null &&
+      'platform' in platform &&
+      typeof platform.platform === 'string'
+        ? platform.platform
+        : navigator?.platform
+    return Message.PlatformRead({ mac: /mac|iphone|ipad|ipod/i.test(uaPlatform ?? '') })
+  }),
+)
+
 export const CommandSpecimen = Html.component({
   name: 'Showcase.CommandSpecimen',
   props: Schema.Struct({
@@ -159,6 +176,7 @@ export const CommandSpecimen = Html.component({
   }),
   slots: ['desktopPreferences'],
   model: Schema.Struct({
+    mac: Schema.Boolean,
     query: Schema.String,
     selected: Schema.String,
     dialog: Schema.NullOr(Schema.Literals(['shortcut', 'plain'])),
@@ -172,6 +190,7 @@ export const CommandSpecimen = Html.component({
   message: Message,
 }).make({
   init: () => ({
+    mac: true,
     query: '',
     selected: '',
     dialog: null,
@@ -190,6 +209,7 @@ export const CommandSpecimen = Html.component({
     },
   }),
   update: {
+    PlatformRead: ($, { mac }) => $.evolve({ mac }),
     Restored: ($, { config }) => $.evolve({ ...config, dialog: null, openFilter: null, query: '' }),
     Queried: ($, { query }) => $.evolve({ query }),
     Picked: ($, { value }) => $.evolve({ selected: value, dialog: null }),
@@ -201,16 +221,20 @@ export const CommandSpecimen = Html.component({
       $.evolve({ controls: { ...$.model.controls, [key]: value } }),
     ShortcutChanged: ($, { shortcut }) => $.evolve({ shortcut, openFilter: null }),
   },
-  view: (h, { query, selected, dialog, tab, type, sort, openFilter, shortcut, controls }) => {
+  view: (h, { mac, query, selected, dialog, tab, type, sort, openFilter, shortcut, controls }) => {
     const config = { controls, shortcut }
     const { appearance, variant } = h.props
     const { shape, size } = appearance
     const playground = variant === 'playground'
+    const gallery = variant === 'gallery'
     const withTabs = variant === 'tabs' || variant === 'footer' || (playground && controls.tabs)
     const withFilters = variant === 'filters' || (playground && controls.filters)
     const withFooter = variant === 'footer' || (playground && controls.footer)
     const withSuggestions =
-      variant === 'footer' || variant === 'suggestions' || (playground && controls.suggestions)
+      gallery ||
+      variant === 'footer' ||
+      variant === 'suggestions' ||
+      (playground && controls.suggestions)
     const allItems: ReadonlyArray<CommandMenuItem> =
       variant === 'basic' ? plain : playground ? displayItems(controls) : items
     const filtered = allItems.filter(
@@ -251,6 +275,7 @@ export const CommandSpecimen = Html.component({
       },
       shape,
       size,
+      mac,
       ariaLabel: 'Available commands',
       placeholder: 'Type a command or search…',
       emptyText: 'No results.',
@@ -266,7 +291,7 @@ export const CommandSpecimen = Html.component({
         ? { tabs: { value: tab, items: tabs, onSelected: (value) => Message.Tabbed({ value }) } }
         : {}),
       ...(withFooter
-        ? { footer: (activeItem) => CommandMenuFooter(h, { size, activeItem, withTabs }) }
+        ? { footer: (activeItem) => CommandMenuFooter(h, { size, mac, activeItem, withTabs }) }
         : {}),
       renderIcon: ({ value }) => {
         const icon = items.find((item) => item.value === value)?.icon ?? 'plus'
@@ -320,7 +345,7 @@ export const CommandSpecimen = Html.component({
                 ariaLabel: playground ? 'Open as a dialog' : 'Open command menu',
                 children: [
                   playground ? 'Open as a dialog' : 'Open',
-                  CommandMenuShortcut(h, { keys: combination, className: 'ml-1' }),
+                  CommandMenuShortcut(h, { keys: combination, mac, className: 'ml-1' }),
                 ],
               }
             : { variant: 'ghost', children: ['Open, no shortcut'] },
@@ -334,7 +359,7 @@ export const CommandSpecimen = Html.component({
           ...(playground && withFooter
             ? {
                 footer: (activeItem: CommandMenuItem | undefined) =>
-                  CommandMenuFooter(h, { size, activeItem, withTabs, inDialog: true }),
+                  CommandMenuFooter(h, { size, mac, activeItem, withTabs, inDialog: true }),
               }
             : {}),
           key: id + '-' + kind,
@@ -354,7 +379,7 @@ export const CommandSpecimen = Html.component({
       className:
         'flex w-full min-w-0 flex-col overflow-hidden ' +
         shapeMap[shape].container +
-        (playground ? ' max-h-[400px]' : ' max-h-[360px]'),
+        (gallery ? ' max-h-[440px]' : playground ? ' max-h-[400px]' : ' max-h-[360px]'),
       children: () => [CommandMenu(h, menu)],
     })
     const preview = playground
@@ -396,6 +421,7 @@ export const CommandSpecimen = Html.component({
         ),
       )
     const previewPanel = h.div
+      .onMount(ReadCommandPlatform({}))
       .class(
         'flex w-full min-w-0 flex-col items-center ' +
           (playground ? 'max-w-[560px]' : 'max-w-[520px]'),

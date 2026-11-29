@@ -1,11 +1,7 @@
 /* Generated from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. */
 :root,
-.light {
-  --checker-a: #bbbbbb;
-  --checker-b: #ffffff;
-}
-
+.light,
 .dark {
-  --checker-a: #1f1f1f;
-  --checker-b: #2a2a2a;
+  --checker-a: light-dark(#bbbbbb, #1f1f1f);
+  --checker-b: light-dark(#ffffff, #2a2a2a);
 }

@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './upstream-type-scale.css';
+@import './chart-docs-colors.css';
 @import '@effect-ui-visuals/fluid/styles.css';
 @import '@effect-ui-visuals/charts/styles.css';
 @import '@effect-ui-visuals/ramka/styles.css';

@@ -1,13 +1,21 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
 import type { Html } from '@effect/ui/html'
 import { InputMessageEvents, type MessageFile, type QueuedMessage } from './input-message-domain.js'
+import { nestedRadius, shapeMap, type ShapeVariant } from './lib/shape.js'
 import { sizeMap, type SizeVariant } from './lib/size.js'
 import { fontWeights } from './lib/font-weight.js'
 import { cn } from './lib/utils.js'
 
+/** Image previews are caller-provided references. The composer never opens or retains file bytes. */
+export function attachmentPreviewUrl(file: MessageFile) {
+  const value = file.previewUrl?.trim()
+  return value !== undefined && /^(https?:\/\/|\/(?![/\\]))/i.test(value) ? value : undefined
+}
+
 export interface InputMessageAttachmentProps<Msg> {
   readonly files: ReadonlyArray<MessageFile>
   readonly disabled: boolean
+  readonly shape?: ShapeVariant
   readonly onRemove: (id: string) => NoInfer<Msg>
 }
 /** Plain metadata chips; no browser File or object URL is retained by a view. */
@@ -19,26 +27,53 @@ export function InputMessageAttachments<Msg>(
     props.files.length > 0 &&
     h.ul
       .attr('aria-label', 'Attachments')
-      .class('flex flex-wrap items-center gap-2 p-0 m-0 list-none')
+      .class(
+        cn(
+          'flex flex-wrap items-center gap-2 p-0 m-0 list-none',
+          props.files.some((file) => attachmentPreviewUrl(file) !== undefined) && 'pb-1',
+        ),
+      )
       .children(
-        props.files.map((file) =>
-          h.li
+        props.files.map((file) => {
+          const preview = attachmentPreviewUrl(file)
+          const tile = preview !== undefined
+          return h.li
             .key(file.id)
             .class(
-              'relative shrink-0 cursor-default group/tile flex items-center gap-1.5 rounded-lg bg-muted pl-2 pr-1 py-1 text-[length:var(--fs-caption,12px)]',
+              cn(
+                'relative shrink-0 cursor-default group/tile',
+                tile
+                  ? 'size-20'
+                  : 'flex items-center gap-1.5 rounded-lg bg-muted pl-2 pr-1 py-1 text-[length:var(--fs-caption,12px)]',
+              ),
             )
             .children(
-              h.span.class('max-w-40 truncate').children(file.name),
+              tile
+                ? h.img
+                    .attrs({ src: preview, alt: file.name, width: '80', height: '80' })
+                    .class(
+                      'block size-20 object-cover object-top outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10',
+                    )
+                    .style({
+                      borderRadius:
+                        nestedRadius(shapeMap[props.shape ?? 'rounded'].containerRadius, 8) + 'px',
+                    })
+                : h.span.class('max-w-40 truncate').children(file.name),
               h.button
                 .attrs({ type: 'button', 'aria-label': `Remove ${file.name}` })
                 .disabled(props.disabled)
                 .class(
-                  'relative shrink-0 flex h-5 w-5 items-center justify-center rounded-full before:absolute before:-inset-1.5 text-muted-foreground hover:text-foreground hover:bg-hover cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
+                  cn(
+                    'flex h-5 w-5 shrink-0 items-center justify-center rounded-full before:absolute before:-inset-1.5 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
+                    tile
+                      ? 'absolute top-1 right-1 bg-neutral-900 text-white transition-opacity duration-80 pointer-fine:pointer-events-none pointer-fine:opacity-0 group-hover/tile:pointer-events-auto group-hover/tile:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 motion-reduce:transition-none'
+                      : 'relative text-muted-foreground hover:text-foreground hover:bg-hover',
+                  ),
                 )
                 .on('click', props.onRemove(file.id))
                 .children('×'),
-            ),
-        ),
+            )
+        }),
       )
   )
 }

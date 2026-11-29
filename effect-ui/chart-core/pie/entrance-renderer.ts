@@ -15,6 +15,7 @@ export function createPieEntranceRenderer() {
   let geometry: Geometry | undefined
   let props: PieChartProps | undefined
   let hovered: number | null = null
+  let reducedMotion = false
   const hoverListeners = new Set<() => void>()
   const currentGeometry = () => geometry
 
@@ -39,6 +40,7 @@ export function createPieEntranceRenderer() {
       progress,
       complete,
       delay,
+      reducedMotion,
       initialFilter,
       stop: constUndefined,
       draw: () => {
@@ -48,7 +50,7 @@ export function createPieEntranceRenderer() {
           return
         }
 
-        state.path.style.filter = state.initialFilter
+        state.path.style.filter = reducedMotion ? filterOf(state.row) : state.initialFilter
         const hot = hovered === state.row.sliceIndex
         const targetRadius = current.outerRadius + (hot ? state.row.offset : 0)
         grow?.retarget(targetRadius)
@@ -89,12 +91,13 @@ export function createPieEntranceRenderer() {
       state.draw()
     })
 
-    const controls = row.animate
-      ? animateSingleValue(progress, 1, {
-          ...mountProgressOptions(enterTransition),
-          delay,
-        })
-      : undefined
+    const controls =
+      row.animate && !complete
+        ? animateSingleValue(progress, 1, {
+            ...mountProgressOptions(enterTransition),
+            delay,
+          })
+        : undefined
 
     state.stop = () => {
       controls?.stop()
@@ -172,6 +175,7 @@ export function createPieEntranceRenderer() {
 
           const sameComponent =
             prior !== undefined &&
+            prior.reducedMotion === reducedMotion &&
             prior.row.animate === row.animate &&
             (prior.row.effect === 'grow') === (row.effect === 'grow')
 
@@ -193,7 +197,7 @@ export function createPieEntranceRenderer() {
             row,
             path,
             delay,
-            !row.animate || (sameComponent && prior.complete),
+            !row.animate || (prior?.complete === true && (sameComponent || prior.reducedMotion)),
             geometry.outerRadius,
             props.enterTransition,
             retainedFilter(prior, row, sameComponent),
@@ -243,10 +247,16 @@ export function createPieEntranceRenderer() {
         listener()
       }
     },
-    configure(nextGeometry: Geometry, nextProps: PieChartProps, focused: number | null) {
+    configure(
+      nextGeometry: Geometry,
+      nextProps: PieChartProps,
+      focused: number | null,
+      reduce = false,
+    ) {
       geometry = nextGeometry
       props = nextProps
       hovered = focused
+      reducedMotion = reduce
     },
   }
 }

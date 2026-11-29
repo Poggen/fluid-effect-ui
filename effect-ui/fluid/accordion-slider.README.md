@@ -44,8 +44,9 @@ Accordion options: `multiple`, `disabled`, `keepMounted`, `hiddenUntilFound`,
 `disabled`. Set `highlight: 'trigger'` to keep the panel background clear and
 move a single tint between trigger rows. Set `collapsible: false` to keep the
 last expanded item open. Supply the initial open value when an item must always
-be expanded. Native Enter/Space buttons and normal Tab order follow the current
-APG pattern. Use `AccordionHeadless` and `AccordionItem` for custom headings,
+be expanded. Enter and Space activate the native buttons. Tab follows the
+normal focus order. Arrow Up and Down cycle through enabled triggers, and Home
+and End jump to the first and last enabled trigger. Use `AccordionHeadless` and `AccordionItem` for custom headings,
 arbitrary part attributes or the native `Toggled` reason
 (`trigger`/`find-in-page`).
 

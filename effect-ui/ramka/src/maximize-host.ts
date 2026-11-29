@@ -17,6 +17,7 @@ export type MaximizeFact =
 /** Physical resource only: accepted visibility belongs to the native component. */
 export function attachMaximize(root: HTMLElement, emit: (fact: MaximizeFact) => void) {
   const doc = root.ownerDocument
+  const view = doc.defaultView
   const dialog = root.querySelector('dialog[data-ramka-maximize-content]')
   const stage = root.querySelector('[data-ramka-maximize-stage]')
   if (!(dialog instanceof HTMLDialogElement) || !(stage instanceof HTMLElement))
@@ -28,6 +29,13 @@ export function attachMaximize(root: HTMLElement, emit: (fact: MaximizeFact) => 
   let controller: AbortController | undefined
   let opener: HTMLElement | null = null
   let guards: ReturnType<typeof attachBrowserGuards> | undefined
+  const focusTrigger = (event: MouseEvent) => {
+    const target = event.target
+    if (event.defaultPrevented || !(target instanceof Element) || !root.contains(target)) return
+    const trigger = target.closest<HTMLButtonElement>('button[data-ramka-maximize-trigger]')
+    if (trigger?.closest('[data-ramka-maximize]') !== root || trigger === doc.activeElement) return
+    trigger.focus({ preventScroll: true })
+  }
   const cancel = (event: Event) => {
     event.preventDefault()
     emit({ _tag: 'Dismissed' })
@@ -71,6 +79,8 @@ export function attachMaximize(root: HTMLElement, emit: (fact: MaximizeFact) => 
     restoreFocus()
     emit({ _tag: 'Dismissed' })
   }
+  // WebKit can skip button focus. Run before Effect UI dispatches the click on document capture.
+  view?.addEventListener('click', focusTrigger, true)
   dialog.addEventListener('cancel', cancel)
   dialog.addEventListener('close', closed)
   if (!nativeLightDismiss) dialog.addEventListener('click', backdropClicked)
@@ -125,8 +135,7 @@ export function attachMaximize(root: HTMLElement, emit: (fact: MaximizeFact) => 
           panel: dialog,
           commit,
           signal: active.signal,
-          reducedMotion:
-            doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches ?? false,
+          reducedMotion: view?.matchMedia('(prefers-reduced-motion: reduce)').matches ?? false,
           options: { viewTransition: state.viewTransition ?? true },
         })
         .then(
@@ -154,6 +163,7 @@ export function attachMaximize(root: HTMLElement, emit: (fact: MaximizeFact) => 
       controller?.abort()
       morph.dispose()
       unlock()
+      view?.removeEventListener('click', focusTrigger, true)
       dialog.removeEventListener('cancel', cancel)
       dialog.removeEventListener('close', closed)
       if (!nativeLightDismiss) dialog.removeEventListener('click', backdropClicked)

@@ -2,25 +2,40 @@ import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { AccordionDemos } from './display-accordion-demos'
 import { CheckboxGroup } from '@effect-ui-visuals/fluid/checkbox-group'
-import { Dropdown } from '@effect-ui-visuals/fluid/dropdown'
+import { DropdownInline } from '@effect-ui-visuals/fluid/dropdown'
 import { Select } from '@effect-ui-visuals/fluid/select'
+import { sizeMap } from '../../fluid/lib/size'
 import { Schema } from 'effect'
+import { overlayIcon } from './dropdown-fixtures'
 import { Appearance } from './preferences'
 
 const MenuMessage = UiSchema.TaggedEnum({
   OpenChanged: { open: Schema.Boolean },
   Picked: { value: Schema.String },
 })
+const roles = ['Owner', 'Editor', 'Viewer', 'Guest']
+const galleryMenuItems = [
+  { value: 'spring', icon: 'circle', label: 'Spring animations' },
+  { value: 'fluid-hover', icon: 'star', label: 'Fluid hover' },
+  { value: 'weight', icon: 'plus', label: 'Font weight shifts' },
+  { value: 'a11y', icon: 'heart', label: 'Accessible by default' },
+  { value: 'primitives', icon: 'check', label: 'Radix or Base UI' },
+  { value: 'clarity', icon: 'brain', label: 'Functional clarity' },
+]
 export const MenuDemos = Html.component({
   name: 'Showcase.MenuDemos',
   props: Schema.Struct({ kind: Schema.Literals(['select', 'dropdown']), appearance: Appearance }),
   model: Schema.Struct({ open: Schema.Boolean, value: Schema.NullOr(Schema.String) }),
   message: MenuMessage,
 }).make({
-  init: () => ({ open: false, value: null }),
+  init: ({ props }) => ({ open: false, value: props.kind === 'select' ? 'Viewer' : 'spring' }),
   update: {
     OpenChanged: ($, { open }) => $.evolve({ open }),
-    Picked: ($, { value }) => $.evolve({ value, open: false }),
+    Picked: ($, { value }) =>
+      $.evolve({
+        open: false,
+        value: $.props.kind === 'dropdown' && $.model.value === value ? null : value,
+      }),
   },
   view: (h, { open, value }) => {
     const {
@@ -32,23 +47,18 @@ export const MenuDemos = Html.component({
       RequestedClose: () => MenuMessage.OpenChanged({ open: false }),
       Settled: () => undefined,
     }
-    return h.div.class('space-y-5').children(
+    return h.div.class('mx-auto w-full min-w-0 max-w-[280px]').children(
       kind === 'select'
         ? Select(h, {
-            key: 'color',
-            ariaLabel: 'Color',
+            key: 'role',
+            ariaLabel: 'Role',
             shape,
             size,
             props: {
               open,
               value,
-              placeholder: 'Choose a color',
-              items: [
-                { value: 'red', label: 'Red' },
-                { value: 'green', label: 'Green' },
-                { value: 'blue', label: 'Blue' },
-                { value: 'gray', label: 'Gray', disabled: true },
-              ],
+              placeholder: 'Select role...',
+              items: roles.map((role) => ({ value: role, label: role })),
             },
             onEmit: {
               ...listen,
@@ -56,30 +66,26 @@ export const MenuDemos = Html.component({
                 typeof value === 'string' ? MenuMessage.Picked({ value }) : undefined,
             },
           })
-        : Dropdown(h, {
-            key: 'actions',
-            ariaLabel: 'Actions',
-            trigger: 'Actions',
+        : DropdownInline(h, {
+            key: 'features',
+            ariaLabel: 'Features menu',
             shape,
             size,
-            props: {
-              open,
-              items: [
-                { value: 'rename', label: 'Rename' },
-                { value: 'copy', label: 'Duplicate' },
-                { value: 'archive', label: 'Archive' },
-              ],
-            },
-            onEmit: {
-              ...listen,
-              Highlighted: () => undefined,
-              RequestedQuery: () => undefined,
-              Picked: ({ value }) => MenuMessage.Picked({ value }),
-            },
+            fluidHover: true,
+            className: 'w-full',
+            sections: [
+              {
+                items: galleryMenuItems.map((item) => ({ ...item, checked: item.value === value })),
+              },
+            ],
+            leading: (item) =>
+              overlayIcon(
+                h,
+                galleryMenuItems.find((candidate) => candidate.value === item.value)?.icon ?? '',
+                sizeMap[size].icon,
+              ),
+            onPicked: (value) => MenuMessage.Picked({ value }),
           }),
-      h.output
-        .class('block text-sm text-muted-foreground')
-        .children(value ? 'Selected ' + value : ''),
     )
   },
 })
@@ -135,7 +141,7 @@ export const GroupDemos = Html.component({
           size,
           onChangeRequested: changed,
           items: gallery ? checkboxFeatures : checkboxFruits,
-          ...(gallery ? { className: 'max-w-[220px]' } : {}),
+          ...(gallery ? { className: 'mx-auto max-w-[220px]' } : {}),
         })
   },
 })

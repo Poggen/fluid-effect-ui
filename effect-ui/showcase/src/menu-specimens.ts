@@ -30,35 +30,6 @@ const zones = [
   '(UTC+10) Sydney',
   '(UTC+12) Auckland',
 ]
-function themeIcon<Msg>(h: Html.H<Msg>, theme: string) {
-  return h.svg
-    .attrs({
-      width: '16',
-      height: '16',
-      viewBox: '0 0 24 24',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-width': '1.5',
-      'stroke-linecap': 'round',
-      'stroke-linejoin': 'round',
-      'aria-hidden': 'true',
-    })
-    .children(
-      theme === 'Light'
-        ? h.circle.attrs({ cx: '12', cy: '12', r: '4' })
-        : theme === 'Dark'
-          ? h.path.attr('d', 'M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z')
-          : h.rect.attrs({ x: '3', y: '3', width: '18', height: '13', rx: '2' }),
-      theme === 'Light'
-        ? h.path.attr(
-            'd',
-            'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
-          )
-        : theme === 'System'
-          ? h.path.attr('d', 'M8 21h8m-4-5v5')
-          : null,
-    )
-}
 export const MenuSpecimen = Html.component({
   name: 'Showcase.MenuSpecimen',
   props: Schema.Struct({
@@ -78,6 +49,7 @@ export const MenuSpecimen = Html.component({
       appearance: { shape, size },
       variant,
     } = h.props
+    const icon = (name: string) => overlayIcon(h, name, size === 'compact' ? 14 : 16)
     const listen = {
       RequestedOpen: () => Message.Opened({ open: true }),
       RequestedClose: () => Message.Opened({ open: false }),
@@ -94,7 +66,11 @@ export const MenuSpecimen = Html.component({
               ? ['Admin', 'Editor', 'Viewer']
               : variant === 'disabled'
                 ? ['Available', 'Unavailable', 'Available again']
-                : fruits
+                : variant === 'bordered' || variant === 'borderless'
+                  ? fruits.slice(0, 3)
+                  : variant === 'disabled-trigger'
+                    ? fruits.slice(0, 1)
+                    : fruits
     ).map((label) => ({ value: label, label, disabled: label === 'Unavailable' }))
     return Select(h, {
       key: 'select-' + variant,
@@ -120,23 +96,26 @@ export const MenuSpecimen = Html.component({
             ? 'Select a fruit…'
             : variant === 'scrollable'
               ? 'Select timezone…'
-              : variant === 'error'
-                ? 'Select a role…'
-                : variant === 'disabled-trigger'
-                  ? 'Disabled'
-                  : variant === 'disabled'
-                    ? 'Some disabled…'
-                    : variant === 'borderless'
-                      ? 'Borderless'
-                      : 'Bordered',
+              : variant === 'groups'
+                ? 'Settings…'
+                : variant === 'error'
+                  ? 'Select a role…'
+                  : variant === 'disabled-trigger'
+                    ? 'Disabled'
+                    : variant === 'disabled'
+                      ? 'Some disabled…'
+                      : variant === 'borderless'
+                        ? 'Borderless'
+                        : 'Bordered',
         items,
       },
       ...(variant === 'icons'
-        ? {
-            leading: themeIcon(h, value ?? 'System'),
-            renderIcon: (item: { label: string }) => themeIcon(h, item.label),
-          }
-        : {}),
+        ? { leading: icon(value ?? 'System'), renderIcon: ({ label }) => icon(label) }
+        : variant === 'groups'
+          ? { renderIcon: ({ label }) => icon(label) }
+          : variant === 'scrollable'
+            ? { leading: icon('Globe') }
+            : {}),
       onEmit: {
         ...listen,
         Picked: ({ value }) => (typeof value === 'string' ? Message.Picked({ value }) : undefined),
@@ -174,6 +153,9 @@ export const ContextTargetSpecimen = Html.component({
         ariaLabel: 'File actions',
         shape: h.props.appearance.shape,
         size: h.props.appearance.size,
+        contentClassName: 'w-48',
+        leading: ({ label }) =>
+          overlayIcon(h, label, h.props.appearance.size === 'compact' ? 14 : 16),
         trigger: 'Files',
         props: {
           open,
@@ -193,7 +175,7 @@ export const ContextTargetSpecimen = Html.component({
                     'data-menu-open': open && file === name ? '' : undefined,
                   })
                   .class(
-                    'select-none rounded-md px-2 py-1.5 text-sm outline-none hover:bg-hover focus-visible:bg-hover data-[menu-open]:bg-hover',
+                    'select-none rounded-md px-2 py-1.5 text-site-body outline-none hover:bg-hover focus-visible:bg-hover data-[menu-open]:bg-hover',
                   )
                   .children(name),
               ),
@@ -208,7 +190,7 @@ export const ContextTargetSpecimen = Html.component({
       }),
       h.output
         .attr('aria-live', 'polite')
-        .class('h-5 text-sm text-muted-foreground')
+        .class('h-5 text-site-caption text-muted-foreground')
         .children(last || ' '),
     ),
 })
@@ -266,7 +248,7 @@ export const ContextUsageSpecimen = Html.component({
       .class(
         keyboard
           ? 'flex w-full max-w-sm flex-col gap-2'
-          : 'flex w-full max-w-sm flex-col gap-2 pb-12',
+          : 'flex w-full max-w-sm flex-col gap-2 pb-10',
       )
       .on('mouseenter', UsageMessage.Engaged())
       .children(
@@ -286,7 +268,7 @@ export const ContextUsageSpecimen = Html.component({
                 .attr('aria-label', label)
                 .on('focus', UsageMessage.Engaged())
                 .class(
-                  'grid h-40 select-none place-items-center rounded-lg border border-dashed border-border text-sm text-muted-foreground',
+                  'grid h-40 select-none place-items-center rounded-lg border border-dashed border-border text-site-body text-muted-foreground',
                 )
                 .children(keyboard ? 'Focus here, then press Shift + F10' : 'Right-click here'),
             renderRows: (parts, row) => [
@@ -318,7 +300,7 @@ export const ContextUsageSpecimen = Html.component({
             h.div
               .attrs({ 'aria-hidden': 'true', inert: '' })
               .class(
-                'pointer-events-none absolute left-1/2 top-24 z-10 w-56 max-w-full max-sm:left-auto max-sm:right-0',
+                'pointer-events-none absolute left-[clamp(0px,50%,calc(100%_-_14rem))] top-24 z-10 w-56 max-w-full max-sm:left-auto max-sm:right-0',
               )
               .children(
                 DropdownInline(h, {
@@ -335,7 +317,7 @@ export const ContextUsageSpecimen = Html.component({
         ),
         h.output
           .attr('aria-live', 'polite')
-          .class('h-5 text-xs text-muted-foreground')
+          .class('h-5 text-site-caption text-muted-foreground')
           .children(last ? 'Chose ' + last : ' '),
       )
   },
