@@ -180,7 +180,7 @@ for (const [name, launch, options] of [
         await lightboxDocs.focus()
         await expect(lightboxDocs).toBeFocused()
         await expect(line).not.toBeInViewport()
-        await expect(linePreview).toHaveCount(0)
+        await linePreview.waitFor({ state: 'detached' })
         await line.scrollIntoViewIfNeeded()
         await linePreview.locator('[data-chart-surface] svg[role="img"]').waitFor()
         const input = gallery.locator('[data-component="fluid/input"]').getByRole('textbox')
