@@ -59,8 +59,12 @@ for (const [name, launcher, options] of [
         window.themeTransitions = 0
         if (start) {
           document.startViewTransition = (options) => {
-            if (options?.types?.includes('theme-change')) window.themeTransitions += 1
-            return start(options)
+            const transition = start(options)
+            if (options?.types?.includes('theme-change')) {
+              window.themeTransitions += 1
+              window.themeTransitionFinished = transition.finished
+            }
+            return transition
           }
         }
       })
@@ -84,6 +88,7 @@ for (const [name, launcher, options] of [
         else await trigger.click()
         await page.getByRole('option', { name: item, exact: true }).click()
         await trigger.locator('span').filter({ hasText: item }).first().waitFor()
+        if (name === 'Theme') await page.evaluate(() => window.themeTransitionFinished)
       }
       await choose('Theme', 'Dark')
       await page.waitForURL((url) => url.searchParams.get('theme') === 'dark')
@@ -156,7 +161,7 @@ for (const [name, launcher, options] of [
         .getByRole('group', { name: 'Accent presets' })
         .getByRole('button', { name: 'Green', exact: true })
         .click()
-      await page.waitForURL((url) => url.searchParams.get('accent') === 'green')
+      await expect(page).toHaveURL(/[?&]accent=green(?:&|$)/u, { timeout: 30_000 })
       await page.waitForFunction(() =>
         getComputedStyle(document.querySelector('[data-showcase]'))
           .getPropertyValue('--fluid-accent')
