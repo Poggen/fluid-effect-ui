@@ -78,11 +78,11 @@ const ObserveChart = Mount.makeStream(
             { rootMargin: '280px 0px' },
           )
           observer.observe(node)
-          node.addEventListener('focusout', reconcile)
+          node.addEventListener('blur', reconcile, true)
           return () => {
             observer.disconnect()
             window.clearTimeout(timer)
-            node.removeEventListener('focusout', reconcile)
+            node.removeEventListener('blur', reconcile, true)
           }
         }),
         (release) => Effect.sync(release),
