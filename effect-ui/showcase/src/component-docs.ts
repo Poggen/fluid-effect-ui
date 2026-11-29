@@ -2,6 +2,7 @@
 import type { Html } from '@effect/ui/html'
 import { LinkButton } from '@effect-ui-visuals/fluid/button'
 import { fontWeights } from '../../fluid/lib/font-weight'
+import { shapeMap } from '../../fluid/lib/shape'
 import { sizeMap } from '../../fluid/lib/size'
 import { InstallPromptButton } from './install-prompt-button'
 import type { Appearance } from './preferences'
@@ -53,6 +54,9 @@ export const componentDescriptions: Readonly<Record<string, string>> = {
   'input-group': 'Input field group with fluid hover and validation.',
   'input-message':
     'Chat-style message composer with an auto-resizing textarea, flexible left/right action slots, and a built-in send button on a Surface-2 substrate.',
+  lightbox:
+    'Open photos, videos, and 3D models in a shared viewer with zoom and gallery navigation.',
+  maximize: 'Expand a chart into a dialog and keep the same chart instance when it returns.',
   'radio-group': 'Radio button group with fluid hover and animated selection.',
   'scroll-area': 'Scroll overflowing content inside a bounded region.',
   select:
@@ -72,18 +76,32 @@ export const componentDescriptions: Readonly<Record<string, string>> = {
     'Floating tooltip with spring-based animations, configurable placement, and rich content support.',
 }
 
-const componentPages = pages
-  .filter(({ route }) => Routes.printPath(route).startsWith('/components/'))
-  .sort((a, b) => a.name.localeCompare(b.name))
+export const componentDocArticle = 'flex w-full min-w-0 flex-col gap-8 px-6 py-20 sm:py-28'
+
+export const componentDocFrame = (shape: (typeof Appearance.Type)['shape']) =>
+  'relative isolate min-w-0 border border-border/60 transition-[border-color] duration-150 ease-out focus-within:border-foreground/40 ' +
+  shapeMap[shape].container
+
+const docPages = (prefix: string) =>
+  pages
+    .filter(({ route }) => Routes.printPath(route).startsWith(prefix))
+    .sort((a, b) => a.name.localeCompare(b.name))
+
+const pagesBySection = {
+  components: docPages('/components/'),
+  ramka: docPages('/ramka/'),
+}
 
 export function componentDocHeader<Msg>(
   h: Html.H<Msg>,
   label: string,
   slug: string,
   appearance: typeof Appearance.Type,
+  section: keyof typeof pagesBySection = 'components',
 ) {
+  const componentPages = pagesBySection[section]
   const current = componentPages.findIndex(
-    ({ route }) => Routes.printPath(route) === '/components/' + slug,
+    ({ route }) => Routes.printPath(route) === '/' + section + '/' + slug,
   )
   const adjacent = [componentPages[current - 1], componentPages[current + 1]]
   const iconSize = sizeMap[appearance.size].icon
@@ -133,6 +151,7 @@ export function componentDocInstall<Msg>(
   h: Html.H<Msg>,
   label: string,
   appearance: typeof Appearance.Type,
+  family: 'fluid' | 'ramka' = 'fluid',
 ) {
   return h.section.class('flex items-center justify-between gap-4').children(
     h.div
@@ -148,7 +167,7 @@ export function componentDocInstall<Msg>(
       ),
     InstallPromptButton(h, {
       key: 'component-install',
-      props: { search: appearance, componentName: label, className: 'shrink-0' },
+      props: { search: appearance, componentName: label, family, className: 'shrink-0' },
     }),
   )
 }

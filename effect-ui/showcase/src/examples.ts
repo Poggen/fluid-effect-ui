@@ -1,7 +1,13 @@
 import { Component, Mount, Router, UiSchema } from '@effect/ui'
 import type { View } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { componentDescriptions, componentDocHeader, componentDocInstall } from './component-docs'
+import {
+  componentDescriptions,
+  componentDocArticle,
+  componentDocFrame,
+  componentDocHeader,
+  componentDocInstall,
+} from './component-docs'
 import { CodeBlock } from '@effect-ui-visuals/fluid/code-block'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import type { InputCopyWrite } from '@effect-ui-visuals/fluid/input-copy'
@@ -10,7 +16,6 @@ import { Switch } from '@effect-ui-visuals/fluid/switch'
 import { Schema } from 'effect'
 import type { Scope } from 'effect'
 import { fontWeights } from '../../fluid/lib/font-weight'
-import { shapeMap } from '../../fluid/lib/shape'
 import { CarouselDemos } from './carousel-demos'
 import { BannerDemos, CardDemos, tableDemo } from './composition-demos'
 import { GroupDemos, SliderDemos } from './control-demos'
@@ -100,6 +105,11 @@ const ColorPickerDemo = Component.lazy('Showcase.ColorPickerDemo', () =>
 const ColorPickerExtraDemo = Component.lazy('Showcase.ColorPickerExtraDemo', () =>
   import('./color-picker-extra-demos').then(({ ColorPickerExtraDemo }) => ColorPickerExtraDemo),
 )
+
+const ApiReference = Component.lazy('Showcase.ApiReference', () =>
+  import('./generated-api-reference').then(({ GeneratedApiReference }) => GeneratedApiReference),
+)
+export const preloadApiReference = () => ApiReference.preload()
 
 export function preloadExample(slug: string) {
   switch (slug) {
@@ -421,7 +431,8 @@ export const Examples = Html.component({
   view: (h, { tabs, inspections, measurements, railPaused }) => {
     const { doc, appearance } = h.props
     const isComponent = componentDescriptions[doc] !== undefined
-    const isChart = !isComponent && doc !== 'maximize'
+    const isChart = !isComponent
+    const isRamka = doc === 'maximize'
     const hasPlaygroundRail =
       doc === 'button' ||
       doc === 'breadcrumb' ||
@@ -438,11 +449,11 @@ export const Examples = Html.component({
     const examples = componentExamples[doc] ?? [{ id: 'overview', title: 'Examples' }]
     const intro = [
       isComponent
-        ? componentDocHeader(h, labels[doc], doc, appearance)
+        ? componentDocHeader(h, labels[doc], doc, appearance, isRamka ? 'ramka' : 'components')
         : h.h1
             .class('text-site-display font-bold text-foreground leading-none')
             .children(labels[doc]),
-      isComponent && componentDocInstall(h, labels[doc], appearance),
+      isComponent && componentDocInstall(h, labels[doc], appearance, isRamka ? 'ramka' : 'fluid'),
     ]
     const frames = examples.map((example, index) => {
       const { id } = example
@@ -456,9 +467,7 @@ export const Examples = Html.component({
       const isRailComparison = doc === 'sidebar' && id === 'icon-rail'
       const canInspect = isComponent && active === 'Preview' && example.layout !== 'full'
       const inspecting = canInspect && inspections[id] === true
-      const frameClass =
-        'relative isolate min-w-0 border border-border/60 transition-[border-color] duration-150 ease-out focus-within:border-foreground/40 ' +
-        shapeMap[appearance.shape].container
+      const frameClass = componentDocFrame(appearance.shape)
       return h.section
         .key(example.id)
         .attr('aria-labelledby', continuation ? undefined : 'specimen-' + doc + '-' + id)
@@ -605,7 +614,10 @@ export const Examples = Html.component({
               ),
         )
     })
-    const api = componentApi(h, doc)
+    const api =
+      doc === 'maximize'
+        ? componentApi(h, doc)
+        : ApiReference(h, { key: doc, props: { slug: doc } })
     if (hasPlaygroundRail) {
       const column = 'mx-auto flex w-full min-w-0 max-w-[680px] flex-col gap-8 px-6 xl:col-start-1'
       return h.article
@@ -630,10 +642,7 @@ export const Examples = Html.component({
         )
     }
     return h.article
-      .class(
-        'flex w-full min-w-0 flex-col gap-8 px-6 py-20 sm:py-28' +
-          (isChart ? ' xl:pl-10 xl:pr-12' : ''),
-      )
+      .class(componentDocArticle + (isChart ? ' xl:pl-10 xl:pr-12' : ''))
       .children(intro, frames, api)
   },
 })

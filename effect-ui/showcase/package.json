@@ -4,9 +4,9 @@
   "type": "module",
   "scripts": {
     "check": "tsrs --noEmit",
-    "build": "vite build && vite build --ssr prerender.ts --outDir .verification/ssr && bun .verification/ssr/prerender.js",
+    "build": "bun ../../scripts/native/api-reference.ts && vite build && vite build --ssr prerender.ts --outDir .verification/ssr && bun .verification/ssr/prerender.js",
     "start": "vite preview --host 127.0.0.1 --port 5399 --strictPort",
-    "dev": "vite --host 127.0.0.1 --port 5399 --strictPort"
+    "dev": "bun ../../scripts/native/api-reference.ts && vite --host 127.0.0.1 --port 5399 --strictPort"
   },
   "dependencies": {
     "@effect-ui-visuals/charts": "workspace:*",

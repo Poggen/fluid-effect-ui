@@ -1,187 +1,193 @@
+import type { View } from '@effect/ui'
 import type { Html } from '@effect/ui/html'
 
-type Row = readonly [name: string, type: string, initial: string, description: string]
+import type { ApiRow } from './api-reference-types'
 
-const api: Readonly<Record<string, readonly Row[]>> = {
-  button: [
-    ['variant', 'ButtonVariant', 'primary', 'Visual treatment of the button.'],
-    ['buttonSize', 'ButtonSize', 'default', 'Default, compact, or square icon sizing.'],
-    ['type', 'button | submit | reset', 'button', 'Native form behavior.'],
-    ['loading', 'boolean', 'false', 'Show a loading indicator and prevent presses.'],
-    ['active', 'boolean', 'false', 'Apply the pressed appearance.'],
-    ['leadingIcon / trailingIcon', 'View.Content', '—', 'Content before or after the label.'],
+const ramkaApi: Readonly<Record<string, readonly ApiRow[]>> = {
+  lightbox: [
+    ['props.id', 'string', 'Required', 'Provide a stable, unique ID for this lightbox.'],
     [
-      'shortcut',
-      'string | readonly string[]',
-      '—',
-      'Display key caps. Bind the shortcut in the caller.',
+      'props.items',
+      'readonly LightboxItem[]',
+      'Required',
+      'Supply the ordered media metadata. Render the corresponding images, videos, or models in the view.',
     ],
-    ['disabled', 'boolean', 'false', 'Disable the button.'],
-  ],
-  checkbox: [
     [
-      'props.id / label',
+      'props.label / carouselLabel',
       'string',
+      'Required',
+      'Name the dialog and the carousel for assistive technology.',
+    ],
+    [
+      'props.open / value',
+      'boolean / number',
+      'Uncontrolled',
+      'Control whether the lightbox is open and which zero-based item is selected.',
+    ],
+    [
+      'props.defaultOpen / defaultValue',
+      'boolean / number',
+      'false / 0',
+      'Set the initial open state and item index in uncontrolled mode.',
+    ],
+    [
+      'props.options',
+      'LightboxOptions',
       '—',
-      'Identify the native input and provide its accessible name.',
-    ],
-    ['props.checked', 'boolean', '—', 'The selection accepted by the parent.'],
-    [
-      'props.externalLabel',
-      'boolean',
-      'false',
-      'Render the control alone so a FieldLabel can label it.',
-    ],
-    ['props.indeterminate', 'boolean', 'false', 'Show a dash and announce a mixed selection.'],
-    ['props.disabled / readOnly', 'boolean', 'false', 'Prevent selection changes.'],
-    [
-      'props.invalid / describedBy',
-      'boolean / string',
-      '—',
-      'Associate validation state and help text.',
+      'Configure looping, preload, zoom, gestures, direction, and shared-element transitions.',
     ],
     [
-      'props.name / value / form',
+      'props.closeLabel / previousLabel / nextLabel / zoomInLabel / zoomOutLabel / thumbnailsLabel',
       'string',
-      '—',
-      'Participate in native form submission and reset.',
-    ],
-    ['props.required', 'boolean', 'false', 'Require the checkbox for native form validation.'],
-    [
-      'props.size / shape / reducedMotion',
-      'Presentation options',
-      '—',
-      'Set density, radius, and motion policy.',
+      'Built-in labels',
+      'Override the accessible names of the controls and thumbnail list.',
     ],
     [
-      'onEmit.ChangeRequested',
-      'CheckboxEvents mapping',
-      '—',
-      'Handle the proposed checked and mixed state.',
-    ],
-  ],
-  'checkbox-group': [
-    ['id / label', 'string', '—', 'Identify and name the group.'],
-    [
-      'items',
-      'readonly CheckboxGroupItem[]',
-      '—',
-      'Options with a unique value, label, and optional disabled or mixed state.',
-    ],
-    [
-      'value',
-      'readonly string[]',
-      '—',
-      'Selected values. Adjacent selected items share a background.',
-    ],
-    [
-      'onChangeRequested',
-      '(value: readonly string[]) => Msg',
-      '—',
-      'Accept a proposed selection in the parent.',
-    ],
-    ['disabled / readOnly', 'boolean', 'false', 'Prevent selection changes for the group.'],
-    ['invalid / describedBy', 'boolean / string', '—', 'Associate validation state and help text.'],
-    ['name / form', 'string', '—', 'Associate the native options with a form.'],
-    [
-      'size / shape / reducedMotion',
-      'Presentation options',
-      '—',
-      'Set density, radius, and motion policy.',
-    ],
-  ],
-  input: [
-    ['id', 'string', '—', 'Connect the input to a label and help text.'],
-    ['value', 'string', '—', 'The value accepted by the caller.'],
-    ['onUpdate', '(value: string) => Msg', '—', 'Request a change when the user types.'],
-    ['type', 'InputProps["type"]', 'text', 'Choose the native text field type.'],
-    ['invalid', 'boolean', 'false', 'Mark and style the field as invalid.'],
-  ],
-  select: [
-    ['props.items', 'readonly SelectItem[]', '—', 'Provide unique option values and labels.'],
-    ['props.open', 'boolean', '—', 'Control whether the popup is open.'],
-    ['props.value', 'string | null', '—', 'The accepted selection.'],
-    [
-      'groups',
-      'readonly { label: string; values: readonly string[] }[]',
-      '—',
-      'Assign option values to labelled groups.',
-    ],
-    ['onEmit', 'SelectEvents mapping', '—', 'Handle open, close and selection requests.'],
-  ],
-  'input-message': [
-    ['props.value', 'string', '—', 'The accepted draft.'],
-    [
-      'props.placeholderSuggestion',
-      'string',
-      '—',
-      'Offer a suggestion that Tab accepts when the draft is empty.',
-    ],
-    [
-      'props.suggestions',
-      'readonly string[]',
-      '—',
-      'Display matching suggestions and support keyboard selection.',
-    ],
-    [
-      'slots.left / slots.right',
-      'View.Children',
-      '—',
-      'Render actions through InputMessageWithActions.',
+      'view',
+      'Headless parts renderer',
+      'Required',
+      'Compose the trigger, portal, native dialog, controls, and slides. Keep the portal inside the root in the view.',
     ],
     [
       'onEmit',
-      'InputMessageEvents mapping',
+      'LightboxEvent mapping',
       '—',
-      'Handle draft, file, queue, send and stop requests.',
+      'Handle open and item changes, zoom, animation completion, or failures.',
+    ],
+  ],
+  maximize: [
+    [
+      'props.id',
+      'string',
+      'Required',
+      'Provide a stable, unique ID for the chart dialog and trigger.',
+    ],
+    [
+      'props.label',
+      'string',
+      'Required',
+      'Name the chart dialog and derive its default button labels.',
+    ],
+    [
+      'props.open',
+      'boolean',
+      'Uncontrolled',
+      'Control the open state. Omit to start closed and let Maximize manage it.',
+    ],
+    [
+      'props.openLabel / closeLabel',
+      'string',
+      'Maximize / Close + label',
+      'Override the accessible names of the open and close buttons.',
+    ],
+    [
+      'props.viewTransition',
+      'boolean | default | snappy | relaxed | spring',
+      'true',
+      'Enable, disable, or select a preset for the shared-element transition.',
+    ],
+    [
+      'view',
+      'Headless parts renderer',
+      'Required',
+      'Compose root, trigger, content, close, and stage. Keep one stable chart in the stage.',
+    ],
+    [
+      'onEmit',
+      'Event mapping',
+      '—',
+      'Handle RequestedOpen and RequestedClose for controlled use. Observe open changes, completion, or failures.',
     ],
   ],
 }
 
 export function componentApi<Msg>(h: Html.H<Msg>, slug: string) {
-  const rows = api[slug]
-  if (!rows) return false
-  return h.section.class('mt-6 flex min-w-0 flex-col gap-3').children(
-    h.h2
-      .class('text-site-title font-semibold text-foreground leading-none')
-      .children('API Reference'),
-    h.div
-      .attr('role', 'region')
-      .attr('aria-label', 'API props')
-      .attr('tabindex', '0')
-      .class('overflow-x-auto')
-      .children(
-        h.table.class('w-full text-left text-site-body').children(
-          h.thead
-            .class('border-b border-border')
-            .children(
-              h.tr.children(
-                ['Prop', 'Type', 'Default', 'Description'].map((column) =>
-                  h.th
-                    .key(column)
-                    .attr('scope', 'col')
-                    .class('px-2 py-3 font-semibold')
-                    .children(column),
-                ),
-              ),
+  const rows = ramkaApi[slug]
+  return rows ? apiReferenceSection(h, apiTable(h, rows)) : false
+}
+
+export function apiReferenceSection<Msg, R>(h: Html.H<Msg>, ...content: View.Input<Msg, R>[]) {
+  return h.section
+    .attr('aria-label', 'API Reference')
+    .class('mt-6 flex min-w-0 flex-col gap-3')
+    .children(
+      h.h2
+        .class('text-site-title font-semibold text-foreground leading-none')
+        .children('API Reference'),
+      ...content,
+    )
+}
+
+function apiType<Msg>(h: Html.H<Msg>, type: string) {
+  const code = h.code.class('whitespace-normal [overflow-wrap:anywhere]').children(type)
+  return type.length <= 100
+    ? code
+    : h.details.children(
+        h.summary.class('w-fit cursor-pointer underline underline-offset-2').children('Show type'),
+        h.div.class('pt-2').children(code),
+      )
+}
+
+function apiDefault<Msg>(h: Html.H<Msg>, value: string) {
+  const lines = value.split('\n')
+  return lines.length === 1
+    ? h.code.class('[overflow-wrap:anywhere]').children(value)
+    : h.details.children(
+        h.summary.class('w-fit cursor-pointer underline underline-offset-2').children('Varies'),
+        h.ul
+          .class('space-y-1 pt-2')
+          .children(
+            lines.map((line) =>
+              h.li.key(line).children(h.code.class('[overflow-wrap:anywhere]').children(line)),
             ),
-          h.tbody.children(
-            rows.map(([name, type, initial, description]) =>
-              h.tr
-                .key(name)
-                .class('border-b border-border/60')
-                .children(
-                  h.th
-                    .attr('scope', 'row')
-                    .class('px-2 py-3 font-normal')
-                    .children(h.code.children(name)),
-                  h.td.class('px-2 py-3 text-muted-foreground').children(type),
-                  h.td.class('px-2 py-3 text-muted-foreground').children(initial),
-                  h.td.class('px-2 py-3 text-muted-foreground').children(description),
-                ),
+          ),
+      )
+}
+
+export function apiTable<Msg>(h: Html.H<Msg>, rows: readonly ApiRow[]) {
+  const hasDescriptions = rows.some((row) => row[3].length > 0)
+  const columns = hasDescriptions
+    ? ['Prop', 'Type', 'Default', 'Description']
+    : ['Prop', 'Type', 'Default']
+  return h.div
+    .attr('role', 'region')
+    .attr('aria-label', 'API props')
+    .attr('tabindex', '0')
+    .class('overflow-x-auto')
+    .children(
+      h.table.class('w-full min-w-[375px] table-fixed text-left text-site-body').children(
+        h.thead.class('border-b border-border').children(
+          h.tr.children(
+            columns.map((column) =>
+              h.th
+                .key(column)
+                .attr('scope', 'col')
+                .class(
+                  column === 'Type' && !hasDescriptions
+                    ? 'w-1/2 px-2 py-3 font-semibold'
+                    : 'px-2 py-3 font-semibold',
+                )
+                .children(column),
             ),
           ),
         ),
+        h.tbody.children(
+          rows.map(([name, type, initial, description]) =>
+            h.tr
+              .key(name)
+              .class('border-b border-border/60 align-top')
+              .children(
+                h.th
+                  .attr('scope', 'row')
+                  .class('px-2 py-3 font-normal [overflow-wrap:anywhere]')
+                  .children(h.code.children(name)),
+                h.td.class('px-2 py-3 text-muted-foreground').children(apiType(h, type)),
+                h.td.class('px-2 py-3 text-muted-foreground').children(apiDefault(h, initial)),
+                hasDescriptions &&
+                  h.td.class('px-2 py-3 text-muted-foreground').children(description),
+              ),
+          ),
+        ),
       ),
-  )
+    )
 }

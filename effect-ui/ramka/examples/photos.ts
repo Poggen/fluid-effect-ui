@@ -41,6 +41,8 @@ export const photoEnvironmentLayer = environmentLayer((id) =>
 export const PhotoExamples = Html.component({
   name: 'RamkaPhotoExamples',
   props: Schema.Struct({
+    headingClassName: Schema.optionalKey(Schema.String),
+    frameClassName: Schema.optionalKey(Schema.String),
     only: Schema.optionalKey(Schema.Literals(['photos-app', 'photos-app-rtl'])),
   }),
   model: Schema.Struct({ columns: Schema.Number, rtlColumns: Schema.Number }),
@@ -93,12 +95,13 @@ export const PhotoExamples = Html.component({
           .attr('aria-label', rtl ? 'Photos app (RTL)' : 'Photos app')
           .children(
             h.h2
-              .class('mb-3 px-4 text-xl font-medium')
+              .class(h.props.headingClassName ?? 'mb-3 px-4 text-xl font-medium')
               .children(rtl ? 'Photos app (RTL)' : 'Photos app'),
             h.div
               .attrs({ dir: rtl ? 'rtl' : 'ltr' })
               .class(
-                'max-h-[calc(100svh-12rem)] overflow-y-auto overscroll-y-contain select-none bg-white ramka-dark:bg-black',
+                'max-h-[calc(100svh-12rem)] overflow-y-auto overscroll-y-contain select-none bg-white ramka-dark:bg-black ' +
+                  (h.props.frameClassName ?? ''),
               )
               .children(
                 h.div

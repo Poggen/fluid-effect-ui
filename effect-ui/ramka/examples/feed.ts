@@ -49,6 +49,10 @@ const ObserveFeed = Mount.makeStream(
 /** Infinite original photo feed: 12-image pages, scoped 800ms loads, and last-four modal prefetch. */
 export const FeedExample = Html.component({
   name: 'RamkaFeedExample',
+  props: Schema.Struct({
+    headingClassName: Schema.optionalKey(Schema.String),
+    frameClassName: Schema.optionalKey(Schema.String),
+  }),
   model: Schema.Struct({ count: Schema.Natural, loading: Schema.Boolean }),
   message: Message,
 }).make({
@@ -95,10 +99,13 @@ export const FeedExample = Html.component({
       .id('ramka-infinite-scroll')
       .attr('aria-label', 'Infinite scroll')
       .children(
-        h.h2.class('mb-3 px-4 text-xl font-medium').children('Infinite scroll'),
+        h.h2
+          .class(h.props.headingClassName ?? 'mb-3 px-4 text-xl font-medium')
+          .children('Infinite scroll'),
         h.div
           .class(
-            'max-h-[calc(100svh-12rem)] overflow-y-auto overscroll-y-contain select-none bg-white ramka-dark:bg-black',
+            'max-h-[calc(100svh-12rem)] overflow-y-auto overscroll-y-contain select-none bg-white ramka-dark:bg-black ' +
+              (h.props.frameClassName ?? ''),
           )
           .children(
             h.div

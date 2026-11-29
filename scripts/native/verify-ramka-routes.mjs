@@ -17,6 +17,21 @@ for (const [engine, launcher, options] of [
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(href)
     await page.locator('#app[data-adopted]').waitFor()
+    const basic = page.getByRole('region', { name: 'Basic', exact: true })
+    await expect(page.getByRole('heading', { name: 'API Reference' })).toBeVisible()
+    await basic.getByRole('tab', { name: 'Code', exact: true }).click()
+    await expect(basic.getByRole('tabpanel', { name: 'Code' })).toContainText(
+      'export function PhotoLightbox',
+    )
+    await basic.getByRole('tab', { name: 'Preview', exact: true }).click()
+    await basic.getByRole('button', { name: 'Photo 1', exact: true }).click()
+    const basicViewer = page.getByRole('dialog', { name: 'Photo lightbox' })
+    await expect(basicViewer).toBeVisible()
+    await basicViewer.getByRole('button', { name: 'Next', exact: true }).click()
+    await expect(basicViewer.getByRole('group', { name: '2 / 3', exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(basicViewer).toBeHidden()
+
     const frozen = await page.evaluate(() => {
       window.__ramkaNavigation = 'same document'
       return window.__ramkaNavigation
@@ -144,6 +159,7 @@ for (const [engine, launcher, options] of [
       await expect(chartModal).toHaveCount(0)
       await expect(maximize).toBeFocused()
     }
+    await expect(phone.getByRole('heading', { name: 'API Reference' })).toBeVisible()
     await phone.close()
 
     assert.deepEqual(errors, [])

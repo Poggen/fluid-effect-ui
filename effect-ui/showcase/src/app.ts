@@ -97,13 +97,16 @@ export function preloadDocumentation(pathname: string) {
   const isExample =
     section === 'components' || section === 'charts' || (section === 'ramka' && slug === 'maximize')
   if (!isExample || slug === undefined) return
-  if (slug === 'button') return ButtonDocumentation.preload()
-  if (slug === 'breadcrumb') return BreadcrumbDocumentation.preload()
+  const api =
+    slug !== 'maximize' && loadExamples().then(({ preloadApiReference }) => preloadApiReference())
+  if (slug === 'button') return Promise.all([ButtonDocumentation.preload(), api])
+  if (slug === 'breadcrumb') return Promise.all([BreadcrumbDocumentation.preload(), api])
   return loadExamples().then(
     ({ preloadExample }) =>
       Promise.all([
         Examples.preload(),
         preloadExample(slug),
+        api,
         slug === 'calendar' && CalendarDocumentation.preload(),
         slug === 'date-picker' && DatePickerDocumentation.preload(),
         slug === 'dropdown' && DropdownDocumentation.preload(),
@@ -286,7 +289,6 @@ export const App = Html.component({
       route._tag === 'DataTable' ||
       route._tag === 'Sidebar'
     const chartPath = Routes.printPath(route).startsWith('/charts/')
-    const galleryPath = route._tag === 'Gallery'
     const appearance = appearanceFromSearch(route.search)
     const search = Schema.decodeUnknownSync(AppearancePatch)(route.search)
     const themeClass = appearance.theme === 'system' ? '' : appearance.theme
@@ -380,7 +382,7 @@ export const App = Html.component({
                 'sticky top-0 ml-2 hidden h-svh min-h-0 flex-col self-start overflow-hidden xl:flex',
               )
               .children(
-                (chartPath || galleryPath) &&
+                chartPath &&
                   h.details
                     .class('shrink-0 mx-2 py-3 border-b border-border')
                     .children(
@@ -397,11 +399,9 @@ export const App = Html.component({
               .class(
                 route._tag === 'Home'
                   ? 'mx-auto w-full min-w-0 max-w-[1200px]'
-                  : galleryPath
-                    ? 'w-full min-w-0 bg-[light-dark(white,black)] xl:col-span-2 xl:pl-2'
-                    : hasPlaygroundRail || chartPath
-                      ? 'w-full min-w-0 xl:col-span-2'
-                      : 'mx-auto w-full min-w-0 max-w-[680px]',
+                  : hasPlaygroundRail || chartPath
+                    ? 'w-full min-w-0 xl:col-span-2'
+                    : 'mx-auto w-full min-w-0 max-w-[680px]',
               )
               .children(
                 Routes.match(route, {
@@ -691,13 +691,12 @@ export const App = Html.component({
                     }),
                   Maximize: () =>
                     Examples(h, { key: 'maximize', props: { doc: 'maximize', appearance } }),
-                  Gallery: (route) => RamkaDemos(h, { props: { route } }),
+                  Gallery: (route) => RamkaDemos(h, { props: { route, appearance } }),
                   NotFound: () => h.h1.children('Page unavailable in this preview'),
                 }),
               ),
             !hasPlaygroundRail &&
               !chartPath &&
-              !galleryPath &&
               h.div
                 .class('sticky top-4 mt-4 mr-4 hidden min-w-0 self-start xl:block')
                 .children(preferences('desktop')),

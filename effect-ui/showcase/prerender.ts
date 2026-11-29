@@ -69,7 +69,12 @@ const entryModules: Partial<Record<(typeof Routes.Type)['_tag'], readonly string
   Typography: ['system-docs'],
 }
 const preloadMarkup = (route: typeof Routes.Type) => {
-  const files = (entryModules[route._tag] ?? []).flatMap((module) => {
+  const path = Routes.printPath(route)
+  const modules = entryModules[route._tag] ?? []
+  const docs = /^\/(components|charts)\//u.test(path)
+    ? [...modules, 'generated-api-reference']
+    : modules
+  const files = docs.flatMap((module) => {
     const file = manifest[`src/${module}.ts`]?.file
     return file?.endsWith('.js') ? [file] : []
   })

@@ -1,7 +1,10 @@
 import tailwind from '@tailwindcss/postcss'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
+
+const apiReference = 'virtual:showcase-api-reference'
+const resolvedApiReference = '\0' + apiReference
 
 export default defineConfig({
   build: {
@@ -11,6 +14,19 @@ export default defineConfig({
       path.includes('/examples/upstream/assets/photos/') ? false : undefined,
   },
   plugins: [
+    {
+      name: 'showcase-api-reference',
+      resolveId(id) {
+        if (id === apiReference) return resolvedApiReference
+      },
+      load(id) {
+        if (id === resolvedApiReference)
+          return (
+            'export default ' +
+            readFileSync(new URL('.verification/api-reference.json', import.meta.url), 'utf8')
+          )
+      },
+    },
     {
       name: 'showcase-shareable-albums-preview',
       configurePreviewServer(server) {

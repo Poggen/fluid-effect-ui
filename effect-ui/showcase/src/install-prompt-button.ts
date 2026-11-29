@@ -24,6 +24,7 @@ export const InstallPromptButton = Html.component({
     search: AppearancePatch,
     className: Schema.optionalKey(Schema.String),
     componentName: Schema.optionalKey(Schema.String),
+    family: Schema.optionalKey(Schema.Literals(['fluid', 'ramka'])),
   }),
   model: Schema.Struct({
     status: Schema.Literals(['idle', 'copied', 'error']),
@@ -38,7 +39,7 @@ export const InstallPromptButton = Html.component({
       const generation = $.model.generation + 1
       return $.evolve({ generation }).run(
         InputCopyWrite.make({
-          value: homeInstallPrompt($.props.search, $.props.componentName),
+          value: homeInstallPrompt($.props.search, $.props.componentName, $.props.family),
           generation,
         }).pipe(
           Command.map((result) =>

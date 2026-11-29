@@ -424,7 +424,7 @@ export const EditorialExamples = Html.component({
                 h.header
                   .class('mb-10')
                   .children(
-                    h.h1
+                    h.h2
                       .class(
                         'text-balance text-4xl font-semibold tracking-tight text-neutral-900 ramka-dark:text-neutral-50',
                       )
@@ -451,7 +451,7 @@ export const EditorialExamples = Html.component({
                 h.header
                   .class('mb-10')
                   .children(
-                    h.h1
+                    h.h2
                       .class(
                         'text-balance text-4xl font-semibold tracking-tight text-neutral-900 ramka-dark:text-neutral-50',
                       )

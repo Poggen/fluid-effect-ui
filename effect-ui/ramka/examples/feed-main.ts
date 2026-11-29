@@ -10,7 +10,7 @@ const App = Html.component({
 }).make({
   init: () => null,
   update: ($) => $.model,
-  view: (h) => h.main.children(FeedExample(h, { key: 'feed' })),
+  view: (h) => h.main.children(FeedExample(h, { key: 'feed', props: {} })),
 })
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing feed app root')

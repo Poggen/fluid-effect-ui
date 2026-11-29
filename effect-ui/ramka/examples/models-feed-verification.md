@@ -10,7 +10,7 @@ import { FeedExample } from './feed.js'
 
 // Inside an Effect UI Html component view:
 ModelExamples(h, { key: 'models' })
-FeedExample(h, { key: 'feed' })
+FeedExample(h, { key: 'feed', props: {} })
 ```
 
 Use the existing Ramka gallery and example skin CSS. No service Layer is required. Native child composition owns each Lightbox. Feed handles native `Changed` and `ValueChanged` events through `onEmit`; its page command and sentinel observer belong to the feed instance. `ModelScene` uses native `Mount.make` plus `Effect.acquireRelease`; the existing renderer's release callback disposes GLTF leases, GPU resources, controls, frame loops, observers and shared orbit subscriptions.

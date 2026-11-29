@@ -125,6 +125,7 @@ for (const [name, launch, options] of [
     }
     const hydrated = []
     const retained = []
+    const apiReferences = []
     for (const { href, name } of surfaces) {
       const url = new URL(href, origin)
       await page.goto(url.href)
@@ -135,6 +136,16 @@ for (const [name, launch, options] of [
           true,
           url.pathname + ' keeps documentation visible through adoption',
         )
+      }
+      if (/^\/(components|charts|ramka)\//u.test(url.pathname)) {
+        const reference = page.getByRole('region', { name: 'API Reference', exact: true })
+        const table = reference.getByRole('table').first()
+        await expect(table.getByRole('columnheader', { name: 'Type', exact: true })).toBeVisible()
+        await expect(
+          table.getByRole('columnheader', { name: 'Default', exact: true }),
+        ).toBeVisible()
+        await expect(table.getByRole('rowheader').first()).toBeVisible()
+        apiReferences.push(url.pathname)
       }
       await page.waitForFunction((title) => document.title === title, name + ' · Effect UI Visuals')
       if (url.pathname !== '/') await page.locator('main h1').first().waitFor()
@@ -248,6 +259,7 @@ for (const [name, launch, options] of [
         browser: name,
         prerenderedRoutes: surfaces.length,
         hydratedRoutes: hydrated.length,
+        apiReferences: apiReferences.length,
         retainedChartRoutes: retained,
         navigation: true,
         previewTabs: true,
