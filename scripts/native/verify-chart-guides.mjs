@@ -21,6 +21,7 @@ for (const [name, launch] of [
       viewport,
       reducedMotion: 'reduce',
     })
+    const adopted = page.locator('#app[data-adopted]')
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
     for (const [kind, count, resource] of routes) {
@@ -29,7 +30,7 @@ for (const [name, launch] of [
       await expect(prepaint.locator('[data-guide-demo]')).toHaveCount(count)
       assert.ok((await prepaint.locator(resource).count()) > 0, kind)
       await page.goto(url)
-      await expect(page.locator('#app')).toHaveAttribute('data-adopted', '')
+      await adopted.waitFor({ state: 'attached' })
       await expect(page.locator('[data-guide-demo]')).toHaveCount(count)
       assert.ok((await page.locator(resource).count()) > 0, kind)
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), kind)
@@ -42,7 +43,7 @@ for (const [name, launch] of [
     ).toBeAttached()
 
     await page.goto(new URL('/charts/band', origin).href)
-    await expect(page.locator('#app')).toHaveAttribute('data-adopted', '')
+    await adopted.waitFor({ state: 'attached' })
     const fill = page.getByRole('tablist', { name: 'Band fill type', exact: true })
     const chart = page.locator('[data-effect-chart="band-fill-types"]')
     const svg = chart.locator('[data-chart-surface] svg[aria-roledescription=chart]')
@@ -64,7 +65,7 @@ for (const [name, launch] of [
     const radial = new URL('/charts/radial-chart', origin).href
     for (const target of [prepaint, page]) {
       await target.goto(radial)
-      if (target === page) await expect(page.locator('#app')).toHaveAttribute('data-adopted', '')
+      if (target === page) await adopted.waitFor({ state: 'attached' })
       for (const variant of ['overview', 'angular-rings']) {
         const chart = target.locator(`[data-effect-radial="radial-${variant}"]`)
         await expect(chart).toBeVisible()
@@ -83,7 +84,7 @@ for (const [name, launch] of [
       }
     }
     await page.goto(new URL('/charts/stat-flow', origin).href)
-    await expect(page.locator('#app')).toHaveAttribute('data-adopted', '')
+    await adopted.waitFor({ state: 'attached' })
     const stat = page.locator('[data-effect-stat-flow]').first()
     const requests = stat.getByText('Requests', { exact: true })
     const number = stat.getByRole('img', { name: '42', exact: true })
