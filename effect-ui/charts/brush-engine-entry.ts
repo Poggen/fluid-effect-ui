@@ -5,6 +5,8 @@ import { mountChartRenderer } from '@tanstack/charts/renderer'
 import { motion } from '@tanstack/charts/motion'
 import type { CartesianSnapshot } from '../chart-core/cartesian/definition'
 import { buildTimeSeriesDefinition } from '../chart-core/cartesian/definition'
+import { guidePaintResource } from '../chart-core/cartesian/guide-resources'
+import type { GuideResources } from '../chart-core/cartesian/guide-resources'
 import { brushControl } from './brush-control'
 import type { BrushFact, BrushProps } from './brush-props'
 import { brushMargins, brushRange } from './brush-props'
@@ -45,13 +47,17 @@ const definition = (
     margin: brushMargins(props),
     ...(onBuilt === undefined ? {} : { onBuilt }),
   })
-export const brushScene = (props: BrushProps) => {
+export const brushFrame = (props: BrushProps) => {
   const runtime = createChartRuntime()
+  let guideResources: GuideResources = { nodes: [], css: [] }
   try {
-    return runtime.render(definition(props), {
-      width: props.width ?? 640,
-      height: props.height ?? 90,
-    })
+    const scene = runtime.render(
+      definition(props, (snapshot) => {
+        if (snapshot.guideResources !== undefined) guideResources = snapshot.guideResources
+      }),
+      { width: props.width ?? 640, height: props.height ?? 90 },
+    )
+    return { scene, guideResources }
   } finally {
     runtime.destroy()
   }
@@ -66,9 +72,17 @@ export const mountBrush = (
   let range = brushRange(props)
   let generation = 0
   let redraw = () => {}
+  const paint = element.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  paint.setAttribute('width', '0')
+  paint.setAttribute('height', '0')
+  paint.setAttribute('aria-hidden', 'true')
+  paint.style.position = 'absolute'
+  const drawGuides = guidePaintResource(paint)
   const options = () => {
     const current = ++generation
-    const chart = definition(props, (snapshot) => {
+    let guideResources: GuideResources | undefined
+    const chart = definition({ ...props, id: `${props.id}-live` }, (snapshot) => {
+      guideResources = snapshot.guideResources
       const { margin, innerWidth, innerHeight, domains } = snapshot
       const start = Number(domains.x[0]),
         span = Number(domains.x[1]) - start
@@ -118,6 +132,14 @@ export const mountBrush = (
       ariaLabel: props.ariaLabel,
       tabIndex: -1,
       ...plotHostSize(props, 90),
+      onRender: () => {
+        if (!guideResources?.nodes.length) {
+          paint.remove()
+          return
+        }
+        drawGuides(guideResources)
+        if (paint.parentElement !== element) element.append(paint)
+      },
     }
   }
   element.dataset.bkmChart = 'area'
@@ -137,6 +159,7 @@ export const mountBrush = (
       disposed = true
       generation++
       host.destroy()
+      paint.remove()
     },
   }
 }

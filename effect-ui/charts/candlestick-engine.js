@@ -304,7 +304,24 @@ class CartesianMotionRenderer {
 
 // effect-ui/charts/candlestick-engine-entry.ts
 import { createChartRuntime } from "@tanstack/charts/runtime";
+
+// effect-ui/chart-core/cartesian/viewport-renderer.ts
 import { mountChartRenderer } from "@tanstack/charts/renderer";
+function mountSceneViewport(container, options, runtime) {
+  let withViewport = (options) => options.width === void 0 ? {
+    ...options,
+    onRender: (context) => {
+      let { surface, scene } = context, svg = surface.defaultElement ?? surface.element;
+      if (svg instanceof SVGSVGElement)
+        svg.style.width = `${scene.width}px`, svg.style.height = `${scene.height}px`;
+      options.onRender?.(context);
+    }
+  } : options, host = mountChartRenderer(container, withViewport(options), runtime);
+  return {
+    ...host,
+    update: (options) => host.update(withViewport(options))
+  };
+}
 
 // effect-ui/chart-core/cartesian/y-axis-control.ts
 import { scaleLinear } from "d3-scale";
@@ -1752,7 +1769,7 @@ var interaction = (props, revealReady) => ({
     }
   }), host;
   try {
-    host = mountChartRenderer(surface, options()), surface.append(style), entrance.update(state);
+    host = mountSceneViewport(surface, options()), surface.append(style), entrance.update(state);
   } catch (error) {
     throw entrance.destroy(), style.remove(), attachment?.release(), error;
   }

@@ -5,8 +5,8 @@ import type {
   ChartRuntime,
   ChartValue,
 } from '@tanstack/charts'
-import { mountChartRenderer } from '@tanstack/charts/renderer'
 import { cartesianFontMeasurement } from './font-measurement'
+import { mountSceneViewport } from './viewport-renderer'
 
 export const mountCartesianRenderer: <Row, X extends ChartValue, Y extends ChartValue>(
   container: HTMLElement,
@@ -29,7 +29,7 @@ export const mountCartesianRenderer: <Row, X extends ChartValue, Y extends Chart
       : undefined
 
   if (measurement === undefined || measurement === null || view === null) {
-    return mountChartRenderer(container, initialOptions) satisfies ChartRendererHost<Row, X, Y>
+    return mountSceneViewport(container, initialOptions) satisfies ChartRendererHost<Row, X, Y>
   }
 
   const runtime = createChartRuntime<Row, X, Y>()
@@ -114,7 +114,7 @@ export const mountCartesianRenderer: <Row, X extends ChartValue, Y extends Chart
     },
   }
 
-  const host = mountChartRenderer(container, { ...options, measureText }, wrapped)
+  const host = mountSceneViewport(container, { ...options, measureText }, wrapped)
 
   const update = (next: ChartRendererHostOptions<Row, X, Y>) => {
     if (destroyed) {

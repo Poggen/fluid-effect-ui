@@ -18,7 +18,7 @@ const useChart = <Msg>(h: Html.H<Msg>, value: number) =>
       kind: 'area',
       ariaLabel: 'Daily requests',
       responsive: true,
-      height: 280,
+      aspectRatio: 2,
       data: [8, 12, 11, 19, 16, 23, 31, value].map((point, index) => ({
         date: Date.UTC(2026, 10, index + 1),
         value: point,
@@ -114,7 +114,7 @@ export const ChartDemo = Html.component({
       example === 'maximize' &&
         Maximize(h, {
           key: 'maximize',
-          props: { id: 'maximize-traffic', label: 'Traffic chart' },
+          props: { id: 'maximize-traffic', label: 'Traffic chart', motion: 'live-content' },
           view: (parts) =>
             parts
               .root(h.div)

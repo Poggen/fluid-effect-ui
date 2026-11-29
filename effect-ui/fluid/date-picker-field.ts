@@ -1,27 +1,39 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { Mount, UiSchema } from '@effect/ui'
+import { Component, Mount, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
-import { cn } from './lib/utils.js'
 
-export const DateTextActions = {
+const TextActions = {
   Typed: { value: Schema.String },
-  Commit: { value: Schema.String },
   Cancel: {},
   Open: {},
   Reset: {},
 }
+export const DateTextActions = { ...TextActions, Commit: { value: Schema.String } }
 const Message = UiSchema.TaggedEnum(DateTextActions)
+const FieldMessage = UiSchema.TaggedEnum({
+  ...TextActions,
+  Confirm: {},
+  FocusLeft: { within: Schema.Boolean, disabled: Schema.Boolean },
+})
 const FieldEvents = UiSchema.TaggedEnum({
   Typed: { value: Schema.String },
   Committed: { value: Schema.String },
   Cancelled: {},
   OpenRequested: {},
 })
+const TextEdit = Schema.Struct({ value: Schema.String, key: Schema.String })
+const currentEdit = (edit: typeof TextEdit.Type | null, key: string) =>
+  edit?.key === key ? edit.value : null
 export const BindTextSegment = Mount.makeStream(
   'FluidDatePicker/TextSegment',
   {
-    args: { portalId: Schema.String, open: Schema.Boolean, display: Schema.String },
+    args: {
+      portalId: Schema.String,
+      open: Schema.Boolean,
+      display: Schema.String,
+      focusOnly: Schema.optionalKey(Schema.Boolean),
+    },
   },
   (input: HTMLInputElement, initial, changes) =>
     Stream.callback<typeof Message.Type>((queue) =>
@@ -60,16 +72,20 @@ export const BindTextSegment = Mount.makeStream(
             input.ownerDocument.addEventListener('keydown', keyboard, true)
             input.ownerDocument.addEventListener('pointerdown', pointer, true)
             input.addEventListener('focus', focused)
-            input.addEventListener('click', clicked)
-            input.addEventListener('keydown', key)
-            input.addEventListener('blur', blur)
+            if (!initial.focusOnly) {
+              input.addEventListener('click', clicked)
+              input.addEventListener('keydown', key)
+              input.addEventListener('blur', blur)
+            }
             return () => {
               input.ownerDocument.removeEventListener('keydown', keyboard, true)
               input.ownerDocument.removeEventListener('pointerdown', pointer, true)
               input.removeEventListener('focus', focused)
-              input.removeEventListener('click', clicked)
-              input.removeEventListener('keydown', key)
-              input.removeEventListener('blur', blur)
+              if (!initial.focusOnly) {
+                input.removeEventListener('click', clicked)
+                input.removeEventListener('keydown', key)
+                input.removeEventListener('blur', blur)
+              }
             }
           }),
           (release) => Effect.sync(release),
@@ -77,8 +93,10 @@ export const BindTextSegment = Mount.makeStream(
         yield* Stream.runForEach(changes, (next) =>
           Effect.sync(() => {
             const reset =
-              display !== next.display ||
-              (open && !next.open && input.ownerDocument.activeElement !== input)
+              (!next.focusOnly && display !== next.display) ||
+              (open &&
+                !next.open &&
+                (next.focusOnly || input.ownerDocument.activeElement !== input))
             portalId = next.portalId
             display = next.display
             open = next.open
@@ -89,7 +107,7 @@ export const BindTextSegment = Mount.makeStream(
     ),
 )
 
-/** A single editable date/range segment, alongside the separate time segments. */
+/** An editable date segment and the focus boundary it shares with its calendar. */
 export const DatePickerTextField = Html.component({
   name: 'FluidDatePickerTextField',
   props: Schema.Struct({
@@ -97,74 +115,91 @@ export const DatePickerTextField = Html.component({
     portalId: Schema.String,
     label: Schema.String,
     display: Schema.String,
+    editKey: Schema.String,
     placeholder: Schema.String,
     open: Schema.Boolean,
     disabled: Schema.Boolean,
     readOnly: Schema.Boolean,
-    className: Schema.String,
   }),
-  model: Schema.Struct({ draft: Schema.NullOr(Schema.String) }),
-  message: Message,
+  model: Schema.Struct({ draft: Schema.NullOr(TextEdit) }),
+  message: FieldMessage,
   events: FieldEvents,
-  slots: ['sizer'],
   restore: false,
 }).make({
   init: () => ({ draft: null }),
   update: {
-    Typed: ($, { value }) =>
-      $.props.open
-        ? $.evolve({ draft: value }).emit(FieldEvents.Typed({ value }))
-        : $.evolve({ draft: value }).emit(
-            FieldEvents.OpenRequested(),
-            FieldEvents.Typed({ value }),
-          ),
-    Commit: ($, { value }) => {
-      if ($.props.disabled || $.props.readOnly) return $.evolve({ draft: null })
-      return $.model.draft === null
-        ? $.emit(FieldEvents.Cancelled())
-        : $.evolve({ draft: null }).emit(FieldEvents.Committed({ value }))
+    Typed: ($, { value }) => {
+      const next = $.evolve({ draft: { value, key: $.props.editKey } })
+      return $.props.open
+        ? next.emit(FieldEvents.Typed({ value }))
+        : next.emit(FieldEvents.OpenRequested(), FieldEvents.Typed({ value }))
+    },
+    FocusLeft: ($, { within, disabled }) => {
+      if (within || $.model.draft === null) return $.model
+      const next = $.evolve({ draft: null })
+      const value = currentEdit($.model.draft, $.props.editKey)
+      return disabled || $.props.disabled || $.props.readOnly || value === null
+        ? next
+        : next.emit(FieldEvents.Committed({ value }))
+    },
+    Confirm: ($) => {
+      const next = $.evolve({ draft: null })
+      if ($.props.disabled || $.props.readOnly) return next
+      const value = currentEdit($.model.draft, $.props.editKey)
+      return value === null
+        ? next.emit(FieldEvents.Cancelled())
+        : next.emit(FieldEvents.Committed({ value }))
     },
     Cancel: ($) => $.evolve({ draft: null }).emit(FieldEvents.Cancelled()),
     Open: ($) => ($.props.disabled ? $.model : $.emit(FieldEvents.OpenRequested())),
-    Reset: ($) => $.evolve({ draft: null }),
+    Reset: ($) => ($.props.open ? $.model : $.evolve({ draft: null })),
   },
-  view: (h, model) =>
-    h.span
-      .attr('data-slot', 'date-picker-text-segment')
-      .class(cn('relative inline-grid min-w-0 text-left tabular-nums', h.props.className))
-      .children(
-        h.slots.sizer,
-        h.span
-          .attr('aria-hidden', 'true')
-          .class('invisible col-start-1 row-start-1 whitespace-pre')
-          .children(model.draft ?? (h.props.display || h.props.placeholder)),
-        h.input
-          .attrs({
-            id: h.props.id,
-            type: 'text',
-            role: 'combobox',
-            'aria-label': h.props.label,
-            'aria-expanded': String(h.props.open),
-            'aria-haspopup': 'dialog',
-            'aria-controls': h.props.open ? h.props.portalId : undefined,
-            autocomplete: 'off',
-            spellcheck: 'false',
-            size: '1',
-            placeholder: h.props.placeholder,
-          })
-          .disabled(h.props.disabled)
-          .attr('readonly', h.props.readOnly ? '' : undefined)
-          .value(model.draft ?? h.props.display)
-          .class(
-            'col-start-1 row-start-1 w-full min-w-0 rounded-none bg-transparent p-0 text-left text-inherit outline-none placeholder:text-muted-foreground',
-          )
-          .on('input', Message.Typed)
-          .onMount(
-            BindTextSegment({
-              portalId: h.props.portalId,
-              open: h.props.open,
-              display: h.props.display,
-            }),
+  parts: (p, model) => ({
+    scope: p.part('div', (b) => b.on('focusout', FieldMessage.FocusLeft)),
+    input: p.part('input', (b) =>
+      b
+        .attrs({
+          id: p.props.id,
+          type: 'text',
+          role: 'combobox',
+          'aria-label': p.props.label,
+          'aria-expanded': String(p.props.open),
+          'aria-haspopup': 'dialog',
+          'aria-controls': p.props.open ? p.props.portalId : undefined,
+          autocomplete: 'off',
+          spellcheck: 'false',
+          size: '1',
+          placeholder: p.props.placeholder,
+        })
+        .disabled(p.props.disabled)
+        .attr('readonly', p.props.readOnly ? '' : undefined)
+        .value(currentEdit(model.draft, p.props.editKey) ?? p.props.display)
+        .on('input', FieldMessage.Typed)
+        .on('click', FieldMessage.Open())
+        .on(
+          'keydown',
+          ({ key, composing }) =>
+            composing || p.props.disabled
+              ? undefined
+              : key === 'Enter'
+                ? FieldMessage.Confirm()
+                : key === 'Escape'
+                  ? FieldMessage.Cancel()
+                  : undefined,
+          { preventDefault: true },
+        )
+        .onMount(
+          BindTextSegment({
+            portalId: p.props.portalId,
+            open: p.props.open,
+            display: p.props.display,
+            focusOnly: true,
+          }).pipe(
+            Mount.map((message) =>
+              message._tag === 'Open' || message._tag === 'Reset' ? message : Component.noop,
+            ),
           ),
-      ),
+        ),
+    ),
+  }),
 })

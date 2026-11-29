@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
+import { observePopupPageErrors } from './popup-page-errors.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
 const { expect } = require('@playwright/test')
-const resizeObserverMessage = 'ResizeObserver loop completed with undelivered notifications.'
 
 function holdOpeningFrames() {
   const request = window.requestAnimationFrame.bind(window)
@@ -40,18 +40,8 @@ function comboPanel(page, label) {
 export async function verifyReportFilters({ browser, engine, url, reducedMotion, opening, held }) {
   const page = await browser.newPage({ reducedMotion, viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(5000)
-  const errors = []
-  page.on('pageerror', (error) => errors.push(error.message))
   try {
-    await page.addInitScript((message) => {
-      window.filterPageDiagnostics = { resizeObserverWarnings: 0, unexpected: [] }
-      window.addEventListener('error', (event) => {
-        if (!(event instanceof ErrorEvent)) return
-        if (event.isTrusted && event.error === null && event.message === message)
-          window.filterPageDiagnostics.resizeObserverWarnings += 1
-        else window.filterPageDiagnostics.unexpected.push(event.message)
-      })
-    }, resizeObserverMessage)
+    const checkErrors = await observePopupPageErrors(page)
     await page.addInitScript(holdOpeningFrames)
     await page.goto(url)
     await page.locator('#app[data-adopted]').waitFor()
@@ -140,14 +130,7 @@ export async function verifyReportFilters({ browser, engine, url, reducedMotion,
     await page.keyboard.press('Escape')
     await expect(chip).toHaveCount(0)
     await expect(standalone).toBeFocused()
-    const { resizeObserverWarnings, unexpected } = await page.evaluate(
-      () => window.filterPageDiagnostics,
-    )
-    assert.deepEqual(unexpected, [])
-    assert.deepEqual(
-      errors.filter((message) => message !== resizeObserverMessage || resizeObserverWarnings === 0),
-      [],
-    )
+    const resizeObserverWarnings = await checkErrors()
     return {
       engine,
       reducedMotion,

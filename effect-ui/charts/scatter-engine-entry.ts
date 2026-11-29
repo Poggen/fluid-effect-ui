@@ -5,7 +5,7 @@ import { plotHostSize, plotServerSize, plotStyle } from './plot-viewport'
 import { Option } from 'effect'
 import { CartesianMotionRenderer } from './motion-renderer'
 import { createChartRuntime } from '@tanstack/charts/runtime'
-import { mountChartRenderer } from '@tanstack/charts/renderer'
+import { mountSceneViewport } from '../chart-core/cartesian/viewport-renderer'
 import { buildScatterDefinition } from '../chart-core/scatter/definition'
 import { createScatterPaintLayer } from '../chart-core/scatter/paint-layer'
 import { gridMaskResource } from '../chart-core/cartesian/grid-mask-runtime'
@@ -177,9 +177,9 @@ export const mountScatter = (
       },
     }
   }
-  let host: ReturnType<typeof mountChartRenderer<ScatterPoint, Date, number>>
+  let host: ReturnType<typeof mountSceneViewport<ScatterPoint, Date, number>>
   try {
-    host = mountChartRenderer(surface, options())
+    host = mountSceneViewport(surface, options())
     surface.append(style, gradients)
     entrance.update(state)
   } catch (error) {

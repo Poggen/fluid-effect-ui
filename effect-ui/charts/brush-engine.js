@@ -24,7 +24,7 @@ function plotStyle(props, defaultHeight) {
 var squarePatternId = (id, index) => `square-pattern-${Array.from(id, (character) => character.codePointAt(0)?.toString(16)).join("-")}-${index}`;
 
 // effect-ui/charts/brush-engine-entry.ts
-import { DateTime as DateTime10 } from "effect";
+import { DateTime as DateTime9 } from "effect";
 import { createChartRuntime } from "@tanstack/charts";
 import { mountChartRenderer } from "@tanstack/charts/renderer";
 import { motion } from "@tanstack/charts/motion";
@@ -2288,7 +2288,7 @@ var userGradients = function(children) {
 };
 
 // effect-ui/chart-core/cartesian/definition.ts
-import { Predicate as Predicate3, DateTime as DateTime8 } from "effect";
+import { Predicate as Predicate3, DateTime as DateTime7 } from "effect";
 import { defineChart, areaY as importedArea, lineY as importedLine } from "@tanstack/charts";
 import { decorative as decorative8 } from "@tanstack/charts/mark/decorative";
 
@@ -2467,75 +2467,10 @@ function cartesianFocus(margin, size) {
 }
 
 // effect-ui/chart-core/cartesian/series-fade.ts
-import { DateTime as DateTime7 } from "effect";
-var fadePaint = function(ctx, s, fade, yValue) {
-  let { input, rows } = ctx, [d0, d1] = ctx.fadeDomain ?? [
-    DateTime7.toDateUtc(DateTime7.makeUnsafe(0)),
-    DateTime7.toDateUtc(DateTime7.makeUnsafe(1))
-  ], { POSITIVE_INFINITY: vLo, NEGATIVE_INFINITY: vHi } = Number, lastRow;
-  for (let row of rows) {
-    let v = ctx.valueOf(row, s);
-    if (Number.isFinite(v))
-      vLo = Math.min(vLo, v), vHi = Math.max(vHi, v), lastRow = row;
-  }
-  let lineValue = yValue;
-  if (vLo === vHi && lastRow !== void 0) {
-    let [yLo, yHi] = ctx.yDomains.get(s.yAxisId) ?? [0, 100], rise = (yHi - yLo) * FLAT_LINE_RISE_PX / Math.max(1, input.plotHeight ?? 200);
-    lineValue = (d) => yValue(d) + (d === lastRow ? rise : 0);
-  }
-  let spanD = d1.getTime() - d0.getTime(), view = [
-    { p: 0, o: fade === "right" ? 1 : 0 },
-    { p: 0.15, o: 1 },
-    { p: 0.85, o: 1 },
-    { p: 1, o: fade === "left" ? 1 : 0 }
-  ], opacityAt = (p) => {
-    for (let i = 1;i < view.length; i += 1) {
-      let a = view[i - 1], b = view[i];
-      if (a !== void 0 && b !== void 0 && p <= b.p)
-        return a.o + (b.o - a.o) * (p - a.p) / (b.p - a.p);
-    }
-    return fade === "left" ? 1 : 0;
-  };
-  return { paintFor: (part, id) => {
-    let { POSITIVE_INFINITY: tLo, NEGATIVE_INFINITY: tHi } = Number;
-    for (let row of part)
-      if (Number.isFinite(ctx.valueOf(row, s))) {
-        let t = ctx.keyOf(row);
-        tLo = Math.min(tLo, t), tHi = Math.max(tHi, t);
-      }
-    let spanL = tHi - tLo, stops = [];
-    if (spanD > 0 && spanL > 0 && Number.isFinite(spanL)) {
-      let pAt = (o) => (tLo + o * spanL - d0.getTime()) / spanD, oAt = (p) => (d0.getTime() + p * spanD - tLo) / spanL, startOpacity = opacityAt(clamp01(pAt(0))), endOpacity = opacityAt(clamp01(pAt(1)));
-      stops.push({ offset: 0, color: s.stroke, opacity: startOpacity });
-      for (let v of view) {
-        let o = oAt(v.p);
-        if (o > 0.000001 && o < 0.999999)
-          stops.push({ offset: o, color: s.stroke, opacity: v.o });
-      }
-      stops.push({ offset: 1, color: s.stroke, opacity: endOpacity });
-    } else
-      for (let v of view)
-        stops.push({ offset: v.p, color: s.stroke, opacity: v.o });
-    return ctx.state.gradients.push({ id, x1: 0, y1: 0, x2: 1, y2: 0, stops }), `url(#${id})`;
-  }, lineValue };
-}, clamp01 = (value) => Math.min(1, Math.max(0, value)), FLAT_LINE_RISE_PX = 0.002;
-function signFadeMask(key, fade, { left, top, width, height, resources }, bleed) {
-  let paint = guideResourceId(key), gradient = paint + "-fade", mask = paint + "-mask", bounds = {
-    x: left - bleed,
-    y: top - bleed,
-    width: width + 2 * bleed,
-    height: height + 2 * bleed
-  };
-  return resources.nodes.push({
+function addFadeGradient(id, fade, { left, width, resources }, color) {
+  resources.nodes.push({
     tag: "linearGradient",
-    attributes: {
-      id: gradient,
-      gradientUnits: "userSpaceOnUse",
-      x1: left,
-      x2: left + width,
-      y1: 0,
-      y2: 0
-    },
+    attributes: { id, gradientUnits: "userSpaceOnUse", x1: left, x2: left + width, y1: 0, y2: 0 },
     children: [
       { offset: 0, opacity: fade === "right" ? 1 : 0 },
       { offset: 0.15, opacity: 1 },
@@ -2543,9 +2478,22 @@ function signFadeMask(key, fade, { left, top, width, height, resources }, bleed)
       { offset: 1, opacity: fade === "left" ? 1 : 0 }
     ].map(({ offset, opacity }) => ({
       tag: "stop",
-      attributes: { offset, "stop-color": "white", "stop-opacity": opacity }
+      attributes: { offset, "stop-color": color, "stop-opacity": opacity }
     }))
-  }, {
+  });
+}
+function fadeStroke(key, fade, plot, color) {
+  let id = guideResourceId(key) + "-stroke";
+  return addFadeGradient(id, fade, plot, color), `url(#${id})`;
+}
+function signFadeMask(key, fade, plot, bleed) {
+  let { left, top, width, height, resources } = plot, paint = guideResourceId(key), gradient = paint + "-fade", mask = paint + "-mask", bounds = {
+    x: left - bleed,
+    y: top - bleed,
+    width: width + 2 * bleed,
+    height: height + 2 * bleed
+  };
+  return addFadeGradient(gradient, fade, plot, "white"), resources.nodes.push({
     tag: "mask",
     attributes: { id: mask, maskUnits: "userSpaceOnUse", ...bounds },
     children: [{ tag: "rect", attributes: { ...bounds, fill: `url(#${gradient})` } }]
@@ -2669,19 +2617,16 @@ var areaFill = function(ctx, area) {
     tail: ctx.rows.filter((r) => ctx.keyOf(r) >= at)
   };
 }, pushLine = function(ctx, s) {
-  let { input, rows, state } = ctx, curve = d3Curve2(s.curve), yValue = (d) => ctx.valueOf(d, s), { stroke, plOpacity } = profitLossStroke(ctx, s), fade = s.profitLoss ? !1 : s.fadeEdges, paintFor = () => stroke, lineValue = yValue;
-  if (fade !== !1)
-    ({ paintFor, lineValue } = fadePaint(ctx, s, fade, yValue));
-  let dashAt = dashedAt(ctx, s), common = {
+  let { input, rows, state } = ctx, curve = d3Curve2(s.curve), yValue = (d) => ctx.valueOf(d, s), { stroke, plOpacity } = profitLossStroke(ctx, s), lineId = `${input.uid}-line-${s.kind}-${s.index}`, paint = s.profitLoss || s.fadeEdges === !1 ? stroke : fadeStroke(lineId, s.fadeEdges, ctx.plot, stroke), dashAt = dashedAt(ctx, s), common = {
     ...yScaleOf(s),
     x: ctx.xAccessor,
-    y: lineValue,
+    y: yValue,
     z: () => s.dataKey,
     key: ctx.keyOf,
     strokeWidth: s.strokeWidth,
     curve,
     strokeOpacity: plOpacity
-  }, lineId = `${input.uid}-line-${s.kind}-${s.index}`, mask = s.profitLoss && s.fadeEdges !== !1 ? signFadeMask(lineId, s.fadeEdges, ctx.plot, s.strokeWidth * 4) : void 0;
+  }, mask = s.profitLoss && s.fadeEdges !== !1 ? signFadeMask(lineId, s.fadeEdges, ctx.plot, s.strokeWidth * 4) : void 0;
   state.hoverDim.push({
     select: `g${keyStarts(`${keyAttr(s.id)}:`)}:not(${keyStarts(`${keyAttr(s.id)}:hl`)}):not(${keyStarts(`${keyAttr(s.id)}:fill`)}):not(${keyIs(`${keyAttr(s.id)}:dot`)}):not(${keyStarts(`${keyAttr(s.id)}:active-`)}):not(${keyHas(":marker")})`,
     opacity: dimOpacityOf(s),
@@ -2696,13 +2641,13 @@ var areaFill = function(ctx, area) {
       pushDecorative(state.marks, line);
   };
   if (dashAt === void 0)
-    pushLineMark(ctx.lineY(rows, { id: s.id, ...common, stroke: paintFor(rows, lineId) }));
+    pushLineMark(ctx.lineY(rows, { id: s.id, ...common, stroke: paint }));
   else {
     let { head, tail } = splitAtDash(ctx, dashAt);
-    pushLineMark(ctx.lineY(head, { id: s.id, ...common, stroke: paintFor(head, lineId) })), pushLineMark(ctx.lineY(tail, {
+    pushLineMark(ctx.lineY(head, { id: s.id, ...common, stroke: paint })), pushLineMark(ctx.lineY(tail, {
       id: `${s.id}:tail`,
       ...common,
-      stroke: paintFor(tail, `${lineId}-tail`),
+      stroke: paint,
       strokeDasharray: s.dashArray.replace(",", " ")
     }));
   }
@@ -2864,12 +2809,11 @@ var requireTimeSeriesLayers = function(children) {
       let context = {
         wrap,
         valueOf,
-        input: { data, uid: options.id, plotHeight: plotSize.innerHeight, series },
+        input: { data, uid: options.id, series },
         rows: drawingRows.pathRows,
         pathIndices: drawingRows.pathIndices,
         markerRows: drawingRows.rows,
         yDomains,
-        fadeDomain: [xDomain[0], xDomain[1]],
         plot,
         xAccessor: options.x,
         keyOf: (row) => options.x(row).getTime(),
@@ -2890,11 +2834,10 @@ var requireTimeSeriesLayers = function(children) {
       pushSeriesMarks({
         wrap,
         valueOf: (row, item) => toNumber(row[item.dataKey]),
-        input: { data: emptySkeleton, uid: options.id, plotHeight: plotSize.innerHeight, series },
+        input: { data: emptySkeleton, uid: options.id, series },
         rows: emptySkeleton,
         markerRows: emptySkeleton,
         yDomains,
-        fadeDomain: [xDomain[0], xDomain[1]],
         plot,
         xAccessor: (row) => toDate(row.date),
         keyOf: (row) => toDate(row.date).getTime(),
@@ -3034,7 +2977,7 @@ var requireTimeSeriesLayers = function(children) {
     motion: timeSeriesMotion(options)
   };
   return defineChart({ chart }, chartOptions);
-}, date = (milliseconds) => DateTime8.toDateUtc(DateTime8.makeUnsafe(milliseconds)), emptySkeletonRows = (length, enabled, key) => length === 0 && enabled === !0 ? generateChartSkeletonData({ dataKey: key ?? "value" }) : [];
+}, date = (milliseconds) => DateTime7.toDateUtc(DateTime7.makeUnsafe(milliseconds)), emptySkeletonRows = (length, enabled, key) => length === 0 && enabled === !0 ? generateChartSkeletonData({ dataKey: key ?? "value" }) : [];
 
 // effect-ui/charts/brush-control.ts
 import { Schema as Schema3 } from "effect";
@@ -3217,7 +3160,7 @@ var number = Schema4.optionalKey(Schema4.Finite), string = Schema4.optionalKey(S
 });
 
 // effect-ui/charts/time-series-format.ts
-import { DateTime as DateTime9 } from "effect";
+import { DateTime as DateTime8 } from "effect";
 var resolvedSeries = (props) => props.series ?? [
   { dataKey: "value", kind: props.kind, color: props.color ?? "var(--chart-1, #6366f1)" }
 ], number2 = new Intl.NumberFormat("en", { maximumFractionDigits: 2 }), currency = new Intl.NumberFormat("en", {
@@ -3502,7 +3445,7 @@ function brushMargins(props) {
 // effect-ui/charts/brush-engine-entry.ts
 var definition = (props, onBuilt) => buildTimeSeriesDefinition(props.data, {
   id: props.id,
-  x: (row) => DateTime10.toDateUtc(DateTime10.makeUnsafe(row.date)),
+  x: (row) => DateTime9.toDateUtc(DateTime9.makeUnsafe(row.date)),
   children: props.line === void 0 ? [
     {
       kind: "area",
@@ -3529,19 +3472,22 @@ var definition = (props, onBuilt) => buildTimeSeriesDefinition(props.data, {
   ],
   margin: brushMargins(props),
   ...onBuilt === void 0 ? {} : { onBuilt }
-}), brushScene = (props) => {
-  let runtime = createChartRuntime();
+}), brushFrame = (props) => {
+  let runtime = createChartRuntime(), guideResources = { nodes: [], css: [] };
   try {
-    return runtime.render(definition(props), {
-      width: props.width ?? 640,
-      height: props.height ?? 90
-    });
+    return { scene: runtime.render(definition(props, (snapshot) => {
+      if (snapshot.guideResources !== void 0)
+        guideResources = snapshot.guideResources;
+    }), { width: props.width ?? 640, height: props.height ?? 90 }), guideResources };
   } finally {
     runtime.destroy();
   }
 }, mountBrush = (element, initial, observe) => {
-  let props = initial, disposed = !1, range = brushRange(props), generation = 0, redraw = () => {}, options = () => {
-    let current = ++generation, chart = definition(props, (snapshot) => {
+  let props = initial, disposed = !1, range = brushRange(props), generation = 0, redraw = () => {}, paint = element.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
+  paint.setAttribute("width", "0"), paint.setAttribute("height", "0"), paint.setAttribute("aria-hidden", "true"), paint.style.position = "absolute";
+  let drawGuides = guidePaintResource(paint), options = () => {
+    let current = ++generation, guideResources, chart = definition({ ...props, id: `${props.id}-live` }, (snapshot) => {
+      guideResources = snapshot.guideResources;
       let { margin, innerWidth, innerHeight, domains } = snapshot, start = Number(domains.x[0]), span = Number(domains.x[1]) - start, x0 = span <= 0 ? 0 : Math.max(0, Math.min(innerWidth, (range.start - start) / span * innerWidth)), x1 = span <= 0 ? innerWidth : Math.max(0, Math.min(innerWidth, (range.end - start) / span * innerWidth));
       for (let [key, value] of Object.entries({
         ml: margin.left,
@@ -3577,7 +3523,15 @@ var definition = (props, onBuilt) => buildTimeSeriesDefinition(props.data, {
       idPrefix: `${props.id}-live`,
       ariaLabel: props.ariaLabel,
       tabIndex: -1,
-      ...plotHostSize(props, 90)
+      ...plotHostSize(props, 90),
+      onRender: () => {
+        if (!guideResources?.nodes.length) {
+          paint.remove();
+          return;
+        }
+        if (drawGuides(guideResources), paint.parentElement !== element)
+          element.append(paint);
+      }
     };
   };
   element.dataset.bkmChart = "area", element.style.position = "relative", Object.assign(element.style, plotStyle(props, 90));
@@ -3587,11 +3541,11 @@ var definition = (props, onBuilt) => buildTimeSeriesDefinition(props.data, {
       props = next, range = brushRange(next), Object.assign(element.style, plotStyle(props, 90)), host.update({ ...options(), renderer });
     },
     destroy() {
-      disposed = !0, generation++, host.destroy();
+      disposed = !0, generation++, host.destroy(), paint.remove();
     }
   };
 };
 export {
-  brushScene,
+  brushFrame,
   mountBrush
 };

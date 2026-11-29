@@ -24,6 +24,7 @@ try {
     'verify-first-action.mjs',
     'verify-showcase.mjs',
     'verify-chart-guides.mjs',
+    'verify-responsive-bars.mjs',
     'verify-responsive-shell.mjs',
     'verify-appearance.mjs',
     'verify-fluid-interactions.mjs',

@@ -5,6 +5,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { verifyReportFilters } from './verify-report-filters.mjs'
+import { verifyLiveMaximize } from './verify-live-maximize.mjs'
+import { verifyFadedLines } from './verify-faded-lines.mjs'
+import { verifyInlineFilters } from './verify-inline-filters.mjs'
+import { verifyReportPeriod } from './verify-report-period.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
 const { chromium, webkit } = require('@playwright/test')
@@ -22,9 +26,14 @@ const contentTypes = new Map([
 ])
 const dist = resolve(consumer, 'dist')
 const server = createServer(async (request, response) => {
-  const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname
-  const file = path === '/consumer' ? 'index.html' : path.slice(1)
-  if (file !== 'index.html' && !/^assets\/[a-zA-Z0-9._-]+$/u.test(file)) {
+  const target = new URL(request.url ?? '/', 'http://127.0.0.1')
+  const page = target.pathname === '/consumer'
+  const file = page
+    ? target.searchParams.get('motion') === 'live'
+      ? 'live.html'
+      : 'index.html'
+    : target.pathname.slice(1)
+  if (!page && !/^assets\/[a-zA-Z0-9._-]+$/u.test(file)) {
     response.writeHead(404).end()
     return
   }
@@ -53,6 +62,7 @@ const scenario = async (browser, engine, reducedMotion) => {
   await page.addInitScript(() => {
     window.__effectUiCheck = {
       transitionStarts: 0,
+      captureLayouts: [],
       numberDurations: [],
       observeNumber: false,
       initialChart: null,
@@ -71,9 +81,17 @@ const scenario = async (browser, engine, reducedMotion) => {
     }
     const start = document.startViewTransition
     if (start) {
-      document.startViewTransition = (...args) => {
-        window.__effectUiCheck.transitionStarts += 1
-        return start.apply(document, args)
+      document.startViewTransition = (update) => {
+        const check = window.__effectUiCheck
+        check.transitionStarts += 1
+        const surface = () =>
+          document.querySelector('[data-effect-chart="traffic-series"] [data-chart-surface]')
+        if (typeof update !== 'function' || !surface()) return start.call(document, update)
+        const from = surface().getBoundingClientRect().height
+        return start.call(document, async () => {
+          await update()
+          check.captureLayouts.push([from, surface()?.getBoundingClientRect().height])
+        })
       }
     }
     const initial = new MutationObserver(() => {
@@ -132,6 +150,12 @@ const scenario = async (browser, engine, reducedMotion) => {
     await page.keyboard.press('Enter')
     await modal.waitFor()
     await page.waitForURL((url) => url.searchParams.get('expanded') === 'traffic')
+    await page.waitForFunction(
+      (selector) =>
+        document.querySelector(selector + ' [data-chart-surface]')?.getBoundingClientRect()
+          .height === 430,
+      chart,
+    )
     await page.waitForFunction(() =>
       document.querySelector('#traffic-card-dialog')?.matches(':modal'),
     )
@@ -180,14 +204,22 @@ const scenario = async (browser, engine, reducedMotion) => {
     const observed = await page.evaluate(() => ({
       transitionStarts: window.__effectUiCheck.transitionStarts,
       numberDurations: [...new Set(window.__effectUiCheck.numberDurations)],
+      captureLayouts: window.__effectUiCheck.captureLayouts.slice(),
       viewTransitionSupported: typeof document.startViewTransition === 'function',
     }))
     assert.deepEqual(kept, { chart: true, surface: true, number: true })
     if (reducedMotion === 'reduce') {
       assert.equal(observed.transitionStarts, 0)
+      assert.deepEqual(observed.captureLayouts, [])
       assert.deepEqual(observed.numberDurations, [])
     } else {
-      if (observed.viewTransitionSupported) assert.equal(observed.transitionStarts, 2)
+      if (observed.viewTransitionSupported) {
+        assert.equal(observed.transitionStarts, 2)
+        assert.deepEqual(observed.captureLayouts, [
+          [290, 430],
+          [430, 290],
+        ])
+      }
       assert.ok(
         observed.numberDurations.some((duration) => typeof duration === 'number' && duration > 0),
       )
@@ -304,6 +336,15 @@ try {
   ]) {
     const browser = await launcher.launch(options)
     try {
+      const period = await verifyReportPeriod(browser, engine, url)
+      results.push(period)
+      console.log(JSON.stringify(period))
+      const inline = await verifyInlineFilters(browser, engine, url)
+      results.push(inline)
+      console.log(JSON.stringify(inline))
+      const fadedLines = await verifyFadedLines(browser, engine, url + '?motion=live')
+      results.push(fadedLines)
+      console.log(JSON.stringify(fadedLines))
       const staticPage = await browser.newPage({ javaScriptEnabled: false })
       try {
         await staticPage.goto(url)
@@ -329,6 +370,15 @@ try {
       }
       for (const preference of ['no-preference', 'reduce']) {
         await scenario(browser, engine, preference)
+        const live = await verifyLiveMaximize({
+          browser,
+          engine,
+          url,
+          evidence,
+          reducedMotion: preference,
+        })
+        results.push(live)
+        console.log(JSON.stringify(live))
         for (const opening of ['keyboard', 'mouse']) {
           for (const held of [false, true]) {
             const report = await verifyReportFilters({

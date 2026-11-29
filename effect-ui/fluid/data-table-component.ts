@@ -13,7 +13,9 @@ import {
   type Model as State,
   type Move,
 } from './data-table-state.js'
-import { filterControls } from './data-table-filters.js'
+import { dataTableFilterFields } from './data-table-filters.js'
+import { FilterToolbarComponent } from './filter-toolbar-component.js'
+import { appendFilter } from './filter-toolbar-state.js'
 import {
   DataTableSearchButtonRef,
   DataTableSearchInputRef,
@@ -66,13 +68,12 @@ export const DataTableComponent = Html.component({
   events: DataTableEvents,
   restore: false,
 }).make({
-  init: ({ props }) => ({
-    filterOpen: null,
+  init: () => ({
+    filterRevision: 0,
     columnOpen: null,
     contextRow: null,
     activeRow: null,
     focusedRow: null,
-    filtersHidden: props.filtersInitiallyHidden ?? false,
     edit: null,
     focus: null,
     pendingMove: null,
@@ -81,36 +82,21 @@ export const DataTableComponent = Html.component({
     pageSizeOpen: false,
   }),
   update: {
-    FilterOpen: ($, { id }) => $.evolve({ filterOpen: $.props.disabled ? null : id }),
+    FiltersChanged: ($, { filters }) =>
+      $.props.disabled ? $.model : $.emit(DataTableEvents.FiltersRequested({ filters })),
     FilterAdded: ($, { id }) => {
       const column = $.props.columns.find((column) => column.id === id)
-      if (
-        $.props.disabled ||
-        !column ||
-        column.filter === false ||
-        $.props.filters?.some((filter) => filter.id === id)
-      )
-        return $.model
-      return $.evolve({ filterOpen: null, filtersHidden: false }).emit(
-        DataTableEvents.FiltersRequested({
-          filters: [...($.props.filters ?? []), { id, value: initialFilter(column) }],
-        }),
-      )
+      if ($.props.disabled || !column || column.filter === false) return $.model
+      const filters = appendFilter($.props.filters ?? [], {
+        id,
+        defaultValue: initialFilter(column),
+      })
+      return filters
+        ? $.evolve({ filterRevision: $.model.filterRevision + 1 }).emit(
+            DataTableEvents.FiltersRequested({ filters }),
+          )
+        : $.model
     },
-    FilterChanged: ($, { id, value }) =>
-      $.props.disabled
-        ? $.model
-        : $.emit(
-            DataTableEvents.FiltersRequested({
-              filters:
-                value === null
-                  ? ($.props.filters ?? []).filter((filter) => filter.id !== id)
-                  : ($.props.filters ?? []).map((filter) =>
-                      filter.id === id ? { id, value } : filter,
-                    ),
-            }),
-          ),
-    FiltersToggled: ($) => $.evolve({ filtersHidden: !$.model.filtersHidden }),
     ColumnOpen: ($, { id }) => $.evolve({ columnOpen: $.props.disabled ? null : id }),
     Sorted: ($, { id, direction, append }) =>
       $.props.disabled
@@ -384,85 +370,102 @@ export const DataTableComponent = Html.component({
         'data-grid-no-hover': props.rowHover === false ? '' : undefined,
       })
       .class(cn('fluid-data-table flex flex-col gap-2', props.className))
+    const toolbarClassName = iconToolbar
+      ? cn(
+          'flex flex-wrap items-center gap-1',
+          props.showTitle
+            ? searchWraps
+              ? 'mb-1 justify-start'
+              : 'mb-1 justify-end'
+            : 'justify-between',
+        )
+      : 'flex flex-wrap items-start justify-between gap-2'
+    const beforeTrigger = [
+      props.showTitle &&
+        h.h3
+          .class(
+            cn(
+              'mr-auto font-heading-display text-foreground',
+              iconToolbar ? size.type.display : 'text-site-title',
+              iconToolbar && props.selectable && 'pl-7',
+            ),
+          )
+          .style(iconToolbar ? { fontVariationSettings: fontWeights.semibold } : {})
+          .children(props.label),
+      searchFirst && props.showSearch !== false && dataTableSearch(h, props, model),
+    ]
+    const afterTrigger = [
+      props.columnVisibility &&
+        Dropdown(h, {
+          key: 'columns',
+          ariaLabel: 'Columns',
+          trigger: 'Columns',
+          ...(iconToolbar
+            ? {
+                renderTrigger: (parts) =>
+                  parts.trigger({
+                    element: Button(h, {
+                      ariaLabel: 'Columns',
+                      variant: 'ghost',
+                      buttonSize: props.size === 'compact' ? 'icon-compact' : 'icon',
+                      shape: props.shape ?? 'rounded',
+                      children: [tableToolIcon(h, 'columns')],
+                    }),
+                  }),
+              }
+            : {}),
+          closeOnClick: false,
+          size: props.size ?? 'default',
+          shape: props.shape ?? 'rounded',
+          props: {
+            open: model.columnsOpen,
+            disabled: blocked(props),
+            items: props.columns.map((column) => ({
+              value: column.id,
+              label: column.header,
+              checked: !column.hidden,
+              disabled:
+                column.hideable === false || (!column.hidden && orderedColumns(props).length <= 1),
+            })),
+          },
+          onEmit: {
+            RequestedOpen: () => Message.ColumnsMenu({ open: true }),
+            RequestedClose: () => Message.ColumnsMenu({ open: false }),
+            Picked: ({ value }) => Message.ToggleColumn({ id: value }),
+            RequestedQuery: () => undefined,
+            Highlighted: () => undefined,
+            Settled: () => undefined,
+          },
+        }),
+      !searchFirst && props.showSearch !== false && dataTableSearch(h, props, model),
+      props.layoutSlots && h.slots.toolbarEnd,
+    ]
+    const beforeChips = props.layoutSlots && h.slots.beforeTable
+    const toolbar = FilterToolbarComponent(h, {
+      key: 'filters',
+      props: {
+        id: props.id,
+        fields: props.showFilters === false ? [] : dataTableFilterFields(props),
+        filters: props.filters ?? [],
+        layout: iconToolbar ? 'table-icons' : 'table-text',
+        toolbarClassName,
+        showControls: props.showFilters !== false,
+        revealRevision: model.filterRevision,
+        ...(props.disabled === undefined ? {} : { disabled: props.disabled }),
+        ...(props.size === undefined ? {} : { size: props.size }),
+        ...(props.shape === undefined ? {} : { shape: props.shape }),
+        ...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion }),
+        ...(props.filtersInitiallyHidden === undefined
+          ? {}
+          : { initiallyHidden: props.filtersInitiallyHidden }),
+      },
+      slots: { beforeTrigger, afterTrigger, beforeChips },
+      onEmit: { FiltersRequested: ({ filters }) => Message.FiltersChanged({ filters }) },
+    })
     return (
       blocked(props) ? section : section.onMount(ObserveDataTableGestures(interactions))
     ).children(
-      h.div
-        .class(
-          iconToolbar
-            ? cn(
-                'flex flex-wrap items-center gap-1',
-                props.showTitle
-                  ? searchWraps
-                    ? 'mb-1 justify-start'
-                    : 'mb-1 justify-end'
-                  : 'justify-between',
-              )
-            : 'flex flex-wrap items-start justify-between gap-2',
-        )
-        .children(
-          props.showTitle &&
-            h.h3
-              .class(
-                cn(
-                  'mr-auto font-heading-display text-foreground',
-                  iconToolbar ? size.type.display : 'text-site-title',
-                  iconToolbar && props.selectable && 'pl-7',
-                ),
-              )
-              .style(iconToolbar ? { fontVariationSettings: fontWeights.semibold } : {})
-              .children(props.label),
-          searchFirst && props.showSearch !== false && dataTableSearch(h, props, model),
-          props.showFilters !== false &&
-            filterControls(h, props, model, iconToolbar ? 'trigger' : 'both'),
-          props.columnVisibility &&
-            Dropdown(h, {
-              key: 'columns',
-              ariaLabel: 'Columns',
-              trigger: 'Columns',
-              ...(iconToolbar
-                ? {
-                    renderTrigger: (parts) =>
-                      parts.trigger({
-                        element: Button(h, {
-                          ariaLabel: 'Columns',
-                          variant: 'ghost',
-                          buttonSize: props.size === 'compact' ? 'icon-compact' : 'icon',
-                          shape: props.shape ?? 'rounded',
-                          children: [tableToolIcon(h, 'columns')],
-                        }),
-                      }),
-                  }
-                : {}),
-              closeOnClick: false,
-              size: props.size ?? 'default',
-              shape: props.shape ?? 'rounded',
-              props: {
-                open: model.columnsOpen,
-                disabled: blocked(props),
-                items: props.columns.map((column) => ({
-                  value: column.id,
-                  label: column.header,
-                  checked: !column.hidden,
-                  disabled:
-                    column.hideable === false ||
-                    (!column.hidden && orderedColumns(props).length <= 1),
-                })),
-              },
-              onEmit: {
-                RequestedOpen: () => Message.ColumnsMenu({ open: true }),
-                RequestedClose: () => Message.ColumnsMenu({ open: false }),
-                Picked: ({ value }) => Message.ToggleColumn({ id: value }),
-                RequestedQuery: () => undefined,
-                Highlighted: () => undefined,
-                Settled: () => undefined,
-              },
-            }),
-          !searchFirst && props.showSearch !== false && dataTableSearch(h, props, model),
-          props.layoutSlots && h.slots.toolbarEnd,
-        ),
-      props.layoutSlots && h.slots.beforeTable,
-      iconToolbar && props.showFilters !== false && filterControls(h, props, model, 'chips'),
+      toolbar,
       Menu(h, {
         key: 'row-context',
         props: {

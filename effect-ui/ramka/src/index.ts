@@ -11,12 +11,14 @@ export const Props = Schema.Struct({
   open: Schema.optionalKey(Schema.Boolean),
   openLabel: Schema.optionalKey(Schema.String),
   closeLabel: Schema.optionalKey(Schema.String),
+  motion: Schema.optionalKey(Schema.Literals(['snapshot', 'live-content'])),
   viewTransition: Schema.optionalKey(
     Schema.Union([Schema.Boolean, Schema.Literals(['default', 'snappy', 'relaxed', 'spring'])]),
   ),
 })
 export const Model = Schema.Struct({
   open: Schema.Boolean,
+  expanded: Schema.Boolean,
   phase: Schema.Literals(['Closed', 'Opening', 'Open', 'Closing']),
   generation: Schema.Natural,
 })
@@ -26,6 +28,7 @@ export const Message = UiSchema.TaggedEnum({
   RequestedOpen: {},
   RequestedClose: {},
   Started: { generation: Schema.Natural, open: Schema.Boolean },
+  LayoutCommitted: { generation: Schema.Natural, open: Schema.Boolean },
   Settled: { generation: Schema.Natural, open: Schema.Boolean },
   HostFailed: { generation: Schema.Natural, detail: Schema.String },
 })
@@ -42,6 +45,7 @@ export const MaximizeMount = Mount.makeStream(
   {
     args: {
       open: Schema.Boolean,
+      motion: Props.fields.motion,
       viewTransition: Props.fields.viewTransition,
     },
   },
@@ -81,11 +85,11 @@ export const Maximize = Html.component({
   events: Event,
   restore: false,
   shares: {
-    value: ({ props, model }) => ({ open: props.open ?? model.open }),
+    value: ({ props, model }) => ({ open: props.open ?? model.open, expanded: model.expanded }),
     receives: ['RequestedOpen', 'RequestedClose'],
   },
 }).make({
-  init: () => ({ open: false, phase: 'Closed', generation: 0 }),
+  init: () => ({ open: false, expanded: false, phase: 'Closed', generation: 0 }),
   update: ($, message) => {
     const accepted = $.props.open ?? $.model.open
     switch (message._tag) {
@@ -107,14 +111,17 @@ export const Maximize = Html.component({
           phase: message.open ? 'Opening' : 'Closing',
           generation: message.generation,
         }).emit(Event.OpenChanged({ open: message.open }))
+      case 'LayoutCommitted':
+        if (message.generation !== $.model.generation || message.open !== accepted) return $.model
+        return $.evolve({ expanded: message.open })
       case 'Settled':
         if (message.generation !== $.model.generation || message.open !== accepted) return $.model
-        return $.evolve({ phase: message.open ? 'Open' : 'Closed' }).emit(
+        return $.evolve({ expanded: message.open, phase: message.open ? 'Open' : 'Closed' }).emit(
           Event.OpenChangeCompleted({ open: message.open }),
         )
       case 'HostFailed':
         if (message.generation !== $.model.generation) return $.model
-        return $.evolve({ open: false, phase: 'Closed' }).emit(
+        return $.evolve({ open: false, expanded: false, phase: 'Closed' }).emit(
           Event.Failed({ detail: message.detail }),
         )
     }
@@ -124,6 +131,7 @@ export const Maximize = Html.component({
     const open = props.open ?? model.open
     return {
       open,
+      expanded: model.expanded,
       phase: model.phase,
       root: p.part('div', (node) =>
         node
@@ -132,6 +140,7 @@ export const Maximize = Html.component({
           .onMount(
             MaximizeMount({
               open,
+              ...(props.motion === undefined ? {} : { motion: props.motion }),
               ...(props.viewTransition === undefined
                 ? {}
                 : { viewTransition: props.viewTransition }),
@@ -164,11 +173,17 @@ export const Maximize = Html.component({
           .attrs({
             type: 'button',
             'data-ramka-maximize-close': '',
+            autofocus: '',
             'aria-label': props.closeLabel ?? `Close ${props.label}`,
           })
           .on('click', Message.Dismissed()),
       ),
-      stage: p.part('div', (node) => node.attr('data-ramka-maximize-stage', '')),
+      stage: p.part('div', (node) =>
+        node.attrs({
+          'data-ramka-maximize-stage': '',
+          'data-ramka-maximize-layout': model.expanded ? 'expanded' : 'inline',
+        }),
+      ),
     }
   },
 })

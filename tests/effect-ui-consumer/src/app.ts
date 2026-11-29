@@ -2,16 +2,22 @@ import { Command, Route, Router, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
 import { ChartStatFlow } from './vendor/effect-ui/charts/stat-flow'
+import { ChartBrush } from './vendor/effect-ui/charts/brush'
 import { TimeSeriesChart } from './vendor/effect-ui/charts/time-series'
 import { Button, LinkButton } from './vendor/effect-ui/fluid/button'
 import { Input } from './vendor/effect-ui/fluid/input'
 import { Switch } from './vendor/effect-ui/fluid/switch'
 import { Maximize } from './vendor/effect-ui/ramka/src'
 import { ReportFilters } from './report-filters'
+import { InlineFilters } from './inline-filters'
+import { ReportPeriod } from './report-period'
 
 export const Routes = Route.union({
   Overview: Route.make('/consumer', {
-    search: { expanded: Schema.optionalKey(Schema.Literal('traffic')) },
+    search: {
+      expanded: Schema.optionalKey(Schema.Literal('traffic')),
+      motion: Schema.optionalKey(Schema.Literal('live')),
+    },
   }),
 })
 const Model = Schema.Struct({
@@ -102,6 +108,7 @@ export const App = Html.component({
             id: 'traffic-card',
             label: 'Traffic chart',
             open: route.search.expanded === 'traffic',
+            ...(route.search.motion === 'live' ? { motion: 'live-content' } : {}),
           },
           onEmit: (event) =>
             event._tag === 'RequestedOpen' || event._tag === 'RequestedClose'
@@ -126,8 +133,13 @@ export const App = Html.component({
                         id: 'traffic-series',
                         kind: area ? 'area' : 'line',
                         ariaLabel: 'Daily requests',
-                        height: 290,
-                        width: 600,
+                        ...(route.search.motion === 'live'
+                          ? {
+                              responsive: true,
+                              aspectRatio: 2,
+                              terminalMarkers: [{ dataKey: 'value', radius: 6, fill: 'orange' }],
+                            }
+                          : { height: parts.expanded ? 430 : 290, width: 600 }),
                         data: values.map((point, index) => ({
                           date: startDate + index * day,
                           value: index === values.length - 1 ? value : point,
@@ -139,5 +151,50 @@ export const App = Html.component({
               ),
         }),
       ReportFilters(h, { key: 'report-filters' }),
+      route.search.motion === undefined && InlineFilters(h, { key: 'inline-filters' }),
+      route.search.motion === undefined && ReportPeriod(h, { key: 'report-period' }),
+      route.search.motion === 'live' &&
+        h.div.class('bg-white').children(
+          [
+            { label: 'Flat faded line', id: 'flat-fade', points: [40, 40, 40, 40] },
+            { label: 'Single point without markers', id: 'single-fade', points: [40] },
+          ].map(({ label, id, points }) =>
+            TimeSeriesChart(h, {
+              key: id,
+              props: {
+                id,
+                ariaLabel: label,
+                kind: 'line',
+                width: 500,
+                height: 180,
+                yDomain: [0, 100],
+                series: [
+                  {
+                    kind: 'line',
+                    dataKey: 'value',
+                    color: '#ff00ff',
+                    strokeWidth: 4,
+                    fadeEdges: true,
+                    showMarkers: false,
+                  },
+                ],
+                data: points.map((value, index) => ({ date: startDate + index * day, value })),
+              },
+            }),
+          ),
+          ChartBrush(h, {
+            key: 'flat-brush',
+            props: {
+              id: 'flat-brush',
+              ariaLabel: 'Flat line brush',
+              dataKey: 'value',
+              selection: { start: startDate, end: startDate + day },
+              line: { horizontalInset: 40 },
+              color: '#ff00ff',
+              width: 500,
+              data: [0, 1, 2, 3].map((index) => ({ date: startDate + index * day, value: 40 })),
+            },
+          }),
+        ),
     ),
 })

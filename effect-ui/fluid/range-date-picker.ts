@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
 /* @license Calendar SVG data from Lucide 0.564.0. See NOTICE. */
-import { Subscription, UiSchema } from '@effect/ui'
+import { type Component, Subscription, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Popover, PopoverDismissReason, RangeCalendar as NativeRangeCalendar } from '@effect/ui-kit'
 import { DateTime, Schema, Stream } from 'effect'
@@ -62,6 +62,7 @@ const Message = UiSchema.TaggedEnum({
   Close: { reason: Schema.Literals([...PopoverDismissReason.literals, 'cancel']) },
   Picked: { start: Schema.DateTimeUtc, end: Schema.DateTimeUtc },
   Preset: { value: DateRange },
+  CalendarDayPressed: {},
   Month: { month: Schema.DateTimeUtc },
   Apply: {},
   Typed: { value: Schema.String },
@@ -148,6 +149,7 @@ export const RangeDatePicker = Html.component({
     draft: Schema.NullOr(DateRange),
     month: Schema.DateTimeUtc,
     generation: Schema.Number,
+    textGeneration: Schema.Number,
     signature: Schema.String,
   }),
   message: Message,
@@ -159,6 +161,7 @@ export const RangeDatePicker = Html.component({
     draft: normalize(props.value),
     month: initialMonth(props),
     generation: 0,
+    textGeneration: 0,
     signature: signature(props),
   }),
   update: {
@@ -173,9 +176,12 @@ export const RangeDatePicker = Html.component({
             RangeDatePickerEvents.OpenChangeRequested({ open: true, reason: 'trigger-press' }),
           ),
     Close: ($, { reason }) =>
-      $.evolve({ draft: normalize($.props.value), generation: $.model.generation + 1 }).emit(
-        RangeDatePickerEvents.OpenChangeRequested({ open: false, reason }),
-      ),
+      $.evolve({
+        draft: normalize($.props.value),
+        generation: $.model.generation + 1,
+        textGeneration: $.model.textGeneration + 1,
+      }).emit(RangeDatePickerEvents.OpenChangeRequested({ open: false, reason })),
+    CalendarDayPressed: ($) => $.evolve({ textGeneration: $.model.textGeneration + 1 }),
     Picked: ($, value) => {
       const draft = normalize(value)
       if ($.props.disabled || $.props.readOnly || draft === null || !withinBounds(draft, $.props))
@@ -191,13 +197,14 @@ export const RangeDatePicker = Html.component({
       $.props.disabled || $.props.readOnly || !withinBounds(value, $.props)
         ? $.model
         : $.props.commitOnSelection
-          ? $.emit(RangeDatePickerEvents.Committed({ value })).emit(
-              RangeDatePickerEvents.OpenChangeRequested({ open: false, reason: 'apply' }),
-            )
+          ? $.evolve({ textGeneration: $.model.textGeneration + 1 })
+              .emit(RangeDatePickerEvents.Committed({ value }))
+              .emit(RangeDatePickerEvents.OpenChangeRequested({ open: false, reason: 'apply' }))
           : $.evolve({
               draft: normalize(value),
               month: DateTime.setPartsUtc(value.start, { day: 1 }),
               generation: $.model.generation + 1,
+              textGeneration: $.model.textGeneration + 1,
             }),
     Typed: ($, { value }) => {
       const range = parsePickerRange(value, $.props.locale, $.props.today)
@@ -262,8 +269,10 @@ export const RangeDatePicker = Html.component({
         RequestedClose: ({ reason }) => Message.Close({ reason }),
         Settled: () => undefined,
       },
-      view: (popover) =>
-        h.div
+      view: (popover) => {
+        const placeholder = h.props.placeholder ?? 'Pick dates'
+        const display = h.props.value === null ? '' : label(h.props)
+        const root = h.div
           .class(
             cn(
               'inline-flex items-center',
@@ -278,8 +287,9 @@ export const RangeDatePicker = Html.component({
             ),
           )
           .attrs({ 'data-slot': 'range-date-picker' })
-          .children(
-            h.props.typeable
+        const render = (field?: Component.Headless.Parts<typeof DatePickerTextField>) =>
+          (field ? field.scope(root) : root).children(
+            field
               ? h.span
                   .attrs({ 'data-slot': 'date-picker-trigger' })
                   .class(
@@ -292,35 +302,28 @@ export const RangeDatePicker = Html.component({
                   )
                   .children(
                     h.props.variant !== 'ghost' && calendarIcon(h, h.props.compact === true),
-                    DatePickerTextField(h, {
-                      key: 'date-text',
-                      props: {
-                        id: h.id('date-input'),
-                        portalId: h.id('date-portal'),
-                        label: h.props.label,
-                        display: h.props.value === null ? '' : label(h.props),
-                        placeholder: h.props.placeholder ?? 'Pick dates',
-                        open: h.props.open,
-                        disabled: h.props.disabled === true,
-                        readOnly: h.props.readOnly === true,
-                        className: '',
-                      },
-                      slots: {
-                        sizer: datePickerLabelSizer(h, {
+                    h.span
+                      .attr('data-slot', 'date-picker-text-segment')
+                      .class('relative inline-grid min-w-0 text-left tabular-nums')
+                      .children(
+                        datePickerLabelSizer(h, {
                           today: h.props.today,
                           dates:
                             h.props.value === null ? [] : [h.props.value.start, h.props.value.end],
                           locale: h.props.locale,
                           range: true,
+                          reserveYear: true,
                         }),
-                      },
-                      onEmit: {
-                        Typed: Message.Typed,
-                        Committed: Message.TypedCommit,
-                        Cancelled: () => Message.Close({ reason: 'escape-key' }),
-                        OpenRequested: () => (h.props.open ? undefined : Message.Open()),
-                      },
-                    }),
+                        h.span
+                          .attr('aria-hidden', 'true')
+                          .class('invisible col-start-1 row-start-1 whitespace-pre')
+                          .children(placeholder),
+                        field.input(
+                          h.input.class(
+                            'col-start-1 row-start-1 w-full min-w-0 rounded-none bg-transparent p-0 text-left text-inherit outline-none placeholder:text-muted-foreground',
+                          ),
+                        ),
+                      ),
                   )
               : popover
                   .trigger({
@@ -442,6 +445,7 @@ export const RangeDatePicker = Html.component({
                               }),
                               calendarContent(h, calendar, {
                                 ...h.props,
+                                ...(field ? { onDayPress: Message.CalendarDayPressed() } : {}),
                                 booked: (date) =>
                                   h.props.booked?.some(
                                     (value) =>
@@ -483,6 +487,30 @@ export const RangeDatePicker = Html.component({
                   ),
               ),
             ),
-          ),
+          )
+        return h.props.typeable
+          ? DatePickerTextField(h, {
+              key: 'date-text',
+              props: {
+                id: h.id('date-input'),
+                portalId: h.id('date-portal'),
+                label: h.props.label,
+                display,
+                editKey: `${model.textGeneration}:${display}`,
+                placeholder,
+                open: h.props.open,
+                disabled: h.props.disabled === true,
+                readOnly: h.props.readOnly === true,
+              },
+              onEmit: {
+                Typed: Message.Typed,
+                Committed: Message.TypedCommit,
+                Cancelled: () => Message.Close({ reason: 'escape-key' }),
+                OpenRequested: () => (h.props.open ? undefined : Message.Open()),
+              },
+              view: render,
+            })
+          : render()
+      },
     }),
 })

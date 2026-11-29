@@ -19,6 +19,7 @@ export interface CalendarAppearance<Msg = never> {
   readonly unavailable?: (date: DateTime.Utc) => boolean
   readonly booked?: (date: DateTime.Utc) => boolean
   readonly dayDetail?: (date: DateTime.Utc) => View.Input<Msg>
+  readonly onDayPress?: Msg
   readonly showWeekNumber?: boolean
   readonly showOutsideDays?: boolean
   readonly firstDayOfWeek?: Weekday | undefined
@@ -280,23 +281,27 @@ export function calendarContent<Msg>(
                             detail === ''
                               ? undefined
                               : `${namespace ?? 'calendar'}-${dateKey}-detail`
+                          const button = h.button.class(
+                            cn(
+                              'fluid-calendar-day relative z-[1] group/day select-none tabular-nums',
+                              typeClass('body', props.compact ? 'compact' : 'default'),
+                              detailId === undefined
+                                ? 'inline-grid place-items-center'
+                                : 'inline-flex flex-col items-center justify-center gap-2',
+                              props.shape === 'sharp' && 'rounded-[1px]!',
+                              props.shape === 'rounded' &&
+                                '[&:not([data-in-range])]:rounded-lg! data-[range-start]:rounded-lg! data-[range-end]:rounded-lg!',
+                            ),
+                          )
                           return month
                             .cell({ element: h.td.class('fluid-calendar-cell'), date })
                             .children(
                               month
                                 .day({
-                                  element: h.button.class(
-                                    cn(
-                                      'fluid-calendar-day relative z-[1] group/day select-none tabular-nums',
-                                      typeClass('body', props.compact ? 'compact' : 'default'),
-                                      detailId === undefined
-                                        ? 'inline-grid place-items-center'
-                                        : 'inline-flex flex-col items-center justify-center gap-2',
-                                      props.shape === 'sharp' && 'rounded-[1px]!',
-                                      props.shape === 'rounded' &&
-                                        '[&:not([data-in-range])]:rounded-lg! data-[range-start]:rounded-lg! data-[range-end]:rounded-lg!',
-                                    ),
-                                  ),
+                                  element:
+                                    props.onDayPress === undefined
+                                      ? button
+                                      : button.on('click', props.onDayPress),
                                   date,
                                   unavailable: booked || props.unavailable?.(date) === true,
                                 })

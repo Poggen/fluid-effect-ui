@@ -358,5 +358,5 @@ export const snippets = {
   deadline: 'TimeSeriesChart(h, { key, props: { id, kind, data, ariaLabel, deadlines } })',
   'trend-line': 'TimeSeriesChart(h, { key, props: { id, kind, data, ariaLabel, trendLines } })',
   maximize:
-    "Maximize(h, {\n  props: { id: 'traffic', label: 'Traffic chart' },\n  view: (parts) => parts.root(h.div).children(\n    parts.trigger(h.button).children('Maximize'),\n    parts.content(h.dialog).children(\n      parts.close(h.button).children('Close'),\n      parts.stage(h.div).children(chart)\n    )\n  )\n})",
+    "Maximize(h, {\n  props: { id: 'traffic', label: 'Traffic chart', motion: 'live-content' },\n  view: (parts) => parts.root(h.div).children(\n    parts.trigger(h.button).children('Maximize'),\n    parts.content(h.dialog).children(\n      parts.close(h.button).children('Close'),\n      parts.stage(h.div).children(TimeSeriesChart(h, {\n        key: 'traffic-series',\n        props: { ...chartProps, responsive: true, aspectRatio: 2 },\n      }))\n    )\n  )\n})",
 } satisfies Record<typeof Doc.Type, string>

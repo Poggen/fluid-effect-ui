@@ -85,11 +85,14 @@ function roundRadiusPx(v: number) {
  * Note: `getComputedStyle` usually already returns px for `rem`/`em`; we still
  * resolve those units for engines that leave them as specified.
  */
-export function resolveMorphBorderRadius(el: HTMLElement) {
+export function resolveMorphBorderRadius(
+  el: HTMLElement,
+  bounds?: Pick<DOMRectReadOnly, 'width' | 'height'>,
+) {
   const raw = el.ownerDocument.defaultView?.getComputedStyle(el).borderRadius.trim()
   if (!raw) return '0px'
 
-  const { width, height } = el.getBoundingClientRect()
+  const { width, height } = bounds ?? el.getBoundingClientRect()
   if (!(width > 0 && height > 0)) return '0px'
 
   const horizontal = (raw.split('/')[0] ?? '').trim()

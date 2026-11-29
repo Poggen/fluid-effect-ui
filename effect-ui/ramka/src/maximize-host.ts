@@ -2,15 +2,18 @@
 import { createMorph } from './morph.js'
 import { attachBrowserGuards } from './browser-guards.js'
 import { wrapDialogTab } from './dialog-focus.js'
+import { createLiveMotion } from './maximize-live-motion.js'
 import type { MorphOptions } from './morph.js'
 
 export interface MaximizeState {
   readonly open: boolean
   readonly generation: number
+  readonly motion?: 'snapshot' | 'live-content'
   readonly viewTransition?: MorphOptions['viewTransition']
 }
 export type MaximizeFact =
   | { readonly _tag: 'Dismissed' }
+  | { readonly _tag: 'LayoutCommitted'; readonly generation: number; readonly open: boolean }
   | { readonly _tag: 'Settled'; readonly generation: number; readonly open: boolean }
   | { readonly _tag: 'HostFailed'; readonly generation: number; readonly detail: string }
 
@@ -24,11 +27,13 @@ export function attachMaximize(root: HTMLElement, emit: (fact: MaximizeFact) => 
     throw new Error('Ramka Maximize requires content(dialog) and stage parts inside root')
   const nativeLightDismiss = Reflect.has(dialog, 'closedBy')
   const morph = createMorph(doc)
+  const live = createLiveMotion(root, dialog, stage)
   let disposed = false
   let generation = -1
   let controller: AbortController | undefined
   let opener: HTMLElement | null = null
   let guards: ReturnType<typeof attachBrowserGuards> | undefined
+  let liveSession = false
   const focusTrigger = (event: MouseEvent) => {
     const target = event.target
     if (event.defaultPrevented || !(target instanceof Element) || !root.contains(target)) return
@@ -63,6 +68,7 @@ export function attachMaximize(root: HTMLElement, emit: (fact: MaximizeFact) => 
     dialog.removeAttribute('data-expanded')
     dialog.removeAttribute('aria-modal')
     dialog.setAttribute('role', 'group')
+    live.clear()
   }
   const unlock = () => {
     guards?.dispose()
@@ -89,74 +95,120 @@ export function attachMaximize(root: HTMLElement, emit: (fact: MaximizeFact) => 
     reconcile(state: MaximizeState) {
       if (disposed || generation === state.generation) return
       generation = state.generation
+      if (liveSession) live.interrupt()
       controller?.abort()
       if (!state.open && !dialog.open) {
-        if (dialog.hasAttribute('data-expanded')) {
-          showInline()
-          unlock()
-          restoreFocus()
-        }
+        const expanded = dialog.hasAttribute('data-expanded')
+        if (expanded) showInline()
+        else live.clear()
+        unlock()
+        if (expanded) restoreFocus()
         emit({ _tag: 'Settled', generation: state.generation, open: false })
         return
       }
       const active = new AbortController()
       controller = active
       if (state.open && !dialog.open) {
+        liveSession = state.motion === 'live-content'
         const activeElement = doc.activeElement
         opener =
           activeElement instanceof HTMLElement && activeElement !== doc.body
             ? activeElement
             : root.querySelector<HTMLElement>('[data-ramka-maximize-trigger]')
       }
-      const commit = () => {
+      const show = () => {
         if (disposed || active.signal.aborted) return
         if (state.open) {
+          if (dialog.open) return
           guards ??= attachBrowserGuards(dialog)
           guards.lockScroll()
           dialog.setAttribute('role', 'dialog')
           dialog.setAttribute('aria-modal', 'true')
-          dialog.showModal()
           dialog.setAttribute('data-expanded', '')
-          dialog
-            .querySelector<HTMLElement>('[data-ramka-maximize-close]')
-            ?.focus({ preventScroll: true })
+          const close = dialog.querySelector<HTMLElement>('[data-ramka-maximize-close]')
+          dialog.showModal()
+          if (close && doc.activeElement !== close) close.focus({ preventScroll: true })
         } else {
           showInline()
           unlock()
         }
       }
-      void morph
-        .transition({
-          open: state.open,
-          source: stage,
-          destination: stage,
-          resolveDestination: () => stage,
-          media: stage,
-          panel: dialog,
-          commit,
-          signal: active.signal,
-          reducedMotion: view?.matchMedia('(prefers-reduced-motion: reduce)').matches ?? false,
-          options: { viewTransition: state.viewTransition ?? true },
-        })
-        .then(
-          () => {
-            if (disposed || active.signal.aborted || generation !== state.generation) return
-            if (state.open) guards?.applySelectionGuard()
-            else restoreFocus()
-            emit({ _tag: 'Settled', generation: state.generation, open: state.open })
-          },
-          (error: unknown) => {
-            if (disposed || active.signal.aborted) return
-            showInline()
-            unlock()
-            restoreFocus()
-            emit({
-              _tag: 'HostFailed',
-              generation: state.generation,
-              detail: error instanceof Error ? error.message : String(error),
-            })
-          },
-        )
+      const commit = () => {
+        if (disposed || active.signal.aborted) return
+        const layout = state.open ? 'expanded' : 'inline'
+        const committed = () => stage.getAttribute('data-ramka-maximize-layout') === layout
+        if (committed()) {
+          show()
+          return
+        }
+        // @effect-diagnostics-next-line newPromise:off -- The browser capture waits for the acknowledged Effect UI view.
+        return new Promise<void>((resolve) => {
+          const done = () => {
+            observer.disconnect()
+            active.signal.removeEventListener('abort', done)
+            resolve()
+          }
+          const observer = new MutationObserver(() => {
+            if (committed()) done()
+          })
+          observer.observe(stage, {
+            attributes: true,
+            attributeFilter: ['data-ramka-maximize-layout'],
+          })
+          active.signal.addEventListener('abort', done, { once: true })
+          emit({ _tag: 'LayoutCommitted', generation: state.generation, open: state.open })
+        }).then(show)
+      }
+      const prepareScrollLock = () => {
+        if (state.open) {
+          guards ??= attachBrowserGuards(dialog)
+          return guards.prepareScrollLock()
+        }
+      }
+      const reducedMotion = view?.matchMedia('(prefers-reduced-motion: reduce)').matches ?? false
+      const transition = liveSession
+        ? live.transition({
+            open: state.open,
+            signal: active.signal,
+            animate: !reducedMotion && state.viewTransition !== false,
+            timing: state.viewTransition,
+            commit: () => {
+              prepareScrollLock()
+              return commit()
+            },
+          })
+        : morph.transition({
+            open: state.open,
+            source: stage,
+            destination: stage,
+            resolveDestination: () => stage,
+            media: stage,
+            panel: dialog,
+            commit,
+            beforeCapture: prepareScrollLock,
+            signal: active.signal,
+            reducedMotion,
+            options: { viewTransition: state.viewTransition ?? true },
+          })
+      void transition.then(
+        () => {
+          if (disposed || active.signal.aborted || generation !== state.generation) return
+          if (state.open) guards?.applySelectionGuard()
+          else restoreFocus()
+          emit({ _tag: 'Settled', generation: state.generation, open: state.open })
+        },
+        (error: unknown) => {
+          if (disposed || active.signal.aborted) return
+          showInline()
+          unlock()
+          restoreFocus()
+          emit({
+            _tag: 'HostFailed',
+            generation: state.generation,
+            detail: error instanceof Error ? error.message : String(error),
+          })
+        },
+      )
     },
     dispose() {
       disposed = true

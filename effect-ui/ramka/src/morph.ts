@@ -102,10 +102,10 @@ function attribute(element: HTMLElement, name: string) {
     else element.setAttribute(name, value)
   }
 }
-function sizeResolvable(element: HTMLElement | null): element is HTMLElement {
-  if (!element?.isConnected) return false
-  const { width, height } = element.getBoundingClientRect()
-  return width > 0 && height > 0
+function captureBounds(element: HTMLElement | null) {
+  if (!element?.isConnected) return null
+  const bounds = element.getBoundingClientRect()
+  return bounds.width > 0 && bounds.height > 0 ? bounds : null
 }
 
 export function createMorph(document: Document) {
@@ -250,13 +250,21 @@ export function createMorph(document: Document) {
           waitedSincePrepare = true
         }
       }
-      if (document.getElementsByTagName('*').length >= 2500)
-        await renderFrames(document, request.open && !waitedSincePrepare ? 2 : 1, signal)
+      if (document.getElementsByTagName('*').length >= 2500) {
+        const preparingNewEndpoint =
+          request.open && request.source !== request.destination && !waitedSincePrepare
+        await renderFrames(document, preparingNewEndpoint ? 2 : 1, signal)
+      }
       if (signal.aborted) return
       const { source, destination } = request
-      const canMorph = sizeResolvable(source) && sizeResolvable(destination)
-      const fromRadius = canMorph ? resolveMorphBorderRadius(source) : null
-      const toRadius = canMorph ? resolveMorphBorderRadius(destination) : null
+      const fromBounds = captureBounds(source)
+      const toBounds = source === destination ? fromBounds : captureBounds(destination)
+      const canMorph = source && destination && fromBounds && toBounds
+      const fromRadius = canMorph ? resolveMorphBorderRadius(source, fromBounds) : null
+      const toRadius =
+        canMorph && source !== destination
+          ? resolveMorphBorderRadius(destination, toBounds)
+          : fromRadius
       const releaseCapturePreparation = request.beforeCapture?.()
       if (releaseCapturePreparation) cleanups.push(releaseCapturePreparation)
       ensureVtStructuralStyles(styles)

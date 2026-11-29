@@ -62,7 +62,7 @@ describe('native chart server contract', () => {
     const { html } = await Effect.runPromise(HtmlServer.renderToHtml(TimeSeriesChart, props))
     const window = new Window()
     window.document.body.innerHTML = html
-    const svg = window.document.querySelector('svg')
+    const svg = window.document.querySelector('svg[role="img"]')
     expect(svg?.getAttribute('viewBox')).toBe('0 0 720 320')
     expect(svg?.getAttribute('aria-label')).toBe('Traffic & failures')
     expect(window.document.querySelector('thead')?.textContent).toBe('TimeRequestsFailures')

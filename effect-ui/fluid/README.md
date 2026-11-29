@@ -28,3 +28,32 @@ Textarea and InputMessage restore the native textarea default on adoption. A Sce
 The input registry exports `Input`, `NumberInput`, and `FileInput`. NumberInput accepts a controlled string with optional `min`, `max`, and `step`. The native number element receives keyboard focus and provides arrow stepping. FileInput keeps the selected files in its native form control. Supply `name` for FormData and `onFiles` to handle a selection. Keep File capabilities at a command boundary and store metadata in the model. To compose any of these inputs with Field, pass `element: parts.control(h.input)`.
 
 Checkbox's `externalLabel` option exposes the checkbox without an inline visible label. Pass the accessible `label` and point an outer `FieldLabel` at the checkbox's ID for a clickable choice card.
+
+## FilterToolbar
+
+`FilterToolbar` from `./filter-toolbar.ts` renders the same inline editable chips and native Add filter selector as DataTable. Supply unique field IDs, labels, and each field's `defaultValue`. The exported `FilterValue` and `Filters` schemas cover typed text operators, numeric ranges, date comparisons, and option selections. Option values are stable IDs. Use `searchable: true` for a searchable list, `selection: 'single'` for a single choice, and `fixedOperator: true` when the parent supplies the only supported operator. Fields are addable and options are multiple-choice by default.
+
+```ts
+import { FilterToolbar } from './effect-ui/fluid/filter-toolbar.js'
+
+FilterToolbar(h, {
+  key: 'report-filters',
+  props: {
+    id: 'report-filters',
+    fields: [
+      {
+        id: 'team',
+        label: 'Team',
+        defaultValue: { kind: 'options', op: 'is', values: [] },
+        options: [{ value: 'team-alpha', label: 'Alpha' }],
+        searchable: true,
+        fixedOperator: true,
+      },
+    ],
+    filters: model.draftFilters,
+  },
+  onEmit: { FiltersRequested: ({ filters }) => Message.SetDraftFilters({ filters }) },
+})
+```
+
+The toolbar owns menu visibility, focus, and search text. The parent accepts the proposed `filters` array by passing it back in props. Compose an Apply action alongside the toolbar when draft edits and applied filters have separate lifetimes.

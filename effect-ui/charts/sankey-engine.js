@@ -7,7 +7,6 @@ var createPaintFeed = () => ({ gradients: [], linkKeys: /* @__PURE__ */ new Map 
 
 // effect-ui/chart-core/cartesian/font-renderer.ts
 import { createChartRuntime } from "@tanstack/charts";
-import { mountChartRenderer } from "@tanstack/charts/renderer";
 
 // effect-ui/chart-core/cartesian/font-measurement.ts
 var stretch = function(value) {
@@ -121,11 +120,29 @@ function cartesianFontMeasurement(element, limit = 2048) {
   };
 }
 
+// effect-ui/chart-core/cartesian/viewport-renderer.ts
+import { mountChartRenderer } from "@tanstack/charts/renderer";
+function mountSceneViewport(container, options, runtime) {
+  let withViewport = (options) => options.width === void 0 ? {
+    ...options,
+    onRender: (context) => {
+      let { surface, scene } = context, svg = surface.defaultElement ?? surface.element;
+      if (svg instanceof SVGSVGElement)
+        svg.style.width = `${scene.width}px`, svg.style.height = `${scene.height}px`;
+      options.onRender?.(context);
+    }
+  } : options, host = mountChartRenderer(container, withViewport(options), runtime);
+  return {
+    ...host,
+    update: (options) => host.update(withViewport(options))
+  };
+}
+
 // effect-ui/chart-core/cartesian/font-renderer.ts
 var mountCartesianRenderer = function(container, initialOptions, resource) {
   let view = container.ownerDocument.defaultView, measurement = initialOptions.measureText === void 0 && resource()?.fontMetricsChanged !== void 0 ? cartesianFontMeasurement(container) : void 0;
   if (measurement === void 0 || measurement === null || view === null)
-    return mountChartRenderer(container, initialOptions);
+    return mountSceneViewport(container, initialOptions);
   let runtime = createChartRuntime(), options = initialOptions, mayRetainTooltip = Boolean(initialOptions.definition.tooltip), measureText = measurement.measure, epoch = 0, renderedEpoch = -1, checkedEpoch = -1, admission, frame = 0, destroyed = !1, renderedResource, capture, invalidateCapture = () => {
     if (capture !== void 0)
       capture.available = !1;
@@ -161,7 +178,7 @@ var mountCartesianRenderer = function(container, initialOptions, resource) {
     destroy: () => {
       runtime.destroy();
     }
-  }, host = mountChartRenderer(container, { ...options, measureText }, wrapped), update = (next) => {
+  }, host = mountSceneViewport(container, { ...options, measureText }, wrapped), update = (next) => {
     if (destroyed)
       return;
     invalidateCapture(), mayRetainTooltip ||= Boolean(next.definition.tooltip);

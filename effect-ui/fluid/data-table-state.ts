@@ -1,6 +1,12 @@
 /* @license Derived from Fluid Functionalism f8014098. MIT. See NOTICE. */
 import { UiSchema } from '@effect/ui'
 import { Schema } from 'effect'
+import { Filters, FilterValue as DataTableFilterValue } from './filter-schema.js'
+export {
+  Filters,
+  FilterValue as DataTableFilterValue,
+  TextFilterOperator as TextOperator,
+} from './filter-schema.js'
 
 export const DataTableValue = Schema.Union([
   Schema.String,
@@ -61,38 +67,6 @@ export const DataTableColumn = Schema.Struct({
     Schema.Record(Schema.String, Schema.Literals(['gray', 'blue', 'amber', 'green', 'red'])),
   ),
 })
-export const TextOperator = Schema.Literals([
-  'is',
-  'is not',
-  'contains',
-  'does not contain',
-  'starts with',
-  'ends with',
-  'is empty',
-  'is not empty',
-])
-export const DataTableFilterValue = Schema.Union([
-  Schema.Struct({ kind: Schema.Literal('text'), query: Schema.String, op: TextOperator }),
-  Schema.Struct({
-    kind: Schema.Literal('number'),
-    min: Schema.optionalKey(Schema.Finite),
-    max: Schema.optionalKey(Schema.Finite),
-  }),
-  Schema.Struct({
-    kind: Schema.Literal('date'),
-    op: Schema.Literals(['between', 'before', 'after']),
-    from: Schema.String,
-    to: Schema.String,
-  }),
-  Schema.Struct({
-    kind: Schema.Literal('options'),
-    values: Schema.Array(Schema.String),
-    op: Schema.Literals(['is', 'is not']),
-  }),
-])
-export const Filters = Schema.Array(
-  Schema.Struct({ id: Schema.String, value: DataTableFilterValue }),
-)
 export const Sorting = Schema.Array(Schema.Struct({ id: Schema.String, desc: Schema.Boolean }))
 export const TableColumns = Schema.Array(DataTableColumn)
 export const TableRows = Schema.Array(DataTableRow)
@@ -152,7 +126,6 @@ export const DataTableProps = Schema.Struct({
 export interface DataTableProps extends Schema.Schema.Type<typeof DataTableProps> {}
 export type DataTableRow = typeof DataTableRow.Type
 export type DataTableColumn = typeof DataTableColumn.Type
-export type DataTableFilterValue = typeof DataTableFilterValue.Type
 export const DataTableEvents = UiSchema.TaggedEnum({
   FiltersRequested: { filters: Filters },
   SortingRequested: { sorting: Sorting },
@@ -173,10 +146,8 @@ export const DataTableEvents = UiSchema.TaggedEnum({
   BatchActionRequested: {},
 })
 export const Message = UiSchema.TaggedEnum({
-  FilterOpen: { id: Schema.NullOr(Schema.String) },
+  FiltersChanged: { filters: Filters },
   FilterAdded: { id: Schema.String },
-  FilterChanged: { id: Schema.String, value: Schema.NullOr(DataTableFilterValue) },
-  FiltersToggled: {},
   ColumnOpen: { id: Schema.NullOr(Schema.String) },
   Sorted: {
     id: Schema.String,
@@ -226,12 +197,11 @@ export const Message = UiSchema.TaggedEnum({
 })
 export type Message = typeof Message.Type
 export const Model = Schema.Struct({
-  filterOpen: Schema.NullOr(Schema.String),
+  filterRevision: Schema.Natural,
   columnOpen: Schema.NullOr(Schema.String),
   contextRow: Schema.NullOr(Schema.String),
   activeRow: Schema.NullOr(Schema.String),
   focusedRow: Schema.NullOr(Schema.String),
-  filtersHidden: Schema.Boolean,
   edit: Schema.NullOr(Cell),
   focus: Schema.NullOr(Cell),
   pendingMove: Schema.NullOr(Move),

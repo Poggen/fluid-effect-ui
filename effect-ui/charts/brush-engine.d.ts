@@ -1,6 +1,10 @@
 import type { ChartScene } from '@tanstack/charts'
 import type { BrushFact, BrushProps } from './brush-props'
-export declare const brushScene: (props: BrushProps) => ChartScene
+import type { GuideResources } from './guide-resource-view'
+export declare const brushFrame: (props: BrushProps) => {
+  scene: ChartScene
+  guideResources: GuideResources
+}
 export declare const mountBrush: (
   element: HTMLElement,
   props: BrushProps,

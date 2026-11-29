@@ -81,10 +81,16 @@ const ramkaApi: Readonly<Record<string, readonly ApiRow[]>> = {
       'Override the accessible names of the open and close buttons.',
     ],
     [
+      'props.motion',
+      'snapshot | live-content',
+      'snapshot',
+      'Choose a snapshot morph or animate the bounds of a responsive chart while it redraws in place.',
+    ],
+    [
       'props.viewTransition',
       'boolean | default | snappy | relaxed | spring',
       'true',
-      'Enable, disable, or select a preset for the shared-element transition.',
+      'Enable, disable, or select a timing preset for the motion.',
     ],
     [
       'view',

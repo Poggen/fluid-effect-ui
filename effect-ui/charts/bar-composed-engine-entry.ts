@@ -279,6 +279,11 @@ export function mountCartesian(kind, element, initial, panel, notify = () => {})
       tooltipExtension,
       props.id,
     )
+  const paint = () => {
+    publish()
+    if (snapshot) resource.draw(snapshot)
+    resource.update(state, props.data, focused)
+  }
   const hostOptions = () => ({
     definition: drawing(),
     renderer: renderer.get(undefined, props.animationDuration ?? 1100),
@@ -286,6 +291,7 @@ export function mountCartesian(kind, element, initial, panel, notify = () => {})
     ariaLabel: props.ariaLabel,
     ariaDescription: props.ariaDescription,
     ...plotHostSize(props, 320),
+    onRender: paint,
     onFocusChange: (focus) => {
       const at = focus == null ? -1 : props.data.indexOf(focus.datum?.source ?? focus.datum)
       focused = at < 0 ? null : at
@@ -294,22 +300,15 @@ export function mountCartesian(kind, element, initial, panel, notify = () => {})
     },
   })
   let host
-  const paint = () => {
-    publish()
-    if (snapshot) resource.draw(snapshot)
-    resource.update(state, props.data, focused)
-  }
   const redraw = () => {
     if (disposed || !host) return
     resource.prepare?.(state, props.data)
     host.update(hostOptions())
-    paint()
   }
   try {
     resource.prepare?.(state, props.data)
     host = mountCartesianRenderer(surface, hostOptions(), () => resource)
     resource.attach(host, schedule)
-    paint()
   } catch (error) {
     try {
       resource.destroy()

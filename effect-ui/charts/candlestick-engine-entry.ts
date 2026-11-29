@@ -5,7 +5,7 @@ import { plotHostSize, plotServerSize } from './plot-viewport'
 import { Option } from 'effect'
 import { CartesianMotionRenderer } from './motion-renderer'
 import { createChartRuntime } from '@tanstack/charts/runtime'
-import { mountChartRenderer } from '@tanstack/charts/renderer'
+import { mountSceneViewport } from '../chart-core/cartesian/viewport-renderer'
 import { buildCandlestickDefinition } from '../chart-core/candlestick/definition'
 import { candleEntranceResource } from '../chart-core/candlestick/entrance-resource'
 import type { Interaction } from '../chart-core/cartesian/state'
@@ -136,9 +136,9 @@ export const mountCandlestick = (
       observe?.(index < 0 ? null : index)
     },
   })
-  let host: ReturnType<typeof mountChartRenderer<CandlePoint, Date, number>>
+  let host: ReturnType<typeof mountSceneViewport<CandlePoint, Date, number>>
   try {
-    host = mountChartRenderer(surface, options())
+    host = mountSceneViewport(surface, options())
     surface.append(style)
     entrance.update(state)
   } catch (error) {

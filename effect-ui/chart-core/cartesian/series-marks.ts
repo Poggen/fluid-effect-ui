@@ -1,6 +1,6 @@
 import { preserveGapRows } from './decimate'
-import { fadePaint, maskLine, signFadeMask } from './series-fade'
-import type { Paint, SeriesPlot } from './series-fade'
+import { fadeStroke, maskLine, signFadeMask } from './series-fade'
+import type { SeriesPlot } from './series-fade'
 
 import { dot } from '@tanstack/charts'
 import type { areaY as areaYRaw, lineY as lineYRaw } from '@tanstack/charts'
@@ -196,20 +196,18 @@ const pushLine: <Row extends Readonly<Record<string, unknown>>>(
   const curve = d3Curve(s.curve)
   const yValue: (d: Row) => number = (d: Row) => ctx.valueOf(d, s)
   const { stroke, plOpacity } = profitLossStroke(ctx, s)
-  const fade = s.profitLoss ? false : s.fadeEdges
-  let paintFor: Paint<Row> = () => stroke
-  let lineValue = yValue
-
-  if (fade !== false) {
-    ;({ paintFor, lineValue } = fadePaint(ctx, s, fade, yValue))
-  }
+  const lineId = `${input.uid}-line-${s.kind}-${s.index}`
+  const paint =
+    s.profitLoss || s.fadeEdges === false
+      ? stroke
+      : fadeStroke(lineId, s.fadeEdges, ctx.plot, stroke)
 
   const dashAt = dashedAt(ctx, s)
 
   const common = {
     ...yScaleOf(s),
     x: ctx.xAccessor,
-    y: lineValue,
+    y: yValue,
     z: () => s.dataKey satisfies string,
     key: ctx.keyOf,
     strokeWidth: s.strokeWidth,
@@ -217,7 +215,6 @@ const pushLine: <Row extends Readonly<Record<string, unknown>>>(
     strokeOpacity: plOpacity,
   }
 
-  const lineId = `${input.uid}-line-${s.kind}-${s.index}`
   // Profit/loss color varies vertically. Apply the horizontal fade separately.
   const mask =
     s.profitLoss && s.fadeEdges !== false
@@ -240,15 +237,15 @@ const pushLine: <Row extends Readonly<Record<string, unknown>>>(
   }
 
   if (dashAt === undefined) {
-    pushLineMark(ctx.lineY(rows, { id: s.id, ...common, stroke: paintFor(rows, lineId) }))
+    pushLineMark(ctx.lineY(rows, { id: s.id, ...common, stroke: paint }))
   } else {
     const { head, tail } = splitAtDash(ctx, dashAt)
-    pushLineMark(ctx.lineY(head, { id: s.id, ...common, stroke: paintFor(head, lineId) }))
+    pushLineMark(ctx.lineY(head, { id: s.id, ...common, stroke: paint }))
     pushLineMark(
       ctx.lineY(tail, {
         id: `${s.id}:tail`,
         ...common,
-        stroke: paintFor(tail, `${lineId}-tail`),
+        stroke: paint,
         strokeDasharray: s.dashArray.replace(',', ' '),
       }),
     )
@@ -459,7 +456,6 @@ export interface SeriesContext<Row> {
   readonly input: {
     readonly data: ReadonlyArray<Row>
     readonly uid: string
-    readonly plotHeight?: number
     readonly profitLossHovered?: number | null
     readonly series: ReadonlyArray<ResolvedSeries>
   }
@@ -470,7 +466,6 @@ export interface SeriesContext<Row> {
   /** Every row, only when `rows` is decimated: bklit hovers on every row (use-chart-interaction.ts:81, data = visiblePlotData), so a hidden full-row line takes the focus. */
   readonly focusRows?: ReadonlyArray<Row>
   readonly yDomains: ReadonlyMap<string, readonly [number, number]>
-  readonly fadeDomain: [Date, Date] | undefined
   readonly plot: SeriesPlot
   readonly xAccessor: (d: Row) => Date
   readonly keyOf: (d: Row) => number

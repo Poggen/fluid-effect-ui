@@ -10,10 +10,12 @@ export function datePickerLabelSizer<Msg>(
     dates: ReadonlyArray<DateTime.DateTime>
     locale: string | undefined
     range: boolean
+    reserveYear?: boolean
   },
 ) {
   const today = DateTime.getPartUtc(options.today, 'year')
-  const withYear = options.dates.some((date) => DateTime.getPartUtc(date, 'year') !== today)
+  const withYear =
+    options.reserveYear || options.dates.some((date) => DateTime.getPartUtc(date, 'year') !== today)
   const formatter = new Intl.DateTimeFormat(options.locale ?? 'en-US', {
     ...(options.range ? {} : { weekday: 'short' }),
     month: 'short',

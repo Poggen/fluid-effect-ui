@@ -2,7 +2,8 @@ import { plotStyle } from './plot-viewport'
 import { Mount, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
-import { brushScene, mountBrush } from './brush-engine.js'
+import { brushFrame, mountBrush } from './brush-engine.js'
+import { guideResourceView } from './guide-resource-view'
 import { BrushProps, BrushFact, brushExtent, brushMargins, brushRange } from './brush-props'
 import { serverScene } from './server-scene'
 export { BrushProps, BrushRange } from './brush-props'
@@ -99,6 +100,7 @@ export const ChartBrush = Html.component({
       span = Math.max(1, extent.end - extent.start),
       margin = brushMargins(props),
       step = Math.max(1, span / 100)
+    const frame = brushFrame(props)
     const selectionPosition = (value: number) => {
       const fraction = value / span
       return `calc(${fraction * 100}% - ${fraction * (margin.left + margin.right)}px)`
@@ -116,7 +118,10 @@ export const ChartBrush = Html.component({
           .children(
             h.div
               .attr('data-brush-fallback', '')
-              .children(serverScene(h, brushScene(props), `${props.id}-ssr`, props.ariaLabel)),
+              .children(
+                guideResourceView(h, frame.guideResources),
+                serverScene(h, frame.scene, `${props.id}-ssr`, props.ariaLabel),
+              ),
             h.div
               .attr('data-brush-selection', '')
               .attr('aria-hidden', 'true')
