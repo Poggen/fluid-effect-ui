@@ -38,6 +38,7 @@ const ObservePreview = Mount.makeStream(
   },
 )
 
+const chartViewportMargin = 280
 const ObserveChart = Mount.makeStream(
   'Showcase.Gallery/ChartViewport',
   { args: {} },
@@ -58,9 +59,11 @@ const ObserveChart = Mount.makeStream(
               () => {
                 if (near) {
                   mounted = true
+                  document.addEventListener('focusin', reconcileFocus, true)
                   Queue.offerUnsafe(queue, Message.Entered())
                 } else if (!node.contains(document.activeElement)) {
                   mounted = false
+                  document.removeEventListener('focusin', reconcileFocus, true)
                   Queue.offerUnsafe(
                     queue,
                     Message.Left({ height: node.getBoundingClientRect().height }),
@@ -70,19 +73,27 @@ const ObserveChart = Mount.makeStream(
               near ? 48 : 350,
             )
           }
+          const reconcileFocus = () => {
+            const { top, bottom } = node.getBoundingClientRect()
+            if (bottom < -chartViewportMargin || top > window.innerHeight + chartViewportMargin) {
+              near = false
+              reconcile()
+            }
+          }
           const observer = new window.IntersectionObserver(
             ([entry]) => {
               near = entry?.isIntersecting ?? false
               reconcile()
             },
-            { rootMargin: '280px 0px' },
+            { rootMargin: `${chartViewportMargin}px 0px` },
           )
           observer.observe(node)
-          node.addEventListener('blur', reconcile, true)
+          node.addEventListener('blur', reconcileFocus, true)
           return () => {
             observer.disconnect()
             window.clearTimeout(timer)
-            node.removeEventListener('blur', reconcile, true)
+            node.removeEventListener('blur', reconcileFocus, true)
+            document.removeEventListener('focusin', reconcileFocus, true)
           }
         }),
         (release) => Effect.sync(release),
