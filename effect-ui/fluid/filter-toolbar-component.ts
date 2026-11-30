@@ -79,23 +79,22 @@ export const FilterToolbarComponent = Html.component({
     }
     const icons = h.props.layout === 'table-icons'
     const showControls = h.props.showControls !== false
-    return h.div
-      .class('contents')
-      .children(
-        h.div
-          .class(h.props.toolbarClassName ?? '')
-          .children(
-            h.slots.beforeTrigger,
-            showControls &&
-              (icons
-                ? controls.trigger()
-                : h.div
-                    .class('flex flex-col gap-2')
-                    .children(controls.trigger(), controls.chips())),
-            h.slots.afterTrigger,
-          ),
-        h.slots.beforeChips,
-        icons && showControls && controls.chips(),
-      )
+    return h.div.class('contents').children(
+      h.div
+        .attr('data-slot', 'filter-toolbar')
+        .class(
+          cn(h.props.toolbarClassName ?? 'flex flex-wrap items-center gap-1.5', h.props.className),
+        )
+        .children(
+          h.slots.beforeTrigger,
+          showControls &&
+            (icons
+              ? controls.trigger()
+              : h.div.class('flex flex-col gap-2').children(controls.trigger(), controls.chips())),
+          h.slots.afterTrigger,
+        ),
+      h.slots.beforeChips,
+      icons && showControls && controls.chips(),
+    )
   },
 })

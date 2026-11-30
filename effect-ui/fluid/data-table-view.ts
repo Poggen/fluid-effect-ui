@@ -213,24 +213,29 @@ export function dataTableMarkup(
                               key: `sort-${column.id}`,
                               ariaLabel: column.header,
                               trigger: title,
-                              ...(reorder
-                                ? {
-                                    renderTrigger: (parts) =>
-                                      parts
-                                        .trigger({
-                                          element: h.button
-                                            .attrs({
-                                              type: 'button',
-                                              'aria-label': column.header,
-                                              'data-grid-column-drag': column.id,
-                                            })
-                                            .class(
-                                              'block w-full truncate text-left outline-none focus-visible:underline touch-pan-y',
-                                            ),
-                                        })
-                                        .children(title),
-                                  }
-                                : {}),
+                              renderTrigger: (parts) =>
+                                parts
+                                  .trigger({
+                                    element: h.button
+                                      .attrs({
+                                        type: 'button',
+                                        'aria-label': column.header,
+                                        'data-grid-column-drag': reorder ? column.id : undefined,
+                                      })
+                                      .class(
+                                        cn(
+                                          'flex w-full items-center gap-1 text-left outline-none hover:underline focus-visible:underline',
+                                          reorder && 'touch-pan-y',
+                                        ),
+                                      ),
+                                  })
+                                  .children(
+                                    h.span.class('min-w-0 truncate').children(column.header),
+                                    sort &&
+                                      h.span
+                                        .attr('aria-hidden', 'true')
+                                        .children(sort.desc ? '↓' : '↑'),
+                                  ),
                               size: props.size ?? 'default',
                               shape: props.shape ?? 'rounded',
                               reducedMotion: props.reducedMotion ?? 'user',

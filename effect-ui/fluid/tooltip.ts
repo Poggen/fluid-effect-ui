@@ -31,7 +31,6 @@ export type TooltipOptions<Msg, R = never> = View.Child.Options<
 /** One native trigger per tooltip; scope/timers/positioning belong to ui-kit. */
 export function Tooltip<Msg, R = never>(h: Html.H<Msg>, options: TooltipOptions<Msg, R>) {
   const follow = options.followCursor
-  const shape = shapeMap[options.shape ?? 'rounded'].bg
   return NativeTooltip(h, {
     ...options,
     props: { sideOffset: 8, ...options.props },
@@ -39,74 +38,84 @@ export function Tooltip<Msg, R = never>(h: Html.H<Msg>, options: TooltipOptions<
       const root = h.span.class('contents')
       return (
         follow === undefined ? root : root.onMount(FollowTooltipPointer({ axis: follow }))
-      ).children(
-        options.trigger(parts),
-        parts
-          .positioner(h.div)
-          .class(
-            'm-0 overflow-visible border-0 bg-transparent p-0 transition-[display,overlay] transition-discrete duration-80 motion-reduce:transition-none',
-          )
-          .children(
-            parts
-              .popup(h.div)
-              .attrs({
-                'data-slot': 'tooltip',
-                'data-fluid-group-tooltip': options.grouped ? '' : undefined,
-              })
-              .class(
-                cn(
-                  'relative flex items-center gap-2 whitespace-nowrap text-background text-[length:var(--fs-caption,12px)] leading-[var(--lh-caption,16px)] px-2 py-1 [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both]:py-2',
-                  !options.grouped && 'bg-foreground',
-                  shape,
-                  follow === 'x' && 'transform-[translateX(var(--fluid-tooltip-follow,0px))]',
-                  follow === 'y' && 'transform-[translateY(var(--fluid-tooltip-follow,0px))]',
-                  'origin-(--transform-origin) transition-[opacity,translate] duration-80 data-closed:duration-60 motion-reduce:transition-none data-instant:transition-none data-closed:opacity-0 starting:opacity-0 [--tooltip-x:0px] [--tooltip-y:0px] data-[side=top]:[--tooltip-y:4px] data-[side=bottom]:[--tooltip-y:-4px] data-[side=left]:[--tooltip-x:4px] data-[side=right]:[--tooltip-x:-4px] starting:translate-x-(--tooltip-x) starting:translate-y-(--tooltip-y) data-closed:translate-x-(--tooltip-x) data-closed:translate-y-(--tooltip-y) motion-reduce:translate-x-0 motion-reduce:translate-y-0',
-                  options.className,
-                ),
-              )
-              .style({ fontVariationSettings: fontWeights.normal })
-              .children(
-                options.grouped &&
-                  h.span
-                    .attrs({ 'data-fluid-tooltip-shape': '', 'aria-hidden': 'true' })
-                    .class(cn('pointer-events-none absolute inset-0 bg-foreground', shape)),
-                h.span
-                  .attr('data-fluid-tooltip-content', '')
-                  .class(
-                    cn(
-                      'relative flex items-center gap-2',
-                      options.description && 'flex-col items-start gap-0',
-                    ),
-                  )
-                  .children(
-                    h.span
-                      .attr('data-slot', 'tooltip-label')
-                      .class(
-                        options.description === undefined
-                          ? 'block [text-box:trim-both_cap_alphabetic]'
-                          : '',
-                      )
-                      .style({
-                        fontVariationSettings: options.description
-                          ? fontWeights.semibold
-                          : fontWeights.normal,
-                      })
-                      .children(options.label),
-                    options.description &&
-                      h.span.class('text-background/70').children(options.description),
-                    options.shortcut && TooltipShortcut(h, { children: options.shortcut }),
-                  ),
-                options.grouped &&
-                  h.span
-                    .attrs({ 'data-fluid-tooltip-ghost': '', 'aria-hidden': 'true' })
-                    .class(
-                      'pointer-events-none absolute inset-0 flex items-center justify-center opacity-0',
-                    ),
-              ),
-          ),
-      )
+      ).children(options.trigger(parts), tooltipPanel(h, options, parts))
     },
   })
+}
+
+export function tooltipPanel<Msg>(
+  h: Html.H<Msg>,
+  options: Pick<
+    TooltipOptions<Msg>,
+    'label' | 'description' | 'shortcut' | 'className' | 'shape' | 'followCursor' | 'grouped'
+  >,
+  parts: TooltipParts,
+) {
+  const shape = shapeMap[options.shape ?? 'rounded'].bg
+  const follow = options.followCursor
+  return parts
+    .positioner(h.div)
+    .class(
+      'm-0 overflow-visible border-0 bg-transparent p-0 transition-[display,overlay] transition-discrete duration-80 motion-reduce:transition-none',
+    )
+    .children(
+      parts
+        .popup(h.div)
+        .attrs({
+          'data-slot': 'tooltip',
+          'data-fluid-group-tooltip': options.grouped ? '' : undefined,
+        })
+        .class(
+          cn(
+            'relative flex items-center gap-2 whitespace-nowrap text-background text-[length:var(--fs-caption,12px)] leading-[var(--lh-caption,16px)] px-2 py-1 [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both]:py-2',
+            !options.grouped && 'bg-foreground',
+            shape,
+            follow === 'x' && 'transform-[translateX(var(--fluid-tooltip-follow,0px))]',
+            follow === 'y' && 'transform-[translateY(var(--fluid-tooltip-follow,0px))]',
+            'origin-(--transform-origin) transition-[opacity,translate] duration-80 data-closed:duration-60 motion-reduce:transition-none data-instant:transition-none data-closed:opacity-0 starting:opacity-0 [--tooltip-x:0px] [--tooltip-y:0px] data-[side=top]:[--tooltip-y:4px] data-[side=bottom]:[--tooltip-y:-4px] data-[side=left]:[--tooltip-x:4px] data-[side=right]:[--tooltip-x:-4px] starting:translate-x-(--tooltip-x) starting:translate-y-(--tooltip-y) data-closed:translate-x-(--tooltip-x) data-closed:translate-y-(--tooltip-y) motion-reduce:translate-x-0 motion-reduce:translate-y-0',
+            options.className,
+          ),
+        )
+        .style({ fontVariationSettings: fontWeights.normal })
+        .children(
+          options.grouped &&
+            h.span
+              .attrs({ 'data-fluid-tooltip-shape': '', 'aria-hidden': 'true' })
+              .class(cn('pointer-events-none absolute inset-0 bg-foreground', shape)),
+          h.span
+            .attr('data-fluid-tooltip-content', '')
+            .class(
+              cn(
+                'relative flex items-center gap-2',
+                options.description && 'flex-col items-start gap-0',
+              ),
+            )
+            .children(
+              h.span
+                .attr('data-slot', 'tooltip-label')
+                .class(
+                  options.description === undefined
+                    ? 'block [text-box:trim-both_cap_alphabetic]'
+                    : '',
+                )
+                .style({
+                  fontVariationSettings: options.description
+                    ? fontWeights.semibold
+                    : fontWeights.normal,
+                })
+                .children(options.label),
+              options.description &&
+                h.span.class('text-background/70').children(options.description),
+              options.shortcut && TooltipShortcut(h, { children: options.shortcut }),
+            ),
+          options.grouped &&
+            h.span
+              .attrs({ 'data-fluid-tooltip-ghost': '', 'aria-hidden': 'true' })
+              .class(
+                'pointer-events-none absolute inset-0 flex items-center justify-center opacity-0',
+              ),
+        ),
+    )
 }
 
 export function TooltipGroup<Msg, R = never>(

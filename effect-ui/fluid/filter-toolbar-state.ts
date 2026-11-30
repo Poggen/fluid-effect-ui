@@ -34,11 +34,8 @@ export type FilterToolbarEvents = typeof FilterToolbarEvents.Type
 
 export const ToolbarProps = Schema.Struct({
   ...FilterToolbarProps.fields,
-  size: Schema.optionalKey(Schema.Literals(['default', 'compact'])),
-  layout: Schema.optionalKey(Schema.Literals(['table-text', 'table-icons'])),
   toolbarClassName: Schema.optionalKey(Schema.String),
   showControls: Schema.optionalKey(Schema.Boolean),
-  initiallyHidden: Schema.optionalKey(Schema.Boolean),
   revealRevision: Schema.optionalKey(Schema.Natural),
 })
 export type ToolbarProps = typeof ToolbarProps.Type

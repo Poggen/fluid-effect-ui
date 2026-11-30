@@ -6,6 +6,8 @@ import type { Html } from '@effect/ui/html'
 import { sizeMap } from './lib/size.js'
 import { shapeMap } from './lib/shape.js'
 import { cn } from './lib/utils.js'
+import { Button } from './button.js'
+import { TriggerTooltip } from './trigger-tooltip.js'
 import {
   backdropClass,
   positionerClass,
@@ -35,6 +37,9 @@ export type SelectOptions<Msg, R = never> = View.Child.Options<
     readonly invalid?: boolean
     readonly error?: string
     readonly triggerClassName?: string
+    /** Render the trigger as a Fluid icon button. The selected value stays available in the listbox. */
+    readonly triggerIcon?: View.Content<Msg, R>
+    readonly triggerTooltip?: string
     /** IDs that describe the trigger in addition to its own error feedback. */
     readonly triggerDescribedBy?: string
     readonly leading?: View.Content<Msg, R> | undefined
@@ -46,6 +51,15 @@ export function Select<Msg, R = never>(h: Html.H<Msg>, options: SelectOptions<Ms
   const size = sizeMap[options.size ?? 'default']
   const shape = shapeMap[options.shape ?? 'rounded']
   const errorId = `${options.props.id ?? options.key ?? 'fluid-select'}-error`
+  const value = options.props.value
+  const selected = typeof value === 'string' ? [value] : (value ?? [])
+  const selectedLabel =
+    options.triggerIcon === undefined || selected.length === 0
+      ? undefined
+      : options.props.items
+          .filter((item) => selected.includes(item.value))
+          .map((item) => item.label)
+          .join(', ') || undefined
   const describedBy =
     [options.triggerDescribedBy, options.error && errorId].filter(Boolean).join(' ') || undefined
   // Keep native keyboard order and DOM order identical, even when group declarations overlap.
@@ -68,69 +82,97 @@ export function Select<Msg, R = never>(h: Html.H<Msg>, options: SelectOptions<Ms
     },
     view: (parts) =>
       h.div.class('flex flex-col gap-1').children(
-        parts
-          .trigger(h.button)
-          .attrs({
-            'aria-label': options.ariaLabel,
-            'aria-invalid': options.invalid || !!options.error ? 'true' : undefined,
-            'aria-describedby': describedBy,
-            'data-fluid-select-trigger': '',
-          })
-          .class(
-            cn(
-              'group inline-flex items-center justify-between outline-none cursor-pointer transition-[color,background-color,border-radius,box-shadow,opacity] duration-80 disabled:opacity-50 disabled:pointer-events-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] bg-transparent text-foreground hover:bg-hover data-popup-open:bg-active',
-              options.variant === 'borderless'
-                ? 'border border-transparent'
-                : 'border border-border',
-              size.control,
-              size.text,
-              size.px,
-              size.gap,
-              shape.input,
-              size.variant === 'compact' ? 'min-w-[128px]' : 'min-w-[160px]',
-              (options.invalid || !!options.error) &&
-                'border-destructive/50 hover:border-destructive/50',
-              options.className,
-              options.triggerClassName,
-            ),
-          )
-          .children(
-            h.span
-              .class(cn('flex min-w-0 flex-1 items-center', size.gap))
-              .children(
-                options.leading &&
-                  h.span
-                    .class(
-                      'inline-flex shrink-0 text-muted-foreground transition-colors duration-80 group-hover:text-foreground',
-                    )
-                    .children(options.leading),
-                parts
-                  .value(h.span)
-                  .class(
-                    'min-w-0 flex-1 text-left truncate [text-box:trim-both_cap_alphabetic] py-1 -my-1 data-placeholder:text-muted-foreground',
-                  ),
-              ),
-            parts
-              .icon(h.span)
-              .attr('aria-hidden', 'true')
+        options.triggerIcon === undefined
+          ? parts
+              .trigger(h.button)
+              .attrs({
+                'aria-label': options.ariaLabel,
+                'aria-invalid': options.invalid || !!options.error ? 'true' : undefined,
+                'aria-describedby': describedBy,
+                'data-fluid-select-trigger': '',
+              })
               .class(
-                'shrink-0 text-muted-foreground transition-colors duration-80 group-hover:text-foreground',
+                cn(
+                  'group inline-flex items-center justify-between outline-none cursor-pointer transition-[color,background-color,border-radius,box-shadow,opacity] duration-80 disabled:opacity-50 disabled:pointer-events-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] bg-transparent text-foreground hover:bg-hover data-popup-open:bg-active',
+                  options.variant === 'borderless'
+                    ? 'border border-transparent'
+                    : 'border border-border',
+                  size.control,
+                  size.text,
+                  size.px,
+                  size.gap,
+                  shape.input,
+                  size.variant === 'compact' ? 'min-w-[128px]' : 'min-w-[160px]',
+                  (options.invalid || !!options.error) &&
+                    'border-destructive/50 hover:border-destructive/50',
+                  options.className,
+                  options.triggerClassName,
+                ),
               )
               .children(
-                h.svg
+                h.span
+                  .class(cn('flex min-w-0 flex-1 items-center', size.gap))
+                  .children(
+                    options.leading &&
+                      h.span
+                        .class(
+                          'inline-flex shrink-0 text-muted-foreground transition-colors duration-80 group-hover:text-foreground',
+                        )
+                        .children(options.leading),
+                    parts
+                      .value(h.span)
+                      .class(
+                        'min-w-0 flex-1 text-left truncate [text-box:trim-both_cap_alphabetic] py-1 -my-1 data-placeholder:text-muted-foreground',
+                      ),
+                  ),
+                parts
+                  .icon(h.span)
+                  .attr('aria-hidden', 'true')
+                  .class(
+                    'shrink-0 text-muted-foreground transition-colors duration-80 group-hover:text-foreground',
+                  )
+                  .children(
+                    h.svg
+                      .attrs({
+                        width: String(size.icon),
+                        height: String(size.icon),
+                        viewBox: '0 0 24 24',
+                        fill: 'none',
+                        stroke: 'currentColor',
+                        'stroke-width': '2',
+                        'stroke-linecap': 'round',
+                        'stroke-linejoin': 'round',
+                      })
+                      .children(h.path.attrs({ d: 'M6 9l6 6 6-6' })),
+                  ),
+              )
+          : TriggerTooltip(h, {
+              key: 'trigger-tooltip',
+              label: options.triggerTooltip ?? options.ariaLabel,
+              disabled: parts.open || options.props.disabled === true,
+              shape: shape.variant,
+              trigger: (tip) =>
+                parts
+                  .trigger(
+                    tip.trigger(
+                      Button(h, {
+                        variant: options.variant === 'borderless' ? 'ghost' : 'secondary',
+                        buttonSize: size.variant === 'compact' ? 'icon-compact' : 'icon',
+                        shape: shape.variant,
+                        popupExpanded: parts.open,
+                        ariaLabel: options.ariaLabel,
+                        className: cn(options.className, options.triggerClassName),
+                        children: [options.triggerIcon],
+                      }),
+                    ),
+                  )
                   .attrs({
-                    width: String(size.icon),
-                    height: String(size.icon),
-                    viewBox: '0 0 24 24',
-                    fill: 'none',
-                    stroke: 'currentColor',
-                    'stroke-width': '2',
-                    'stroke-linecap': 'round',
-                    'stroke-linejoin': 'round',
-                  })
-                  .children(h.path.attrs({ d: 'M6 9l6 6 6-6' })),
-              ),
-          ),
+                    'data-fluid-select-trigger': '',
+                    'aria-invalid': options.invalid || !!options.error ? 'true' : undefined,
+                    'aria-description': options.triggerTooltip ?? selectedLabel,
+                    'aria-describedby': describedBy,
+                  }),
+            }),
         options.props.modal === true && parts.backdrop(h.div)?.class(backdropClass),
         parts
           .positioner(h.div)

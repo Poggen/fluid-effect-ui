@@ -10,6 +10,7 @@ import { Switch } from './vendor/effect-ui/fluid/switch'
 import { Maximize } from './vendor/effect-ui/ramka/src'
 import { ReportFilters } from './report-filters'
 import { InlineFilters } from './inline-filters'
+import { IconToolbar } from './icon-toolbar'
 import { ReportPeriod } from './report-period'
 
 export const Routes = Route.union({
@@ -153,6 +154,7 @@ export const App = Html.component({
       ReportFilters(h, { key: 'report-filters' }),
       route.search.motion === undefined && InlineFilters(h, { key: 'inline-filters' }),
       route.search.motion === undefined && ReportPeriod(h, { key: 'report-period' }),
+      route.search.motion === undefined && IconToolbar(h, { key: 'icon-toolbar' }),
       route.search.motion === 'live' &&
         h.div.class('bg-white').children(
           [

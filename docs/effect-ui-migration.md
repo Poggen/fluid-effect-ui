@@ -1,7 +1,7 @@
 # Native Effect UI registry
 
 The active source and showcase use Effect UI. Local builds generate
-`0.1.0-effect-ui-preview.37`. Earlier immutable receipts describe the source
+`0.1.0-effect-ui-preview.41`. Earlier immutable receipts describe the source
 and verification of their own releases.
 The Foldkit app, source registries, SDK patch, compatibility views, migration
 converter and legacy build/test/deployment routes have been retired.
@@ -32,9 +32,9 @@ source and attribution are in `effect-ui/ramka/examples/upstream`.
 From another project with the same SDK pins and patch:
 
 ```sh
-shadcn add http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.37/fluid.json \
-  http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.37/charts.json \
-  http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.37/ramka.json --yes
+shadcn add http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.41/fluid.json \
+  http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.41/charts.json \
+  http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.41/ramka.json --yes
 ```
 
 Items install under `src/vendor/effect-ui`. Import each family's styles and scan
@@ -61,3 +61,9 @@ The static deployment uses `vercel.json` with `cleanUrls: true` so a direct
 `/charts/line` request serves its prerendered HTML. Versioned `/r/.../*.json`
 registry URLs keep their file extensions. Local verification prepares output only;
 publication and deployment require separate authorization.
+
+## Icon toolbars
+
+Pass a decorative SVG as `Select`'s `triggerIcon` to use an icon-only Fluid Button with native combobox behavior. Give it an `ariaLabel` and optionally a `triggerTooltip` that shows the current choice on hover and keyboard focus. The accessible description uses `triggerTooltip` when supplied and the selected labels otherwise. Use `RangeDatePicker` with `iconOnly: true`, `variant: 'ghost'`, and a `triggerTooltip` for a matching calendar control. With `typeable: true`, the date text field sits inside the popup.
+
+`FilterToolbar` accepts `layout: 'table-icons'`, `size`, and `initiallyHidden` in its props. Supply `slots.beforeTrigger` or `slots.afterTrigger` to put additional controls in the same toolbar row and `slots.beforeChips` to insert content before the filter chips. Use `props.chipsClassName` to style or position the **Active filters** group independently of the trigger row's `props.className`. `FiltersRequested` still leaves acceptance with the caller. Adding a filter reveals its chip; the Filters button toggles the chip row.

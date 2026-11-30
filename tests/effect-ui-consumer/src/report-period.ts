@@ -12,9 +12,9 @@ const EditorMessage = UiSchema.TaggedEnum({
   RangeChanged: { value: DateRange },
 })
 
-const PeriodEditor = Html.component({
+export const PeriodEditor = Html.component({
   name: 'ConsumerPeriodEditor',
-  props: Schema.Struct({ value: DateRange }),
+  props: Schema.Struct({ value: DateRange, iconOnly: Schema.optionalKey(Schema.Boolean) }),
   model: Schema.Struct({ open: Schema.Boolean }),
   message: EditorMessage,
   events: PeriodChanged,
@@ -31,7 +31,8 @@ const PeriodEditor = Html.component({
         value: h.props.value,
         open,
         today: utc(27),
-        label: 'Report period',
+        label: h.props.iconOnly ? 'Report period in UTC' : 'Report period',
+        ...(h.props.iconOnly ? { iconOnly: true, triggerTooltip: 'Choose a date range' } : {}),
         name: 'consumer-period',
         compact: true,
         variant: 'ghost',

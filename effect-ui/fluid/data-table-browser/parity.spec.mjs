@@ -76,6 +76,92 @@ test('row context supports mouse, outside dismiss, keyboard focus return, and co
   await expect(page.locator('#result')).toContainText('inv-2:open')
 })
 
+for (const width of [390, 1280]) {
+  test(`compact read-only rows keep intrinsic height and cell context menus at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/?variant=read-only')
+    const table = page.getByRole('table')
+    const row = table.getByRole('row').filter({ hasText: 'INV-001' })
+    const invoice = row.getByRole('cell', { name: 'INV-001' })
+    const cell = invoice.locator('#invoices-context-inv-1-id')
+    await expect(table.getByRole('checkbox')).toHaveCount(0)
+    await expect(invoice).toBeVisible()
+    const geometry = await invoice.evaluate((element) => {
+      const css = getComputedStyle(element)
+      const line = parseFloat(css.lineHeight)
+      return {
+        height: element.getBoundingClientRect().height,
+        minimum: line + parseFloat(css.paddingTop) + parseFloat(css.paddingBottom),
+      }
+    })
+    await test.info().attach('row-geometry', {
+      contentType: 'application/json',
+      body: JSON.stringify(geometry),
+    })
+    expect(geometry.height).toBeGreaterThanOrEqual(geometry.minimum - 0.5)
+
+    await invoice.click({ button: 'right', position: { x: 3, y: 3 } })
+    const action = page.getByRole('menuitem', { name: 'Open invoice' })
+    await expect(action).toBeVisible()
+    await page.keyboard.press('Escape')
+    await cell.focus()
+    await page.keyboard.press('Shift+F10')
+    await expect(action).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(cell).toBeFocused()
+    await cell.click({ button: 'right' })
+    await action.click()
+    await expect(page.locator('#result')).toContainText('inv-1:open')
+  })
+
+  test(`compact sortable read-only headers use plain native triggers at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/?variant=read-only')
+    const header = page.getByRole('columnheader', { name: 'Invoice' })
+    const sort = header.getByRole('button', { name: 'Invoice' })
+    await expect(sort).toBeVisible()
+    const paintsBackground = await sort.evaluate((element) =>
+      [element, ...element.querySelectorAll('*')].some((child) => {
+        const { backgroundColor, backgroundImage, opacity } = getComputedStyle(child)
+        return (
+          Number(opacity) > 0 &&
+          (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(backgroundColor) ||
+            backgroundImage !== 'none')
+        )
+      }),
+    )
+    expect(paintsBackground).toBe(false)
+    const alignment = await sort.evaluate((element) => {
+      const label = document.createRange()
+      label.selectNodeContents(element)
+      const head = element.closest('th')
+      const css = getComputedStyle(head)
+      return Math.abs(
+        label.getBoundingClientRect().left -
+          head.getBoundingClientRect().left -
+          parseFloat(css.paddingLeft) -
+          parseFloat(css.borderLeftWidth),
+      )
+    })
+    expect(alignment).toBeLessThan(1)
+
+    await sort.press('Enter')
+    const descending = page.getByRole('menuitem', { name: 'Sort descending' })
+    await expect(descending).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(sort).toBeFocused()
+    await sort.click()
+    await descending.click()
+    await expect(header).toHaveAttribute('aria-sort', 'descending')
+    await expect(sort).toContainText('↓')
+    await expect(page.locator('tbody [data-grid-column=id]')).toHaveText(['INV-003', 'INV-002'])
+  })
+}
+
 test('pinned and scrolling cells cover the same hovered row after horizontal scrolling', async ({
   page,
 }) => {

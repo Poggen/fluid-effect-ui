@@ -34,6 +34,8 @@ Native Popover owns portal, placement, initial focus, scoped resources, outside/
 
 With `typeable`, a valid typed edit commits on Enter or when focus leaves the picker. The parent receives `Committed` before an adjacent button handles its click. Moving from the field into the calendar keeps the edit open. Choosing a day or preset takes over from the typed edit, and Escape discards it. The typed field reserves space for the localized range so editing and accepting a value do not shift adjacent controls.
 
+For a compact toolbar, set `iconOnly: true` and `variant: 'ghost'`. Fluid renders a calendar button labelled by `label`; its accessible description uses `triggerTooltip` when supplied and the accepted range otherwise. Set `triggerTooltip` to customize the Fluid Tooltip shown on hover and keyboard focus. With `typeable: true`, the text field sits inside the calendar popup and receives initial focus on keyboard open. Enter commits the typed range and Escape discards it. The `clear` slot belongs to the standard outline layout.
+
 ## Evidence
 
 - Full Fluid strict `bunx --no-install tsrs --noEmit -p effect-ui/fluid/tsconfig.json`: passed.

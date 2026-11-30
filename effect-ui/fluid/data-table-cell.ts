@@ -134,15 +134,22 @@ export function displayCell(
       )
     return trigger.children(content)
   }
-  const keepHeight =
-    editor || (first && treeLayout) || depth > 0 || expandable || column.lines !== undefined
+  const fullCellContext =
+    !!props.rowActions?.length &&
+    !editor &&
+    !(first && treeLayout) &&
+    depth === 0 &&
+    !expandable &&
+    column.lines === undefined
   const base = h.div
     .id(`${props.id}-context-${row.id}-${column.id}`)
     .attr('tabindex', first && !editor && props.rowActions?.length ? '0' : undefined)
     .class(
       cn(
-        'z-10 flex min-w-0 items-center outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
-        !keepHeight && props.rowActions?.length ? 'absolute inset-0 px-3' : 'relative min-h-[1lh]',
+        'relative z-10 flex min-w-0 items-center outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
+        fullCellContext
+          ? '-mx-3 -my-(--table-cell-py) min-h-[calc(1lh+2*var(--table-cell-py))] px-3 py-(--table-cell-py)'
+          : 'min-h-[1lh]',
         column.lines === 'wrap' && 'items-start',
       ),
     )

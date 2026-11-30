@@ -60,8 +60,12 @@ export const FilterToolbarProps = Schema.Struct({
   fields: Schema.Array(FilterField),
   filters: Filters,
   disabled: Schema.optionalKey(Schema.Boolean),
+  size: Schema.optionalKey(Schema.Literals(['default', 'compact'])),
+  layout: Schema.optionalKey(Schema.Literals(['table-text', 'table-icons'])),
+  initiallyHidden: Schema.optionalKey(Schema.Boolean),
   shape: Schema.optionalKey(Schema.Literals(['rounded', 'pill', 'sharp'])),
   reducedMotion: Schema.optionalKey(Schema.Literals(['user', 'always', 'never'])),
   className: Schema.optionalKey(Schema.String),
+  chipsClassName: Schema.optionalKey(Schema.String),
 })
 export type FilterToolbarProps = typeof FilterToolbarProps.Type

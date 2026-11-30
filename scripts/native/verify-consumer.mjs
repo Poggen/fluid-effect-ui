@@ -9,6 +9,7 @@ import { verifyLiveMaximize } from './verify-live-maximize.mjs'
 import { verifyFadedLines } from './verify-faded-lines.mjs'
 import { verifyInlineFilters } from './verify-inline-filters.mjs'
 import { verifyReportPeriod } from './verify-report-period.mjs'
+import { verifyIconToolbar } from './verify-icon-toolbar.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
 const { chromium, webkit } = require('@playwright/test')
@@ -342,6 +343,9 @@ try {
       const inline = await verifyInlineFilters(browser, engine, url)
       results.push(inline)
       console.log(JSON.stringify(inline))
+      const icons = await verifyIconToolbar(browser, engine, url)
+      results.push(icons)
+      console.log(JSON.stringify(icons))
       const fadedLines = await verifyFadedLines(browser, engine, url + '?motion=live')
       results.push(fadedLines)
       console.log(JSON.stringify(fadedLines))

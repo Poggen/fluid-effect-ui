@@ -4,7 +4,9 @@ import { Schema } from 'effect'
 import { Select } from './select.js'
 import { Dropdown } from './dropdown.js'
 import { Button } from './button.js'
+import { TriggerTooltip } from './trigger-tooltip.js'
 import { toolbarIcon } from './toolbar-icon.js'
+import { cn } from './lib/utils.js'
 import { TextFilterOperator, type FilterField, type FilterValue } from './filter-schema.js'
 import { Message, sameMenu, type ToolbarProps, type Model } from './filter-toolbar-state.js'
 
@@ -27,9 +29,7 @@ export function filterControls(h: Html.H<Message>, props: ToolbarProps, model: M
       size: useIcon ? (props.size ?? 'default') : 'compact',
       ...(useIcon
         ? {
-            leading: toolbarIcon(h, icon),
-            triggerClassName:
-              'size-9 min-w-0 justify-center p-0 text-muted-foreground [&>span]:sr-only',
+            triggerIcon: toolbarIcon(h, icon),
           }
         : {}),
       shape: props.shape ?? 'rounded',
@@ -50,27 +50,42 @@ export function filterControls(h: Html.H<Message>, props: ToolbarProps, model: M
           typeof value === 'string' ? Message.Added({ id: value }) : undefined,
       },
     })
-  const trigger = () =>
-    h.div.class('flex items-center gap-2').children(
-      filters.length === 0
-        ? add(icons, 'filters')
-        : Button(h, {
-            variant: 'ghost',
-            buttonSize: icons ? (props.size === 'compact' ? 'icon-compact' : 'icon') : 'compact',
+  const trigger = () => {
+    if (filters.length === 0)
+      return h.div.class('flex items-center gap-2').children(add(icons, 'filters'))
+    const toggle = Button(h, {
+      variant: 'ghost',
+      buttonSize: icons ? (props.size === 'compact' ? 'icon-compact' : 'icon') : 'compact',
+      shape: props.shape ?? 'rounded',
+      ariaLabel: `Filters (${filters.length})`,
+      className: icons && !model.hidden ? 'bg-active' : '',
+      disabled: props.disabled === true,
+      onPress: Message.Toggled(),
+      children: [icons ? toolbarIcon(h, 'filters') : `Filters (${filters.length})`],
+    }).attr('aria-expanded', String(!model.hidden))
+    return h.div.class('flex items-center gap-2').children(
+      icons
+        ? TriggerTooltip(h, {
+            key: 'filters-tooltip',
+            label: 'Filters',
             shape: props.shape ?? 'rounded',
-            ariaLabel: `Filters (${filters.length})`,
-            className: icons && !model.hidden ? 'bg-active' : '',
             disabled: props.disabled === true,
-            onPress: Message.Toggled(),
-            children: [icons ? toolbarIcon(h, 'filters') : `Filters (${filters.length})`],
-          }).attr('aria-expanded', String(!model.hidden)),
+            trigger: (tip) => tip.trigger(toggle),
+          })
+        : toggle,
     )
+  }
   const chips = () =>
     filters.length > 0 &&
     !model.hidden &&
     h.div
       .attrs({ role: 'group', 'aria-label': 'Active filters' })
-      .class(icons ? 'flex flex-wrap items-center gap-1' : 'flex flex-wrap items-center gap-1.5')
+      .class(
+        cn(
+          icons ? 'flex flex-wrap items-center gap-1' : 'flex flex-wrap items-center gap-1.5',
+          props.chipsClassName,
+        ),
+      )
       .children(
         filters.map((filter) => {
           const field = fields.find((field) => field.id === filter.id)

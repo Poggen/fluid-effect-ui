@@ -302,23 +302,25 @@ export function DatePicker<Msg>(h: Html.H<Msg>, props: DatePickerProps<Msg>) {
                 .attrs({ type: 'hidden', name: props.name })
                 .disabled(props.disabled === true)
                 .value(formValue(props)),
-            parts.popover.portal(h.dialog)?.children(
-              parts.popover.positioner(h.div.class('z-50 max-w-[calc(100vw-16px)]')).children(
-                parts.popover
-                  .popup(
-                    h.div
-                      .attrs({
-                        'data-slot': 'date-picker-popup',
-                        'data-reduced-motion': props.reducedMotion ?? 'user',
-                      })
-                      .class(popupClass),
-                  )
-                  .children(
-                    parts.popover.title(h.h2.class('sr-only')).children(props.label),
-                    calendarContent(h, parts, props, props.key),
-                  ),
+            parts.popover
+              .portal(h.dialog.attr('inert', props.open && !props.disabled ? undefined : ''))
+              ?.children(
+                parts.popover.positioner(h.div.class('z-50 max-w-[calc(100vw-16px)]')).children(
+                  parts.popover
+                    .popup(
+                      h.div
+                        .attrs({
+                          'data-slot': 'date-picker-popup',
+                          'data-reduced-motion': props.reducedMotion ?? 'user',
+                        })
+                        .class(popupClass),
+                    )
+                    .children(
+                      parts.popover.title(h.h2.class('sr-only')).children(props.label),
+                      calendarContent(h, parts, props, props.key),
+                    ),
+                ),
               ),
-            ),
           ),
     })
   return NativeDatePicker(h, {

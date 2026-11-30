@@ -25,6 +25,10 @@ const columns = [
   { id: 'note', header: 'Note', width: 280, filter: false },
   { id: 'owner', header: 'Owner', width: 180, pin: 'right' },
 ] satisfies (typeof import('../data-table.js').DataTableProps.Type)['columns']
+const readOnlyColumns = [
+  { id: 'id', header: 'Invoice', width: 180 },
+  { id: 'status', header: 'Status', width: 180 },
+]
 const rows = [
   {
     id: 'inv-1',
@@ -62,6 +66,7 @@ const rows = [
 ]
 const App = Html.component({
   name: 'DataTableBrowser',
+  props: Schema.Struct({ readOnly: Schema.Boolean }),
   message: Message,
   model: Schema.Struct({
     filters: Filters,
@@ -131,12 +136,13 @@ const App = Html.component({
             id: 'invoices',
             label: 'Invoices',
             rows,
-            columns,
+            columns: h.props.readOnly ? readOnlyColumns : columns,
             filters: m.filters,
             sorting: m.sorting,
             selectedIds: m.selectedIds,
             search: m.search,
-            selectable: true,
+            selectable: !h.props.readOnly,
+            size: h.props.readOnly ? 'compact' : 'default',
             pageSize: 2,
             pageIndex: m.pageIndex,
             rowActions: [
@@ -186,8 +192,9 @@ const target = document.querySelector('#app')
 if (!target) throw new Error('Missing root')
 Effect.gen(function* () {
   const variant = new URL(location.href).searchParams.get('variant')
-  if (variant) yield* BrowserHost.mountEffect(Advanced, { variant }, target)
-  else yield* BrowserHost.mountEffect(App, {}, target)
+  if (variant && variant !== 'read-only')
+    yield* BrowserHost.mountEffect(Advanced, { variant }, target)
+  else yield* BrowserHost.mountEffect(App, { readOnly: variant === 'read-only' }, target)
   target.setAttribute('data-ready', '')
   return yield* Effect.never
 }).pipe(

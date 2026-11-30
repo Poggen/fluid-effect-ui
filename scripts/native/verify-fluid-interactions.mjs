@@ -248,6 +248,22 @@ for (const [name, launcher, options] of [
     await placement(tableControls, 'right')
     const table = page.getByRole('region', { name: 'Components', exact: true })
     const addFilter = table.getByRole('combobox', { name: 'Add a filter' })
+    const filterIcon = addFilter.locator('svg').first()
+    await expect(filterIcon).toBeVisible()
+    assert.ok(
+      await filterIcon.evaluate((icon) => {
+        for (
+          let node = icon.parentElement;
+          node?.tagName !== 'BUTTON' && node;
+          node = node.parentElement
+        ) {
+          const style = getComputedStyle(node)
+          if (style.clip !== 'auto' || style.clipPath !== 'none') return false
+        }
+        return true
+      }),
+      'The DataTable filter glyph is painted within the icon button',
+    )
     await addFilter.press('Enter')
     await page.getByRole('option', { name: 'Primitives', exact: true }).click()
     const primitives = table.getByRole('button', { name: 'Primitives values' })
