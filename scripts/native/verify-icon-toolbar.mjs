@@ -1,7 +1,10 @@
 import { expect } from '@playwright/test'
 
 export async function verifyIconToolbar(browser, engine, url) {
-  const page = await browser.newPage({ viewport: { width: 1150, height: 860 } })
+  const page = await browser.newPage({
+    viewport: { width: 1150, height: 860 },
+    reducedMotion: 'no-preference',
+  })
   try {
     await page.goto(url)
     await page.locator('#app[data-adopted]').waitFor()
@@ -36,8 +39,8 @@ export async function verifyIconToolbar(browser, engine, url) {
     const calendarPortal = await range.evaluate((input) => input.closest('dialog')?.id)
     if (!calendarPortal) throw new Error('Missing calendar popup host')
     const popupHost = page.locator(`dialog[id="${calendarPortal}"]`)
-    await picker.evaluate((popup) => {
-      popup.style.transitionDuration = '1s'
+    await page.addStyleTag({
+      content: '[data-slot="date-picker-popup"][data-ending-style] { transition-duration: 2s; }',
     })
     await range.fill('2026-10-07 → 2026-10-31')
     await range.press('Escape')
