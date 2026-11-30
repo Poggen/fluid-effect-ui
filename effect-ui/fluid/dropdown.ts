@@ -10,6 +10,7 @@ import {
   backdropClass,
   positionerClass,
   panelClass,
+  menuHoverHighlight,
   menuRow,
   rowClass,
   rowLabel,
@@ -59,12 +60,13 @@ function dropdownPopup<Msg, R>(
         .attrs({
           'aria-label': search === undefined ? options.ariaLabel : undefined,
           'data-fluid-dropdown-panel': '',
+          'data-fluid-hover-root': search === undefined ? '' : undefined,
           'data-reduced-motion': options.reducedMotion ?? 'user',
         })
-        .class(cn('w-72', search === undefined && 'gap-0.5', panelClass(options)))
+        .class(cn('relative w-72', search === undefined && 'gap-0.5', panelClass(options)))
         .children(
           search === undefined
-            ? rows
+            ? [parts.open && menuHoverHighlight(h, options), ...rows]
             : [
                 parts
                   .input(h.input)
@@ -78,9 +80,9 @@ function dropdownPopup<Msg, R>(
                   ),
                 parts
                   .list(h.div)
-                  .attr('aria-label', options.ariaLabel)
-                  .class('flex min-w-0 flex-col gap-0.5 outline-none')
-                  .children(rows),
+                  .attrs({ 'aria-label': options.ariaLabel, 'data-fluid-hover-root': '' })
+                  .class('relative flex min-w-0 flex-col gap-0.5 outline-none')
+                  .children(parts.open && menuHoverHighlight(h, options), rows),
                 parts
                   .empty(h.div)
                   ?.class('px-2 py-1.5 text-center text-xs text-muted-foreground')
@@ -151,6 +153,7 @@ export function DropdownSubmenu<Msg, R = never>(
             closeOnClick: false,
           })
           .attrs({ 'data-fluid-dropdown-row': '', 'data-value': options.triggerValue })
+          .attr('data-fluid-hover-index', options.triggerValue)
           .class(rowClass(options))
           .children(
             options.triggerIcon,

@@ -4,6 +4,7 @@ import { Locator, Scene } from '@effect/ui/testing'
 import { Effect } from 'effect'
 import { Breadcrumb, BreadcrumbEvents } from './breadcrumb.js'
 import { BreadcrumbObservation, ObserveBreadcrumb } from './breadcrumb-observer.js'
+import { ObserveFluidHover } from './fluid-hover-motion.js'
 
 const props = {
   id: 'trail',
@@ -26,6 +27,7 @@ test('collapse retains root and last two steps; expansion waits for parent accep
         const scene = yield* Scene.make(Breadcrumb, input)
         scene
           .expectMount(ObserveBreadcrumb({ count: 5, expanded: false, collapse: 'always' }))
+          .expectMount(ObserveFluidHover({ reducedMotion: 'user' }))
           .expect(target('home'))
           .toExist()
           .expect(target('team'))
@@ -56,6 +58,7 @@ test('reported overflow and truncation produce layout events and native label to
       Effect.gen(function* () {
         const scene = yield* Scene.make(Breadcrumb, props)
         scene
+          .expectMount(ObserveFluidHover({ reducedMotion: 'user' }))
           .mounted(
             ObserveBreadcrumb,
             BreadcrumbObservation.Measured({ hiddenCount: 2, truncated: ['current'] }),

@@ -7,7 +7,14 @@ import { cn } from './lib/utils.js'
 import type { DropdownOptions } from './dropdown.js'
 import { PreserveMenuTriggerFocus } from './menu-trigger-focus.js'
 export { PreserveMenuTriggerFocus } from './menu-trigger-focus.js'
-import { rowClass, panelClass, positionerClass, backdropClass, checkIcon } from './native-menu.js'
+import {
+  rowClass,
+  panelClass,
+  positionerClass,
+  backdropClass,
+  checkIcon,
+  menuHoverHighlight,
+} from './native-menu.js'
 import { popupShape } from './lib/shape.js'
 import { sizeMap } from './lib/size.js'
 
@@ -198,15 +205,17 @@ export function SidebarAccountFooter<Msg, R = never>(
                   .attrs({
                     'aria-label': p.ariaLabel,
                     'data-fluid-dropdown-panel': '',
+                    'data-fluid-hover-root': '',
                     'data-reduced-motion': p.reducedMotion ?? 'user',
                   })
                   .class(
                     cn(
                       panelClass(p),
-                      'min-w-[240px] -ml-1 w-[calc(var(--anchor-width)_+_10px)] [&_[role=menuitem]]:pl-2 [&_[role=menuitem]]:pr-1.5 [&_[role=menuitem]]:gap-2 [&_[role=menuitemradio]]:pl-2 [&_[role=menuitemradio]]:pr-1.5 [&_[role=menuitemradio]]:gap-2',
+                      'relative min-w-[240px] -ml-1 w-[calc(var(--anchor-width)_+_10px)] [&_[role=menuitem]]:pl-2 [&_[role=menuitem]]:pr-1.5 [&_[role=menuitem]]:gap-2 [&_[role=menuitemradio]]:pl-2 [&_[role=menuitemradio]]:pr-1.5 [&_[role=menuitemradio]]:gap-2',
                     ),
                   )
                   .children(
+                    parts.open && menuHoverHighlight(h, p),
                     p.props.items.map((item) => {
                       const kind =
                         p.kinds?.[item.value] ??
@@ -229,7 +238,11 @@ export function SidebarAccountFooter<Msg, R = never>(
                             ? parts.radioItemIndicator({ element: h.span, value: item.value })
                             : undefined
                       return row
-                        .attrs({ 'data-fluid-dropdown-row': '', 'data-value': item.value })
+                        .attrs({
+                          'data-fluid-dropdown-row': '',
+                          'data-value': item.value,
+                          'data-fluid-hover-index': item.value,
+                        })
                         .class(rowClass(p))
                         .children(
                           p.leading?.(item),

@@ -28,6 +28,7 @@ try {
     'verify-responsive-shell.mjs',
     'verify-appearance.mjs',
     'verify-fluid-interactions.mjs',
+    'verify-code-motion.mjs',
     'verify-ramka-routes.mjs',
   ]) {
     const child = Bun.spawn(['node', `scripts/native/${script}`, origin], {

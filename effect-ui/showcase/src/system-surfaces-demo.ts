@@ -2,7 +2,7 @@
 import { UiSchema, type View } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Button } from '@effect-ui-visuals/fluid/button'
-import { CodeBlock } from '@effect-ui-visuals/fluid/code-block'
+import { CodeBlock } from './highlighted-code'
 import { Elevated } from '@effect-ui-visuals/fluid/elevated'
 import { Select } from '@effect-ui-visuals/fluid/select'
 import { Slider } from '@effect-ui-visuals/fluid/slider'

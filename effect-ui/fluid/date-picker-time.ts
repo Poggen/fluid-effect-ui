@@ -6,7 +6,7 @@ import { Schema } from 'effect'
 import { cn } from './lib/utils.js'
 import { sizeMap } from './lib/size.js'
 import { shapeMap } from './lib/shape.js'
-import { panelClass, positionerClass, rowClass } from './native-menu.js'
+import { panelClass, positionerClass, rowClass, menuHoverHighlight } from './native-menu.js'
 
 export const ClockTime = Schema.String.check(Schema.isPattern(/^(?:[01]\d|2[0-3]):[0-5]\d$/u))
 export const TimeRange = Schema.Struct({ start: ClockTime, end: ClockTime })
@@ -237,16 +237,19 @@ export const DatePickerTimeSlot = Html.component({
               .children(
                 parts
                   .popup(h.div)
+                  .attr('data-reduced-motion', presentation.reducedMotion)
                   .class(panelClass(presentation))
                   .children(
                     parts
                       .list(h.div)
-                      .attr('aria-label', props.label)
-                      .class('max-h-56 overflow-y-auto')
+                      .attrs({ 'aria-label': props.label, 'data-fluid-hover-root': '' })
+                      .class('relative max-h-56 overflow-y-auto')
                       .children(
+                        parts.open && menuHoverHighlight(h, presentation),
                         parts.items.map((item) =>
                           parts
                             .item({ element: h.div, value: item.value })
+                            .attr('data-fluid-hover-index', item.value)
                             .class(rowClass(presentation))
                             .children(
                               h.span.class('text-foreground tabular-nums').children(item.label),

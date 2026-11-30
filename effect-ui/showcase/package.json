@@ -21,6 +21,7 @@
     "@tiptap/extensions": "3.31.3",
     "@tiptap/pm": "3.31.3",
     "@tiptap/starter-kit": "3.31.3",
-    "effect": "4.1.6"
+    "effect": "4.1.6",
+    "shiki": "3.22.0"
   }
 }

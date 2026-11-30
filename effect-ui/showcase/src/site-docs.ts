@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html'
-import { CodeBlock } from '@effect-ui-visuals/fluid/code-block'
+import { CodeBlock } from './highlighted-code'
 import type { Appearance, AppearancePatch } from './preferences'
 import { Routes } from './routes'
 import { HomeHero } from './home-hero'

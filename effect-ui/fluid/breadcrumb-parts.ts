@@ -5,6 +5,7 @@ import { fontWeights } from './lib/font-weight.js'
 import { sizeMap, type SizeVariant } from './lib/size.js'
 import { shapeMap, type ShapeVariant } from './lib/shape.js'
 import { cn } from './lib/utils.js'
+import { fluidHoverClasses, ObserveFluidHover } from './fluid-hover-motion.js'
 
 export interface BreadcrumbPartProps<Msg, R = never> {
   readonly children?: View.Children<Msg, R>
@@ -21,6 +22,26 @@ export interface BreadcrumbCrumbProps<Msg, R = never> extends BreadcrumbPartProp
   readonly truncated?: boolean
   readonly separator?: View.Content<Msg, R> | string | null
   readonly onPress?: NoInfer<Msg>
+}
+
+export function BreadcrumbTrail<Msg, R = never>(
+  h: Html.H<Msg>,
+  props: BreadcrumbPartProps<Msg, R> & { readonly ariaLabel?: string } = {},
+) {
+  return h.nav
+    .attrs({
+      'aria-label': props.ariaLabel ?? 'Breadcrumb',
+      'data-slot': 'breadcrumb',
+      'data-fluid-hover-root': '',
+    })
+    .class(cn('relative min-w-0 w-full', props.className))
+    .children(
+      h.div
+        .attrs({ 'aria-hidden': 'true', 'data-slot': 'fluid-hover-highlight' })
+        .class(fluidHoverClasses, shapeMap[props.shape ?? 'rounded'].bg)
+        .onMount(ObserveFluidHover({ reducedMotion: 'user' })),
+      props.children,
+    )
 }
 
 export function BreadcrumbList<Msg, R = never>(
@@ -107,6 +128,8 @@ function crumb<Msg, R>(
     .attrs({
       'aria-label': measurement ? undefined : props.label,
       'data-breadcrumb-target': measurement ? undefined : '',
+      'data-fluid-hover-index': measurement ? undefined : props.id,
+      'data-fluid-hover-static': !measurement && kind === 'page' ? '' : undefined,
       'data-slot': `breadcrumb-${kind}`,
       href: !measurement && kind === 'link' && !props.disabled ? props.href : undefined,
       type: !measurement && kind === 'button' ? 'button' : undefined,
@@ -130,7 +153,7 @@ function crumb<Msg, R>(
           ? 'shrink cursor-default text-foreground'
           : cn(
               compact ? 'max-w-40' : 'max-w-48',
-              'shrink-0 cursor-pointer text-muted-foreground outline-none transition-colors duration-80 hover:text-foreground focus-visible:text-foreground focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] disabled:pointer-events-none disabled:opacity-50',
+              'shrink-0 cursor-pointer text-muted-foreground outline-none transition-colors duration-80 hover:text-foreground data-[fluid-hover-active]:text-foreground focus-visible:text-foreground focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none',
               props.open && 'text-foreground',
             ),
         compact
@@ -171,6 +194,10 @@ function crumb<Msg, R>(
                   stroke: 'currentColor',
                   'stroke-width': '1.5',
                 })
+                .class(
+                  'transition-transform duration-80 motion-reduce:transition-none',
+                  props.open && 'rotate-90',
+                )
                 .children(h.path.attr('d', 'm9 18 6-6-6-6')),
           ),
     )

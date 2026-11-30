@@ -1,6 +1,6 @@
 import { Command, Component, Router, Subscription, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { CodeBlock } from '@effect-ui-visuals/fluid/code-block'
+import { CodeBlock } from './highlighted-code'
 import { Tabs } from '@effect-ui-visuals/fluid/tabs'
 import { Effect, Schema, Stream } from 'effect'
 import { CuratedGrid } from '../../ramka/examples/curated-grid'
@@ -142,15 +142,18 @@ export const RamkaDemos = Html.component({
                 {
                   value: 'Code',
                   label: 'Code',
-                  panel: CodeBlock(h, {
-                    id: 'lightbox-basic-example-source',
-                    label: 'Example source',
-                    language: 'typescript',
-                    code: lightboxCode,
-                    hideHeader: true,
-                    shape: appearance.shape,
-                    size: appearance.size,
-                  }),
+                  panel: h.div.children(
+                    tab === 'Code' &&
+                      CodeBlock(h, {
+                        id: 'lightbox-basic-example-source',
+                        label: 'Example source',
+                        language: 'typescript',
+                        code: lightboxCode,
+                        hideHeader: true,
+                        shape: appearance.shape,
+                        size: appearance.size,
+                      }),
+                  ),
                 },
               ],
             }),

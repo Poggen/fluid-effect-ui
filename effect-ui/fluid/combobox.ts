@@ -14,6 +14,7 @@ import {
   panelClass,
   rowClass,
   checkIcon,
+  menuHoverHighlight,
   type MenuPresentation,
 } from './native-menu.js'
 
@@ -158,6 +159,11 @@ export function Combobox<Msg, R = never>(h: Html.H<Msg>, options: ComboboxOption
                         .class(
                           cn(
                             'inline-flex max-w-full shrink-0 items-center gap-0.5 bg-hover pl-2 pr-0.5 text-foreground outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
+                            'origin-left transition-[opacity,scale] duration-80 ease-out starting:scale-90 starting:opacity-0',
+                            options.reducedMotion === 'always' &&
+                              'transition-none starting:scale-100 starting:opacity-100',
+                            options.reducedMotion !== 'never' &&
+                              'motion-reduce:transition-none motion-reduce:starting:scale-100 motion-reduce:starting:opacity-100',
                             options.shape === 'pill'
                               ? 'rounded-full'
                               : options.shape === 'sharp'
@@ -238,16 +244,20 @@ export function Combobox<Msg, R = never>(h: Html.H<Msg>, options: ComboboxOption
                       .children(options.emptyText ?? 'No results found.'),
                     parts
                       .list(h.div)
-                      .attr('aria-label', options.ariaLabel)
+                      .attrs({ 'aria-label': options.ariaLabel, 'data-fluid-hover-root': '' })
                       .class('relative flex flex-col gap-0.5 p-1 outline-none data-empty:p-0')
                       .children(
+                        parts.open && menuHoverHighlight(h, options),
                         parts.items.map((item, index) => {
                           const checked = options.props.multiple && selected.has(item.value)
                           const previous = parts.items[index - 1]
                           const next = parts.items[index + 1]
                           return parts
                             .item({ element: h.div, value: item.value })
-                            .attr('data-combo-value', item.value)
+                            .attrs({
+                              'data-combo-value': item.value,
+                              'data-fluid-hover-index': item.value,
+                            })
                             .class(
                               rowClass(options),
                               checked &&

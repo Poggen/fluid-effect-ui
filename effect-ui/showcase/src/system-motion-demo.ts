@@ -2,7 +2,7 @@
 import { Command, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Button } from '@effect-ui-visuals/fluid/button'
-import { CodeBlock } from '@effect-ui-visuals/fluid/code-block'
+import { CodeBlock } from './highlighted-code'
 import type { InputCopyWrite } from '@effect-ui-visuals/fluid/input-copy'
 import { Tabs } from '@effect-ui-visuals/fluid/tabs'
 import { Effect, Schema, type Scope } from 'effect'

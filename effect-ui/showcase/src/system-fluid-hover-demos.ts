@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@effect-ui-visuals/fluid/card'
-import { CodeBlock } from '@effect-ui-visuals/fluid/code-block'
+import { CodeBlock } from './highlighted-code'
 import { DropdownInline } from '@effect-ui-visuals/fluid/dropdown'
 import type { InputCopyWrite } from '@effect-ui-visuals/fluid/input-copy'
 import { Switch } from '@effect-ui-visuals/fluid/switch'

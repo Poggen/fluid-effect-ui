@@ -12,6 +12,7 @@ import {
   panelClass,
   rowClass,
   checkIcon,
+  menuHoverHighlight,
   menuLabelClass,
   menuSeparatorClass,
   type MenuPresentation,
@@ -140,16 +141,27 @@ export function Select<Msg, R = never>(h: Html.H<Msg>, options: SelectOptions<Ms
               .attrs({
                 'data-fluid-select-panel': '',
                 'data-fluid-dropdown-panel': '',
+                'data-fluid-hover-root': '',
                 'aria-label': options.ariaLabel,
                 'data-reduced-motion': options.reducedMotion ?? 'user',
               })
-              .class(cn(panelClass(options), 'max-h-[min(300px,var(--available-height))] gap-0.5'))
+              .class(
+                cn(
+                  panelClass(options),
+                  'relative max-h-[min(300px,var(--available-height))] gap-0.5',
+                ),
+              )
               .children(
+                parts.open && menuHoverHighlight(h, options),
                 groups.flatMap(({ label, items }, index) => {
                   const rows = items.map((item) =>
                     parts
                       .item({ element: h.div, value: item.value })
-                      .attrs({ 'data-fluid-dropdown-row': '', 'data-value': item.value })
+                      .attrs({
+                        'data-fluid-dropdown-row': '',
+                        'data-value': item.value,
+                        'data-fluid-hover-index': item.value,
+                      })
                       .class(rowClass(options))
                       .children(
                         options.renderIcon?.(item),

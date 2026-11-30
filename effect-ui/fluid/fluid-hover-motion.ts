@@ -80,16 +80,16 @@ export const ObserveFluidHover = Mount.make(
         const item = node.closest<HTMLElement>('[data-fluid-hover-index]')
         if (
           item?.closest('[data-fluid-hover-root]') === root &&
-          !item.matches(':disabled,[aria-disabled=true]')
+          !item.matches(':disabled,[aria-disabled=true]:not([data-fluid-hover-static])')
         )
           return item
       }
       const nativeItem = () =>
-        itemFor(
-          root.querySelector(
-            '[data-fluid-hover-index]:is([data-highlighted],[data-fluid-hover-initial]):not([aria-disabled=true])',
+        Array.from(
+          root.querySelectorAll<HTMLElement>(
+            '[data-fluid-hover-index]:is([data-highlighted],[data-fluid-hover-initial])',
           ),
-        )
+        ).find((item) => itemFor(item) === item)
       const dividers = (index: string | undefined) => {
         for (const divider of root.querySelectorAll<HTMLElement>('[data-fluid-hover-neighbors]')) {
           const owner = divider.closest('[data-fluid-hover-root]')
@@ -118,25 +118,39 @@ export const ObserveFluidHover = Mount.make(
         }
         plane?.toggleAttribute('data-visible', item !== undefined)
         if (!item || !plane) return
-        const currentRect = item.getBoundingClientRect()
-        const parent = root.getBoundingClientRect()
-        const x = currentRect.left - parent.left - root.clientLeft + root.scrollLeft
-        const y = currentRect.top - parent.top - root.clientTop + root.scrollTop
+        const measureItem = () => {
+          if (initial.nativeHighlight && item.offsetParent === root) {
+            return {
+              x: item.offsetLeft,
+              y: item.offsetTop,
+              width: item.offsetWidth,
+              height: item.offsetHeight,
+            }
+          }
+          const rect = item.getBoundingClientRect()
+          const parent = root.getBoundingClientRect()
+          return {
+            x: rect.left - parent.left - root.clientLeft + root.scrollLeft,
+            y: rect.top - parent.top - root.clientTop + root.scrollTop,
+            width: rect.width,
+            height: rect.height,
+          }
+        }
+        const { x, y, width, height } = measureItem()
         const end = {
           transform: `translate3d(${x}px,${y}px,0)`,
-          width: `${currentRect.width}px`,
-          height: `${currentRect.height}px`,
+          width: `${width}px`,
+          height: `${height}px`,
         }
         if (
           position?.x === x &&
           position.y === y &&
-          position.width === currentRect.width &&
-          position.height === currentRect.height
+          position.width === width &&
+          position.height === height
         )
           return
-        const resized =
-          position?.width !== currentRect.width || position.height !== currentRect.height
-        position = { x, y, width: currentRect.width, height: currentRect.height }
+        const resized = position?.width !== width || position.height !== height
+        position = { x, y, width, height }
         const reduced = policy === 'always' || (policy === 'user' && media.matches)
         const animate = move && previous !== undefined && !reduced
         const computed = animate ? view.getComputedStyle(plane) : undefined
@@ -165,10 +179,15 @@ export const ObserveFluidHover = Mount.make(
       const readFocus = initial.nativeHighlight
         ? nativeItem
         : () => itemFor(root.ownerDocument.activeElement)
+      let native = readFocus()
       const highlighted = initial.nativeHighlight
         ? new view.MutationObserver(() => {
             const next = nativeItem()
-            place(next, next !== active)
+            const pointingAt = hovered && itemFor(hovered)
+            if (next === native && hovered === pointingAt) return
+            native = next
+            hovered = pointingAt
+            place(hovered ?? next, true)
           })
         : undefined
       const openGeometry = () =>
@@ -189,6 +208,13 @@ export const ObserveFluidHover = Mount.make(
       const pointer = (event: PointerEvent) => {
         if (event.pointerType === 'touch') return
         const target = event.type === 'pointerout' ? event.relatedTarget : event.target
+        const row = initial.nativeHighlight ? itemFor(target) : undefined
+        if (row !== undefined) {
+          point = undefined
+          hovered = row
+          place(row, true)
+          return
+        }
         if (nearest !== undefined) {
           if (
             target instanceof view.Element &&
@@ -211,6 +237,21 @@ export const ObserveFluidHover = Mount.make(
           hovered ?? itemFor(event.type === 'focusout' ? event.relatedTarget : event.target),
           true,
         )
+      const navigated = (event: KeyboardEvent) => {
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'].includes(event.key))
+          return
+        if (
+          !(event.target instanceof view.Element) ||
+          (event.target.closest('[data-fluid-hover-root]') !== root &&
+            (!root.id || !event.target.getAttribute('aria-controls')?.split(' ').includes(root.id)))
+        )
+          return
+        point = undefined
+        hovered = undefined
+        queueMicrotask(() => {
+          if (root.isConnected && !hovered) place(readFocus(), true)
+        })
+      }
       const click = (event: MouseEvent) => {
         if (!gapClick || nearest === undefined || !geometry) return
         if (!event.isTrusted || event.defaultPrevented || event.detail === 0 || event.button !== 0)
@@ -250,21 +291,23 @@ export const ObserveFluidHover = Mount.make(
               attributeFilter: ['data-highlighted', 'data-fluid-hover-initial', 'aria-disabled'],
             })
             root.setAttribute('data-native-highlight-ready', '')
-            media.addEventListener('change', preferenceChanged)
-            preferenceChanged()
-            return
           }
-          root.addEventListener('pointerover', pointer)
-          root.addEventListener('pointerout', pointer)
-          if (nearest !== undefined) {
-            geometry = openGeometry()
-            root.addEventListener('pointermove', pointer)
+          if (!highlighted || nearest !== undefined) {
+            root.addEventListener('pointerover', pointer)
+            root.addEventListener('pointerout', pointer)
+            if (nearest !== undefined) {
+              geometry = openGeometry()
+              root.addEventListener('pointermove', pointer)
+            }
+            if (highlighted) root.ownerDocument.addEventListener('keydown', navigated)
+            root.addEventListener('click', click)
+            hovered = itemFor(root.querySelector('[data-fluid-hover-index]:hover'))
           }
-          root.addEventListener('focusin', focused)
-          root.addEventListener('focusout', focused)
-          root.addEventListener('click', click)
+          if (!highlighted) {
+            root.addEventListener('focusin', focused)
+            root.addEventListener('focusout', focused)
+          }
           media.addEventListener('change', preferenceChanged)
-          hovered = itemFor(root.querySelector('[data-fluid-hover-index]:hover'))
           preferenceChanged()
         }),
         () =>
@@ -277,6 +320,7 @@ export const ObserveFluidHover = Mount.make(
             root.removeEventListener('pointerover', pointer)
             root.removeEventListener('pointerout', pointer)
             root.removeEventListener('pointermove', pointer)
+            root.ownerDocument.removeEventListener('keydown', navigated)
             view.cancelAnimationFrame(pointerFrame)
             root.removeEventListener('focusin', focused)
             root.removeEventListener('focusout', focused)
@@ -318,7 +362,7 @@ export const ObserveFluidHover = Mount.make(
           }),
       )
       return Component.noop
-    }),
+    }).pipe(Effect.scoped),
 )
 
 export const fluidHoverClasses =

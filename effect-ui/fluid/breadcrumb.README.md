@@ -45,7 +45,8 @@ browser measurement. The invisible geometry mirror is clipped in its own wrapper
 so its full measurement width cannot widen the document. Expanded trails retain
 all steps in a horizontal scroller on narrow viewports.
 
-Parts `BreadcrumbList`, `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbButton`,
+`BreadcrumbTrail` wraps compound trails in a labelled `nav` with shared hover
+motion. Parts `BreadcrumbList`, `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbButton`,
 `BreadcrumbPage`, and `BreadcrumbEllipsis` accept the consumer's `h` and props.
 Crumb parts accept `label`, `children`, `separator`, `truncated`, `onPress`,
 `href`, `disabled`, `open`, density and shape, and return chainable builders.
@@ -66,8 +67,8 @@ boundary; they do not establish real-browser width thresholds or observer cleanu
 Those require the showcase browser suite.
 
 Truncated labels use a native `title` tooltip. Original floating-tooltip callbacks,
-dropdown nesting, custom icon-provider wiring, shared hover-pill motion and
-separator rotation are not ported by this convenience component. There is no
+dropdown nesting and custom icon-provider wiring are not ported by this
+convenience component. There is no
 claim of visual/interaction parity for those features. Passive parts permit
 application composition, but the caller owns any additional menu/tooltip state,
 focus, events and resources. The `BreadcrumbMeasurement` export exists for the

@@ -5,6 +5,7 @@ import type { Html } from '@effect/ui/html'
 import { sizeMap, type SizeVariant } from './lib/size.js'
 import { popupShape, type ShapeVariant } from './lib/shape.js'
 import { cn } from './lib/utils.js'
+import { fluidHoverClasses, ObserveFluidHover } from './fluid-hover-motion.js'
 
 export interface MenuPresentation {
   readonly size?: SizeVariant
@@ -44,12 +45,26 @@ export function rowClass(p: MenuPresentation) {
   const size = sizeMap[p.size ?? 'default']
   return cn(
     'relative z-10 flex shrink-0 items-center cursor-pointer outline-none select-none text-muted-foreground hover:bg-hover hover:text-foreground data-highlighted:bg-hover data-highlighted:text-foreground data-selected:text-foreground data-selected:bg-active data-checked:text-foreground data-checked:bg-active data-disabled:opacity-50 data-disabled:pointer-events-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] transition-[color,background-color] duration-80 motion-reduce:transition-none',
+    'data-[fluid-hover-active]:text-foreground [[data-native-highlight-ready]_&]:not-data-selected:not-data-checked:hover:bg-transparent [[data-native-highlight-ready]_&]:not-data-selected:not-data-checked:data-highlighted:bg-transparent',
     size.control,
     size.gap,
     size.itemPx,
     size.text,
     popupShape(p.shape ?? 'rounded').item,
   )
+}
+
+export function menuHoverHighlight<Msg>(h: Html.H<Msg>, p: MenuPresentation) {
+  return h.div
+    .attrs({ 'data-slot': 'fluid-hover-highlight', 'aria-hidden': 'true' })
+    .class(fluidHoverClasses, popupShape(p.shape ?? 'rounded').item)
+    .onMount(
+      ObserveFluidHover({
+        reducedMotion: p.reducedMotion ?? 'user',
+        nearest: 'y',
+        nativeHighlight: true,
+      }),
+    )
 }
 
 export function checkIcon<Msg>(h: Html.H<Msg>, size: number) {
@@ -108,7 +123,11 @@ export function menuRow<Msg, R = never>(
         ? parts.radioItemIndicator({ element: h.span, value: item.value })
         : undefined
   return row
-    .attrs({ 'data-fluid-dropdown-row': '', 'data-value': item.value })
+    .attrs({
+      'data-fluid-dropdown-row': '',
+      'data-value': item.value,
+      'data-fluid-hover-index': item.value,
+    })
     .class(rowClass(options))
     .children(
       options.leading?.(item),

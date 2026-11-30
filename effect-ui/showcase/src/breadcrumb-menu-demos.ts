@@ -9,6 +9,7 @@ import {
   BreadcrumbList,
   BreadcrumbMeasurement,
   BreadcrumbPage,
+  BreadcrumbTrail,
 } from '@effect-ui-visuals/fluid/breadcrumb'
 import { Dropdown } from '@effect-ui-visuals/fluid/dropdown'
 import { Effect, Queue, Schema, Stream } from 'effect'
@@ -154,12 +155,10 @@ export const BreadcrumbMenuDemo = Html.component({
           Settled: () => undefined,
         },
       })
-    const nav = h.nav
-      .attrs({
-        'aria-label': kind === 'gallery' ? 'Gallery component path' : `${kind} project path`,
-        'data-slot': 'breadcrumb',
-      })
-      .class('relative min-w-0 w-full')
+    const nav = BreadcrumbTrail(h, {
+      shape: appearance.shape,
+      ariaLabel: kind === 'gallery' ? 'Gallery component path' : `${kind} project path`,
+    })
     const trail = (
       measure
         ? nav.onMount(ObserveBreadcrumb({ count, expanded: false, collapse: 'overflow' }))

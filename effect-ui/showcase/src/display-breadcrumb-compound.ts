@@ -5,6 +5,7 @@ import {
   BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
+  BreadcrumbTrail,
 } from '@effect-ui-visuals/fluid/breadcrumb'
 import { Schema } from 'effect'
 import type { Appearance } from './preferences'
@@ -86,45 +87,46 @@ export function breadcrumbCompoundDemo<Msg>(
       : kind === 'links'
         ? referenceLinks
         : standardLinks
-  return h.nav
-    .attr('aria-label', kind + ' breadcrumb')
-    .class('min-w-0 w-full' + (kind === 'icons' ? ' overflow-x-auto scrollbar-hide' : ''))
-    .children(
-      BreadcrumbList(h, {
-        ...appearance,
-        ...(kind === 'icons' ? { className: 'w-max' } : {}),
-        children: [
-          ...items.map(({ label, href, ...options }, index) =>
-            BreadcrumbItem(h, {
-              children: [
-                BreadcrumbLink(h, {
-                  ...common,
-                  ...options,
-                  id: kind + '-' + index,
-                  label,
-                  href,
-                }).on('click', () => undefined, { preventDefault: true }),
-              ],
-            }),
-          ),
+  return BreadcrumbTrail(h, {
+    shape: appearance.shape,
+    ariaLabel: kind + ' breadcrumb',
+    ...(kind === 'icons' ? { className: 'overflow-x-auto scrollbar-hide' } : {}),
+  }).children(
+    BreadcrumbList(h, {
+      ...appearance,
+      ...(kind === 'icons' ? { className: 'w-max' } : {}),
+      children: [
+        ...items.map(({ label, href, ...options }, index) =>
           BreadcrumbItem(h, {
             children: [
-              BreadcrumbPage(h, {
+              BreadcrumbLink(h, {
                 ...common,
-                id: kind + '-current',
-                label: finish,
-                ...(kind === 'icons'
-                  ? {
-                      children: [
-                        icon(h, 'Roadmap.md'),
-                        h.span.class('min-w-0 truncate').children(finish),
-                      ],
-                    }
-                  : {}),
-              }),
+                ...options,
+                id: kind + '-' + index,
+                label,
+                href,
+              }).on('click', () => undefined, { preventDefault: true }),
             ],
           }),
-        ],
-      }),
-    )
+        ),
+        BreadcrumbItem(h, {
+          children: [
+            BreadcrumbPage(h, {
+              ...common,
+              id: kind + '-current',
+              label: finish,
+              ...(kind === 'icons'
+                ? {
+                    children: [
+                      icon(h, 'Roadmap.md'),
+                      h.span.class('min-w-0 truncate').children(finish),
+                    ],
+                  }
+                : {}),
+            }),
+          ],
+        }),
+      ],
+    }),
+  )
 }

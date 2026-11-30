@@ -8,7 +8,7 @@ import {
   componentDocHeader,
   componentDocInstall,
 } from './component-docs'
-import { CodeBlock } from '@effect-ui-visuals/fluid/code-block'
+import { CodeBlock } from './highlighted-code'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import type { InputCopyWrite } from '@effect-ui-visuals/fluid/input-copy'
 import { Tabs } from '@effect-ui-visuals/fluid/tabs'
@@ -565,17 +565,18 @@ export const Examples = Html.component({
                       value: 'Code',
                       label: 'Code',
                       panel: h.div.class('min-w-0').children(
-                        (hasPlayground ? h.slots.playgroundSource : undefined) ??
-                          CodeBlock(h, {
-                            id: doc + '-' + example.id + '-example-source',
-                            code: example.code ?? snippets[doc],
-                            language: 'typescript',
-                            hideHeader: true,
-                            label:
-                              example.code === undefined ? 'Component usage' : 'Example source',
-                            shape: appearance.shape,
-                            size: appearance.size,
-                          }),
+                        active === 'Code' &&
+                          ((hasPlayground ? h.slots.playgroundSource : undefined) ??
+                            CodeBlock(h, {
+                              id: doc + '-' + example.id + '-example-source',
+                              code: example.code ?? snippets[doc],
+                              language: 'typescript',
+                              hideHeader: true,
+                              label:
+                                example.code === undefined ? 'Component usage' : 'Example source',
+                              shape: appearance.shape,
+                              size: appearance.size,
+                            })),
                       ),
                     },
                   ],

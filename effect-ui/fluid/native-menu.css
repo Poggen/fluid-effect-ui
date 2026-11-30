@@ -1,13 +1,21 @@
 .fluid-native-menu {
+  --popup-enter-y: -4px;
   transform-origin: var(--transform-origin);
   transition:
-    opacity 120ms ease-out,
-    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+    opacity 80ms ease-out,
+    transform 80ms linear(0, 0.3799, 0.7399, 0.9052, 0.9679, 0.9967, 1);
+}
+.fluid-native-menu[data-side='top'] {
+  --popup-enter-y: 4px;
 }
 .fluid-native-menu[data-starting-style],
 .fluid-native-menu[data-ending-style] {
   opacity: 0;
-  transform: translateY(-3px) scaleY(0.96);
+  transform: translateY(var(--popup-enter-y)) scaleY(0.96);
+}
+.fluid-native-menu[data-ending-style] {
+  transition-duration: 60ms;
+  transition-timing-function: ease-out;
 }
 .fluid-native-menu[data-reduced-motion='always'],
 .fluid-native-menu[data-reduced-motion='always'] * {

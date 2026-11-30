@@ -36,7 +36,7 @@ import { ObserveDataTableGestures } from './data-table-gestures.js'
 import { Dropdown, PreserveMenuTriggerFocus } from './dropdown.js'
 import { Dialog } from './popup-dialog.js'
 import { cn } from './lib/utils.js'
-import { panelClass, positionerClass, rowClass } from './native-menu.js'
+import { panelClass, positionerClass, rowClass, menuHoverHighlight } from './native-menu.js'
 import { Button } from './button.js'
 import { dataTablePagination } from './data-table-pagination.js'
 import { fontWeights } from './lib/font-weight.js'
@@ -498,12 +498,18 @@ export const DataTableComponent = Html.component({
                 .children(
                   parts
                     .popup(h.div)
-                    .attr('aria-label', 'Row actions')
-                    .class(panelClass(props))
+                    .attrs({
+                      'aria-label': 'Row actions',
+                      'data-fluid-hover-root': '',
+                      'data-reduced-motion': props.reducedMotion ?? 'user',
+                    })
+                    .class(panelClass(props), 'relative')
                     .children(
+                      parts.open && menuHoverHighlight(h, props),
                       (props.rowActions ?? []).map((action) =>
                         parts
                           .item({ element: h.div, value: action.value })
+                          .attr('data-fluid-hover-index', action.value)
                           .class(rowClass(props))
                           .children(action.label),
                       ),

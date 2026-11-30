@@ -130,13 +130,13 @@ export const conversationExamples = {
       id: 'basic',
       title: 'Basic',
       code: `CodeBlock(h, { id: 'source', language: 'tsx', code: source })
-CodeBlock(h, { id: 'numbered', title: 'greeting.tsx', code: source, lineNumbers: true })`,
+CodeBlock(h, { id: 'numbered', title: 'greeting.tsx', language: 'tsx', code: source, lineNumbers: true })`,
     },
     {
       id: 'highlighted',
       title: 'Highlighted',
       description:
-        'The component ships no highlighter. Pass colored markup as children; code remains the plain text copied by the button.',
+        'This example passes Shiki-highlighted nodes as children. Copy code uses the original source text.',
     },
     {
       id: 'output',

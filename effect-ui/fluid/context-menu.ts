@@ -12,6 +12,7 @@ import {
   backdropClass,
   positionerClass,
   panelClass,
+  menuHoverHighlight,
   menuRow,
   type MenuRowsOptions,
   type RenderMenuRows,
@@ -53,10 +54,12 @@ export function ContextMenu<Msg, R = never>(h: Html.H<Msg>, options: ContextMenu
                 'aria-label': options.ariaLabel,
                 'data-fluid-context-menu-panel': '',
                 'data-fluid-dropdown-panel': '',
+                'data-fluid-hover-root': '',
                 'data-reduced-motion': options.reducedMotion ?? 'user',
               })
-              .class(cn('w-72 gap-0.5', panelClass(options)))
+              .class(cn('relative w-72 gap-0.5', panelClass(options)))
               .children(
+                parts.open && menuHoverHighlight(h, options),
                 options.renderRows?.(parts, (item) => menuRow(h, parts, options, item)) ??
                   options.props.items.map((item) => menuRow(h, parts, options, item)),
               ),

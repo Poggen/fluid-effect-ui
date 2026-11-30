@@ -11,6 +11,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbMeasurement,
+  BreadcrumbTrail,
 } from './breadcrumb-parts.js'
 export * from './breadcrumb-parts.js'
 
@@ -88,18 +89,17 @@ export const Breadcrumb = Html.component({
           ? BreadcrumbButton(h, values)
           : BreadcrumbLink(h, values)
     }
-    return h.nav
+    return BreadcrumbTrail(h, {
+      ...common,
+      ariaLabel: props.ariaLabel ?? 'Breadcrumb',
+      className: `${props.expanded ? 'overflow-x-auto' : ''} ${props.className ?? ''}`,
+    })
       .id(props.id)
       .attrs({
-        'aria-label': props.ariaLabel ?? 'Breadcrumb',
-        'data-slot': 'breadcrumb',
         'data-expanded': String(props.expanded),
         'data-hidden-count': String(hiddenCount),
         'data-collapse': collapse,
       })
-      .class(
-        `relative min-w-0 w-full ${props.expanded ? 'overflow-x-auto' : ''} ${props.className ?? ''}`,
-      )
       .onMount(ObserveBreadcrumb({ count: props.items.length, expanded: props.expanded, collapse }))
       .children(
         // Contain only the invisible mirror: its full widths remain measurable without widening the document.
