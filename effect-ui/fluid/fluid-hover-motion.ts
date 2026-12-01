@@ -83,6 +83,7 @@ export const ObserveFluidHover = Mount.make(
           !item.matches(':disabled,[aria-disabled=true]:not([data-fluid-hover-static])')
         )
           return item
+        return undefined
       }
       const nativeItem = () =>
         Array.from(
