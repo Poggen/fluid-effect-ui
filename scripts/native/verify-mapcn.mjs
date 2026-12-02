@@ -1,0 +1,212 @@
+import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { chromium, expect, webkit } from '@playwright/test'
+
+const [origin, output, ...selected] = process.argv.slice(2)
+if (!origin || !output) throw new Error('Usage: verify-mapcn.mjs ORIGIN RECEIPT_DIRECTORY')
+await mkdir(output, { recursive: true })
+const entries = [
+  ['map', 'Map'],
+  ['analytics-map', 'Analytics Map'],
+  ['choropleth', 'Choropleth'],
+  ['analytics-card', 'Analytics Card'],
+  ['delivery-tracker', 'Delivery Tracker'],
+  ['uptime-monitor', 'Uptime Monitor'],
+  ['heatmap', 'Heatmap'],
+  ['community-globe', 'Community Globe'],
+  ['logistics-network', 'Logistics Network'],
+  ['store-locator', 'Store Locator'],
+]
+const cases = selected.length === 0 ? entries : entries.filter(([id]) => selected.includes(id))
+assert.ok(cases.length > 0)
+const records = []
+const assertMapReady = async (page) => {
+  const map = page.locator('[data-mapcn-root]')
+  await expect(map).toHaveAttribute('data-mapcn-state', 'ready', { timeout: 20_000 })
+  const canvas = map.locator('canvas.maplibregl-canvas')
+  await expect(canvas).toBeVisible()
+  const rect = await canvas.boundingBox()
+  const renderer = await map.locator('[data-mapcn-renderer]').boundingBox()
+  assert.ok(
+    rect && renderer && rect.width > 200 && rect.height > 150,
+    JSON.stringify({ rect, renderer }),
+  )
+  assert.ok(
+    Math.abs(rect.width - renderer.width) <= 1 && Math.abs(rect.height - renderer.height) <= 1,
+    JSON.stringify({ rect, renderer }),
+  )
+  return canvas
+}
+
+const painted = async (page, canvas) => {
+  const base64 = (await canvas.screenshot({ scale: 'css' })).toString('base64')
+  return page.evaluate(async (encoded) => {
+    const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0))
+    const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+    const sample = document.createElement('canvas')
+    sample.width = sample.height = 64
+    const context = sample.getContext('2d')
+    if (!context) throw new Error('Cannot read painted map pixels')
+    context.drawImage(image, 0, 0, 64, 64)
+    image.close()
+    const colors = new Map()
+    const { data } = context.getImageData(0, 0, 64, 64)
+    for (let i = 0; i < data.length; i += 4) {
+      const color = data
+        .slice(i, i + 3)
+        .map((channel) => Math.floor(channel / 8))
+        .join(',')
+      colors.set(color, (colors.get(color) ?? 0) + 1)
+    }
+    return [...colors.values()].filter((count) => count >= 100).length
+  }, base64)
+}
+
+const captureServerMarker = async (page, url) => {
+  const entry = '**/mapcn/assets/index-*.js'
+  const { promise, resolve } = Promise.withResolvers()
+  await page.route(entry, async (route) => {
+    await promise
+    await route.continue()
+  })
+  try {
+    await page.goto(url, { waitUntil: 'commit' })
+    const marker = page.locator('button[aria-label="Stockholm City Hall"]')
+    await expect(marker).toBeAttached()
+    await marker.evaluate((node) => {
+      window.mapcnServerMarker = node
+    })
+  } finally {
+    resolve()
+  }
+  await page.locator('#app[data-adopted]').waitFor()
+  await page.unroute(entry)
+}
+
+for (const [engine, launcher, options] of [
+  ['Chromium', chromium, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }],
+  ['WebKit', webkit, {}],
+]) {
+  const browser = await launcher.launch(options)
+  try {
+    const blocked = await browser.newContext({ javaScriptEnabled: false })
+    const ssr = await blocked.newPage()
+    await ssr.goto(new URL('/mapcn/map', origin).href)
+    await expect(ssr.getByRole('heading', { name: 'Map', exact: true })).toBeVisible()
+    await expect(ssr.getByText('Loading map', { exact: true })).toBeVisible()
+    await expect(ssr.locator('canvas')).toHaveCount(0)
+    await blocked.close()
+    for (const [width, height] of [
+      [1440, 980],
+      [390, 844],
+    ]) {
+      const page = await browser.newPage({
+        viewport: { width, height },
+        reducedMotion: width === 390 ? 'reduce' : 'no-preference',
+      })
+      const errors = []
+      page.on('pageerror', (error) => errors.push(error.message))
+      try {
+        await page.goto(new URL('/mapcn', origin).href)
+        await page.locator('#app[data-adopted]').waitFor()
+        await expect(page.getByRole('heading', { name: 'Maps for Effect UI' })).toBeVisible()
+        await expect(page.locator('canvas')).toHaveCount(0)
+        for (const [id, title] of cases) {
+          const url = new URL('/mapcn/' + id, origin).href
+          if (id === 'map') await captureServerMarker(page, url)
+          else await page.goto(url)
+          await page.locator('#app[data-adopted]').waitFor()
+          await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
+          const canvas = await assertMapReady(page)
+          const overflow = await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          )
+          assert.ok(overflow <= 1, `${engine} ${id} at ${width}px overflows by ${overflow}px`)
+          if (id === 'map') {
+            await expect.poll(() => painted(page, canvas), { timeout: 15_000 }).toBeGreaterThan(1)
+            await canvas.evaluate((node) => node.setAttribute('data-same-canvas', ''))
+            const marker = page.getByRole('button', { name: 'Stockholm City Hall', exact: true })
+            assert.ok(await marker.evaluate((node) => node === window.mapcnServerMarker))
+            await page.keyboard.press('Tab')
+            await marker.focus()
+            await expect(marker).toBeFocused()
+            const tooltip = page.getByRole('tooltip')
+            await expect(tooltip).toContainText('Stockholm City Hall')
+            await marker.press('Enter')
+            const popup = page.getByText('Start the walk on the waterfront at Kungsholmen.', {
+              exact: true,
+            })
+            await expect(popup).toBeVisible()
+            await page.keyboard.press('Escape')
+            await expect(popup).toBeHidden()
+            await expect(marker).toBeFocused()
+            if (width === 1440) {
+              await marker.hover()
+              await expect(tooltip).toBeVisible()
+              await marker.click()
+              await expect(popup).toBeVisible()
+              await page.keyboard.press('Escape')
+              await expect(popup).toBeHidden()
+              if (await page.evaluate(() => document.fullscreenEnabled)) {
+                const fullscreen = page.getByRole('button', { name: 'Toggle fullscreen' })
+                await fullscreen.click()
+                await expect
+                  .poll(() =>
+                    page.evaluate(() =>
+                      document.fullscreenElement?.hasAttribute('data-mapcn-root'),
+                    ),
+                  )
+                  .toBe(true)
+                await fullscreen.click()
+                await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull()
+              }
+            }
+            const dark = page.getByRole('switch', { name: 'Dark mode' })
+            await dark.press('Space')
+            await expect(page.locator('html')).toHaveClass('dark')
+            await expect(page.locator('canvas[data-same-canvas]')).toBeVisible()
+            await page.getByRole('tab', { name: 'Preview', exact: true }).press('ArrowRight')
+            await page.getByRole('tab', { name: 'Code', exact: true }).press('Space')
+            await expect(page.getByRole('tabpanel', { name: 'Code', exact: true })).toBeVisible()
+            await expect(page.getByText('View source', { exact: true })).toBeVisible()
+            await page.getByRole('tab', { name: 'Preview', exact: true }).click()
+            await expect(page.locator('canvas[data-same-canvas]')).toBeVisible()
+            await expect.poll(() => painted(page, canvas), { timeout: 15_000 }).toBeGreaterThan(1)
+            await page.screenshot({ path: join(output, `${engine}-${width}-Map.png`) })
+          }
+          if (id === 'store-locator') {
+            const search = page.getByRole('searchbox', { name: 'Search stores' })
+            await search.fill('definitely no such store')
+            await expect(page.getByText('No stores match your search.')).toBeVisible()
+            await search.fill('')
+            const result = page.getByRole('button', { name: /^Select .* store$/u }).first()
+            await result.press('Enter')
+            await expect(result).toHaveAttribute('aria-pressed', 'true')
+          }
+          if (id === 'community-globe') {
+            const tabs = page.getByRole('tablist', { name: 'Community members' })
+            await tabs.getByRole('tab', { name: 'Awake' }).click()
+            await expect(tabs.getByRole('tab', { name: 'Awake' })).toHaveAttribute(
+              'aria-selected',
+              'true',
+            )
+          }
+          if (id === 'delivery-tracker') {
+            const timeline = page.getByRole('button', { name: 'View timeline' })
+            await timeline.press('Space')
+            await expect(page.getByText('1:35 PM · Order prepared', { exact: true })).toBeVisible()
+          }
+          assert.deepEqual(errors, [], `${engine} ${id} ${width}px`)
+          records.push({ engine, width, id, canvas: true, adopted: true })
+          console.log(JSON.stringify(records.at(-1)))
+        }
+      } finally {
+        await page.close()
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+}
+await writeFile(join(output, 'browser.json'), JSON.stringify(records, null, 2) + '\n')

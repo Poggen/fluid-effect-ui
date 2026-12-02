@@ -41,9 +41,19 @@ jobs:
             .verification/effect-ui-consumer-*/consumer/package.json
             .verification/effect-ui-consumer-*/consumer/bun.lock
             .verification/effect-ui-consumer-*/browser
+  mapcn:
+    runs-on: ubuntu-latest
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: ./.github/actions/setup
+      - run: bunx --no-install playwright install --with-deps chromium webkit
+      - run: bun run mapcn:build "$RUNNER_TEMP/mapcn" && bun run test:mapcn "$RUNNER_TEMP/mapcn"
+      - run: node effect-ui/mapcn/src/layers/verify-stacking.mjs "$RUNNER_TEMP/mapcn-layers"
   check:
     if: always()
-    needs: [verify, browser, consumer]
+    needs: [verify, browser, consumer, mapcn]
     runs-on: ubuntu-latest
     steps:
-      - run: test '${{ needs.verify.result }}' = success && test '${{ needs.browser.result }}' = success && test '${{ needs.consumer.result }}' = success
+      - run: test '${{ needs.verify.result }}' = success && test '${{ needs.browser.result }}' = success && test '${{ needs.consumer.result }}' = success && test '${{ needs.mapcn.result }}' = success

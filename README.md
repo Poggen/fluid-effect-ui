@@ -42,8 +42,8 @@ bun run test:consumer
 default production build. Browser checks cover all 90 showcase routes in Chromium
 and WebKit, interactions, appearance and Ramka routes. The consumer gate installs
 all three native registry items in a fresh directory, checks the frozen lock and
-SDK patch, builds and prerenders, then runs both browser engines. CI requires all
-three lanes through the aggregate `check` job.
+SDK patch, builds and prerenders, then runs both browser engines. The aggregate
+`check` job also requires Mapcn's separate install and browser gate.
 
 The native cohort pins Effect 4.1.6 and the Effect UI / UI Kit source snapshot
 22128c6. Bun applies the reviewed [UI Kit patch](effect-ui/sdk/ui-kit-22128c6-dialog-keyboard.patch).
@@ -51,6 +51,16 @@ Install the published cohort from the
 [installation page](https://fluid-effect-ui.vercel.app/installation).
 Existing Foldkit installs can keep using the
 [Foldkit registry host](https://fluid-foldkit.vercel.app).
+
+## Mapcn
+
+[Mapcn for Effect UI](https://fluid-effect-ui.vercel.app/mapcn) has its own shadcn
+registry for MapLibre components and map blocks. See its
+[installation and composition guide](effect-ui/mapcn/README.md).
+
+`bun run mapcn:build` builds the Mapcn showcase and registry.
+`bun run test:mapcn` installs the generated registry in a fresh consumer and
+verifies that build in Chromium and WebKit.
 
 [MIT](LICENSE). Source and asset attribution remains in [NOTICE](NOTICE) and the
 family notices included with each source registry item.

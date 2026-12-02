@@ -1,0 +1,6 @@
+@import 'tailwindcss';
+@import '@effect-ui-visuals/fluid/styles.css';
+@import '../src/styles.css';
+@source '../src';
+@source '../blocks';
+@source './';

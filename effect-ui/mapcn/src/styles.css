@@ -1,0 +1,19 @@
+@import 'maplibre-gl/dist/maplibre-gl.css';
+@source './';
+@source '../blocks';
+
+@layer components {
+  [data-mapcn-root] .maplibregl-ctrl-attrib {
+    @apply rounded-md! border! border-border! bg-background! text-muted-foreground!;
+  }
+  [data-mapcn-root] .maplibregl-ctrl-attrib a {
+    @apply text-muted-foreground! hover:text-foreground!;
+  }
+  [data-mapcn-root] .maplibregl-ctrl-attrib-button {
+    @apply bg-transparent! dark:invert;
+  }
+  [data-mapcn-root] .maplibregl-canvas:focus-visible {
+    @apply outline-2 -outline-offset-2;
+    outline-color: var(--focus-ring, #6b97ff);
+  }
+}

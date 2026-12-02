@@ -8,7 +8,7 @@
   "scripts": {
     "charts:build": "bun scripts/native/charts.ts",
     "registry:build": "bun scripts/native/registry.ts",
-    "build": "bun run charts:build && bun run --cwd effect-ui/showcase build && bun run registry:build",
+    "build": "bun run charts:build && bun run --cwd effect-ui/showcase build && bun run registry:build && bun run mapcn:build",
     "dev": "bun run --cwd effect-ui/showcase dev",
     "start": "bun run --cwd effect-ui/showcase start",
     "check": "bun run guardrails && bun run typecheck && bun run lint && bun run test && bun run build",
@@ -16,11 +16,13 @@
     "lint": "bun scripts/lint.ts",
     "format": "oxfmt --write effect-ui scripts tests README.md AGENTS.md ARCHITECTURE.md docs package.json tsconfig*.json oxlint.config.ts oxfmt.config.ts",
     "format:check": "oxfmt --check effect-ui scripts tests README.md AGENTS.md ARCHITECTURE.md docs package.json tsconfig*.json oxlint.config.ts oxfmt.config.ts",
-    "typecheck": "bun run charts:build && effect-tsrs diagnostics --project tsconfig.json --strict --type-check && effect-tsrs diagnostics --project effect-ui/fluid/tsconfig.json --strict --type-check && effect-tsrs diagnostics --project effect-ui/charts/tsconfig.json --strict --type-check && bun run --cwd effect-ui/ramka typecheck && bun run --cwd effect-ui/showcase check && tsrs --noEmit -p scripts/tsconfig.json",
-    "test": "bun test effect-ui/fluid/*.test.ts effect-ui/charts/*.test.ts tests/playground-preset-codec.test.ts && bun run --cwd effect-ui/chart-core test && bun run --cwd effect-ui/ramka test",
+    "typecheck": "bun run charts:build && effect-tsrs diagnostics --project tsconfig.json --strict --type-check && effect-tsrs diagnostics --project effect-ui/fluid/tsconfig.json --strict --type-check && effect-tsrs diagnostics --project effect-ui/charts/tsconfig.json --strict --type-check && bun run --cwd effect-ui/ramka typecheck && bun run --cwd effect-ui/showcase check && tsrs --noEmit -p scripts/tsconfig.json && bun run --cwd effect-ui/mapcn typecheck",
+    "test": "bun test effect-ui/fluid/*.test.ts effect-ui/charts/*.test.ts tests/playground-preset-codec.test.ts && bun run --cwd effect-ui/chart-core test && bun run --cwd effect-ui/ramka test && bun test effect-ui/mapcn/src",
     "test:consumer": "bun run charts:build && bun scripts/native/consumer.ts",
     "test:showcase": "bun scripts/native/browser.ts",
-    "guardrails": "bun scripts/native/guardrails.ts"
+    "guardrails": "bun scripts/native/guardrails.ts",
+    "mapcn:build": "bun scripts/native/mapcn-build.ts",
+    "test:mapcn": "bun scripts/native/mapcn-consumer.ts"
   },
   "dependencies": {
     "effect": "4.1.6"

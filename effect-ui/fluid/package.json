@@ -39,6 +39,7 @@
     "./nav-menu": "./nav-menu.ts",
     "./scroll-area": "./scroll-area.ts",
     "./data-table": "./data-table.ts",
+    "./filter-toolbar": "./filter-toolbar.ts",
     "./data-table.css": "./data-table.css",
     "./input-copy": "./input-copy.ts",
     "./input-group": "./input-group.ts",

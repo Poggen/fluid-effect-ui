@@ -1,0 +1,29 @@
+{
+  "name": "@effect-ui-visuals/mapcn",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css",
+    "./blocks/*": "./blocks/*.ts"
+  },
+  "scripts": {
+    "typecheck": "effect-tsrs diagnostics --project tsconfig.json --strict --type-check",
+    "build": "vite build && bun demo/prerender.ts"
+  },
+  "dependencies": {
+    "@effect-ui-visuals/fluid": "workspace:*",
+    "@maplibre/maplibre-gl-style-spec": "26.11.0",
+    "@types/geojson": "7946.0.16",
+    "@ui-sdk/core": "0.1.0-beta.20",
+    "@ui-sdk/effect": "file:../sdk/ui-sdk-effect-3c13229.tgz",
+    "maplibre-gl": "6.20.0",
+    "tailwind-merge": "3.4.0"
+  },
+  "peerDependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@22128c6",
+    "effect": "4.1.6"
+  }
+}
