@@ -1,5 +1,5 @@
-import { Component, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Component, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { twMerge } from 'tailwind-merge'
 import { MapEvent, MountMap } from './map-host'

@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { DateTime } from 'effect'
 import type { DateRange, RangeDatePickerProps } from './range-date-picker.js'
 import { ObserveFluidHover, fluidHoverClasses } from './fluid-hover-motion.js'
@@ -56,7 +56,7 @@ export function datePickerPresets<Msg>(
                 type: 'button',
                 'data-preset': preset.id,
                 'data-fluid-hover-index': String(index),
-                'aria-pressed': String(selected),
+                'aria-pressed': selected ? 'true' : 'false',
               })
               .disabled(
                 props.disabled === true ||

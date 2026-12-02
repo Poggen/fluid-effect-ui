@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { Map, MapPresentation, provideMap } from '../src/map'
 import { MapControls, MapMarker, MarkerContent, MarkerLabel } from '../src/overlays'

@@ -80,7 +80,7 @@ for (const [name, type, options] of [
         const trigger = defaultShell.getByRole('button', { name: 'Toggle sidebar' })
         const sheet = defaultShell
           .getByRole('dialog', { name: 'default navigation' })
-          .locator('[data-sidebar-mobile-panel]')
+          .and(page.locator('[data-sidebar-mobile-panel]'))
         await trigger.press('Enter')
         await sheet.waitFor()
         await hydrated.keyboard.press('Escape')

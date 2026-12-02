@@ -1,7 +1,7 @@
 import { Schema } from 'effect'
 import { DropdownPlayground } from './dropdown-playground'
 import { DropdownSpecimen, DropdownVariant } from './dropdown-specimens'
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { DialogSpecimen } from './dialog-specimens'
 import { DialogSettingsSpecimen } from './dialog-settings-specimen'
 import { ContextTargetSpecimen, ContextUsageSpecimen, MenuSpecimen } from './menu-specimens'

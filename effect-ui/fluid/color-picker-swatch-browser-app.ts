@@ -1,5 +1,5 @@
-import { Html } from '@effect/ui/html'
-import { UiSchema } from '@effect/ui'
+import { Html } from 'effect/ui/html'
+import { UiSchema } from 'effect/ui'
 import { Schema } from 'effect'
 import { ColorPicker } from './color-picker.js'
 import { ColorPickerPopover } from './color-picker-popover.js'

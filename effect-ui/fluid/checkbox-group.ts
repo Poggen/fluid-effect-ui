@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
 import type { Scope } from 'effect'
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { Checkbox } from './checkbox.js'
 import {
   CheckboxGroupSelection,

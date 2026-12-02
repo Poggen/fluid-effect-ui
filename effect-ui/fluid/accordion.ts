@@ -2,8 +2,8 @@
 import { accordion } from '@ui-sdk/core/accordion'
 import { createParts } from '@ui-sdk/effect/primitive'
 import { DisclosureNavigation } from './disclosure-navigation.js'
-import type { Html } from '@effect/ui/html'
-import type { View } from '@effect/ui'
+import type { Html } from 'effect/ui/html'
+import type { View } from 'effect/ui'
 import { sizeMap, type SizeVariant } from './lib/size.js'
 import { shapeMap, type ShapeVariant } from './lib/shape.js'
 import { cn } from './lib/utils.js'
@@ -12,7 +12,7 @@ import { fluidHoverClasses, ObserveFluidHover } from './fluid-hover-motion.js'
 
 export { ObserveFluidHover } from './fluid-hover-motion.js'
 
-export { Accordion as AccordionHeadless, AccordionItem } from '@effect/ui-kit'
+export { Accordion as AccordionHeadless, AccordionItem } from 'effect/ui/kit'
 const SdkAccordion = createParts(
   accordion,
   { root: 'div', item: 'div', header: 'h3', trigger: 'button', panel: 'div' },

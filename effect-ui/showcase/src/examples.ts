@@ -1,17 +1,17 @@
-import { Component, Mount, Router, UiSchema } from '@effect/ui'
-import type { View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Component, Mount, Router, UiSchema } from 'effect/ui'
+import type { View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import {
   componentDescriptions,
   componentDocArticle,
   componentDocFrame,
   componentDocHeader,
   componentDocInstall,
+  componentDocTabs,
 } from './component-docs'
 import { CodeBlock } from './highlighted-code'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import type { InputCopyWrite } from '@effect-ui-visuals/fluid/input-copy'
-import { Tabs } from '@effect-ui-visuals/fluid/tabs'
 import { Switch } from '@effect-ui-visuals/fluid/switch'
 import { Schema } from 'effect'
 import type { Scope } from 'effect'
@@ -37,6 +37,8 @@ import { Doc, componentExamples, labels, snippets } from './example-catalog'
 import { componentApi } from './component-api'
 import { SidebarRailComparison } from './sidebar-rail-comparison'
 import { sidebarIcon } from './sidebar-example-data'
+import { ApiReference } from './api-reference-loader'
+export { preloadApiReference } from './api-reference-loader'
 
 const LineDemo = Component.lazy('Showcase.LineDemo', () =>
   import('./line-demo').then(({ LineDemo }) => LineDemo),
@@ -105,11 +107,6 @@ const ColorPickerDemo = Component.lazy('Showcase.ColorPickerDemo', () =>
 const ColorPickerExtraDemo = Component.lazy('Showcase.ColorPickerExtraDemo', () =>
   import('./color-picker-extra-demos').then(({ ColorPickerExtraDemo }) => ColorPickerExtraDemo),
 )
-
-const ApiReference = Component.lazy('Showcase.ApiReference', () =>
-  import('./generated-api-reference').then(({ GeneratedApiReference }) => GeneratedApiReference),
-)
-export const preloadApiReference = () => ApiReference.preload()
 
 export function preloadExample(slug: string) {
   switch (slug) {
@@ -499,87 +496,66 @@ export const Examples = Html.component({
                   .children(example.caption),
               )
             : h.div.class(frameClass).children(
-                Tabs(h, {
+                componentDocTabs(h, {
                   key: 'preview-' + example.id,
                   ariaLabel: index === 0 ? 'Preview mode' : example.title + ' preview mode',
-                  value: active,
-                  keepMounted: true,
-                  activateOnFocus: true,
-                  shape: appearance.shape,
-                  size: appearance.size,
-                  className: 'mx-0 my-0 border-b border-border/60 px-3 py-3',
-                  onSelected: (value) =>
-                    PageMessage.Selected({
-                      id: example.id,
-                      tab: value === 'Code' ? 'Code' : 'Preview',
-                    }),
-                  items: [
-                    {
-                      value: 'Preview',
-                      label: 'Preview',
-                      panel: h.div
-                        .attr('data-keyboard-scope', '')
-                        .class(
-                          example.layout === 'full' || isChart
-                            ? 'relative min-w-0'
-                            : hasPlayground
-                              ? 'relative flex min-w-0 justify-center ' +
-                                (playgroundStage[doc] ?? 'min-h-[280px] items-center px-4')
-                              : dateStage !== undefined
-                                ? 'relative flex min-w-0 items-start justify-center px-4 py-12 sm:px-8 ' +
-                                  dateStage
-                                : doc === 'card'
-                                  ? 'relative flex min-h-[120px] min-w-0 items-center justify-center p-4'
-                                  : 'relative flex min-w-0 justify-center px-4 py-12 sm:px-8 ' +
-                                    (doc === 'accordion' ? 'items-start ' : 'items-center ') +
-                                    ((doc === 'dropdown' && id !== 'triggered') ||
-                                    (doc === 'combobox' && expandedComboboxExamples.has(id))
-                                      ? 'min-h-[160px]'
-                                      : ((doc === 'calendar' ? calendarStage[id] : undefined) ??
-                                        'min-h-[120px]')),
-                        )
-                        .children(
-                          hasPlayground
-                            ? h.slots.playgroundPreview
-                            : isRailComparison
-                              ? SidebarRailComparison(h, {
-                                  key: 'rail-comparison',
-                                  props: { appearance, paused: railPaused },
-                                })
-                              : renderExample(h, doc, appearance, id),
-                          inspecting &&
-                            h.div
-                              .attr('aria-hidden', 'true')
-                              .class('absolute inset-0 z-10 cursor-crosshair')
-                              .onMount(
-                                ObservePreview({}).pipe(
-                                  Mount.map((measurement) =>
-                                    PageMessage.Measured({ id, measurement }),
-                                  ),
-                                ),
-                              ),
-                          inspecting && inspectionReadout(h, measurements[id] ?? null),
-                        ),
-                    },
-                    {
-                      value: 'Code',
-                      label: 'Code',
-                      panel: h.div.class('min-w-0').children(
-                        active === 'Code' &&
-                          ((hasPlayground ? h.slots.playgroundSource : undefined) ??
-                            CodeBlock(h, {
-                              id: doc + '-' + example.id + '-example-source',
-                              code: example.code ?? snippets[doc],
-                              language: 'typescript',
-                              hideHeader: true,
-                              label:
-                                example.code === undefined ? 'Component usage' : 'Example source',
-                              shape: appearance.shape,
-                              size: appearance.size,
-                            })),
-                      ),
-                    },
-                  ],
+                  active,
+                  appearance,
+                  onSelected: (tab) => PageMessage.Selected({ id: example.id, tab }),
+                  preview: h.div
+                    .attr('data-keyboard-scope', '')
+                    .class(
+                      example.layout === 'full' || isChart
+                        ? 'relative min-w-0'
+                        : hasPlayground
+                          ? 'relative flex min-w-0 justify-center ' +
+                            (playgroundStage[doc] ?? 'min-h-[280px] items-center px-4')
+                          : dateStage !== undefined
+                            ? 'relative flex min-w-0 items-start justify-center px-4 py-12 sm:px-8 ' +
+                              dateStage
+                            : doc === 'card'
+                              ? 'relative flex min-h-[120px] min-w-0 items-center justify-center p-4'
+                              : 'relative flex min-w-0 justify-center px-4 py-12 sm:px-8 ' +
+                                (doc === 'accordion' ? 'items-start ' : 'items-center ') +
+                                ((doc === 'dropdown' && id !== 'triggered') ||
+                                (doc === 'combobox' && expandedComboboxExamples.has(id))
+                                  ? 'min-h-[160px]'
+                                  : ((doc === 'calendar' ? calendarStage[id] : undefined) ??
+                                    'min-h-[120px]')),
+                    )
+                    .children(
+                      hasPlayground
+                        ? h.slots.playgroundPreview
+                        : isRailComparison
+                          ? SidebarRailComparison(h, {
+                              key: 'rail-comparison',
+                              props: { appearance, paused: railPaused },
+                            })
+                          : renderExample(h, doc, appearance, id),
+                      inspecting &&
+                        h.div
+                          .attr('aria-hidden', 'true')
+                          .class('absolute inset-0 z-10 cursor-crosshair')
+                          .onMount(
+                            ObservePreview({}).pipe(
+                              Mount.map((measurement) => PageMessage.Measured({ id, measurement })),
+                            ),
+                          ),
+                      inspecting && inspectionReadout(h, measurements[id] ?? null),
+                    ),
+                  code: h.div.class('min-w-0').children(
+                    active === 'Code' &&
+                      ((hasPlayground ? h.slots.playgroundSource : undefined) ??
+                        CodeBlock(h, {
+                          id: doc + '-' + example.id + '-example-source',
+                          code: example.code ?? snippets[doc],
+                          language: 'typescript',
+                          hideHeader: true,
+                          label: example.code === undefined ? 'Component usage' : 'Example source',
+                          shape: appearance.shape,
+                          size: appearance.size,
+                        })),
+                  ),
                 }),
                 isRailComparison &&
                   active === 'Preview' &&

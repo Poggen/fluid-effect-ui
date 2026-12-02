@@ -1,16 +1,13 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import { Calendar as NativeCalendar, RangeCalendar as NativeRangeCalendar } from '@effect/ui-kit'
+import { Calendar as NativeCalendar, RangeCalendar as NativeRangeCalendar } from 'effect/ui/kit'
 import type {
   CalendarProps as NativeCalendarProps,
   RangeCalendarProps as NativeRangeProps,
-} from '@effect/ui-kit'
-import type { Html } from '@effect/ui/html'
+} from 'effect/ui/kit'
+import type { Html } from 'effect/ui/html'
 import { DateTime } from 'effect'
 import { calendarContent, type CalendarAppearance } from './calendar-parts.js'
-export {
-  Calendar as CalendarHeadless,
-  RangeCalendar as RangeCalendarHeadless,
-} from '@effect/ui-kit'
+export { Calendar as CalendarHeadless, RangeCalendar as RangeCalendarHeadless } from 'effect/ui/kit'
 export type { CalendarAppearance } from './calendar-parts.js'
 
 export interface CalendarProps<Msg> extends NativeCalendarProps, CalendarAppearance<Msg> {

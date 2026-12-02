@@ -2,9 +2,9 @@
 import { command } from '@ui-sdk/core/command'
 import { createParts } from '@ui-sdk/effect/primitive'
 import { InputGroup as SdkInputGroup } from '@ui-sdk/effect/input'
-import { ComboboxEvents } from '@effect/ui-kit/Combobox'
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { ComboboxEvents } from 'effect/ui/kit/Combobox'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import type { Scope } from 'effect'
 import { sizeMap, type SizeVariant } from './lib/size.js'
 import { fieldTouchClass } from './lib/type-scale.js'
@@ -359,7 +359,8 @@ export function CommandMenu<Msg, R = never>(
                             })
                             .attrs({
                               id: optionId(item.value),
-                              'aria-selected': String(item.value === selected && !item.disabled),
+                              'aria-selected':
+                                item.value === selected && !item.disabled ? 'true' : 'false',
                               'data-fluid-hover-initial':
                                 parts.state.highlighted === null &&
                                 item.value === firstEnabled?.value

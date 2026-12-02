@@ -1,14 +1,14 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import { Slider as NativeSlider } from '@effect/ui-kit'
-import { Component, Mount } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { Slider as NativeSlider } from 'effect/ui/kit'
+import { Component, Mount } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { shapeMap, type ShapeVariant } from './lib/shape.js'
 import { cn } from './lib/utils.js'
 import { SliderValueEditor } from './slider-value.js'
 import { AnimateSliderValue } from './slider-value-motion.js'
 import { fontWeights } from './lib/font-weight.js'
 import { nearestSliderStep, ObserveSliderSteps, sliderSteps } from './slider-steps.js'
-export { Slider as SliderHeadless } from '@effect/ui-kit'
+export { Slider as SliderHeadless } from 'effect/ui/kit'
 export type SliderValue = number | ReadonlyArray<number>
 export interface SliderProps<Msg> {
   readonly key: string

@@ -1,5 +1,5 @@
 /* @license Layout adapted from Fluid Functionalism cc276ca0. MIT. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { LinkButton } from '@effect-ui-visuals/fluid/button'
 import type { AppearancePatch } from './preferences'
 import { InstallPromptButton } from './install-prompt-button'

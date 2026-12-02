@@ -27,7 +27,6 @@
     "tailwindcss": "4.1.18"
   },
   "peerDependencies": {
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@22128c6",
-    "effect": "4.1.6"
+    "effect": "4.2.0"
   }
 }

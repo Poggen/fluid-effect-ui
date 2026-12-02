@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { Confirmation } from '@effect-ui-visuals/fluid/confirmation'
 import { Schema } from 'effect'

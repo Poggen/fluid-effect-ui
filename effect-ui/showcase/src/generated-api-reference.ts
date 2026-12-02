@@ -1,5 +1,5 @@
 import { Schema } from 'effect'
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 import catalog from 'virtual:showcase-api-reference'
 import type { ApiSurface } from './api-reference-types'
 import { apiReferenceSection, apiTable } from './component-api'

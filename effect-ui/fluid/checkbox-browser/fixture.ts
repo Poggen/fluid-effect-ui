@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { BrowserHost, Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { BrowserHost, Html } from 'effect/ui/html'
 import { Effect, Schema } from 'effect'
 import { Checkbox } from '../checkbox.js'
 import { RadioGroup } from '../radio-group.js'

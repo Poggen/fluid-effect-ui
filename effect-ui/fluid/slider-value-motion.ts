@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { Mount } from '@effect/ui'
+import { Mount } from 'effect/ui'
 import { Effect, Schema, Stream } from 'effect'
 import { animateSingleValue, motionValue } from 'motion-dom'
 import { spring } from './banner-springs.js'

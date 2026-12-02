@@ -1,5 +1,5 @@
-import { Mount } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { Mount } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 export const PreviewMeasurement = Schema.Struct({

@@ -1,4 +1,4 @@
-import { HtmlServer } from '@effect/ui/html'
+import { HtmlServer } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { Consumer } from './accordion-slider-browser-app.js'
 const { html, state } = await Effect.runPromise(HtmlServer.renderToHtml(Consumer, {}))

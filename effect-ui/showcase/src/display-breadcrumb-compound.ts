@@ -1,5 +1,5 @@
 /* @license Lucide icon geometry. See NOTICE (lucide-react.txt). */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import {
   BreadcrumbItem,
   BreadcrumbLink,

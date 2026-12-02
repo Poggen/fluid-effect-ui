@@ -1,4 +1,4 @@
-import { HtmlHydrate } from '@effect/ui/html'
+import { HtmlHydrate } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { LiveLineBrowserApp } from './live-line-browser-app'
 import './live-line-browser-styles.css'

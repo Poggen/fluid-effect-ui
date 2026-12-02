@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { BrowserHost, Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { BrowserHost, Html } from 'effect/ui/html'
 import { DateTime, Effect, Schema } from 'effect'
 import { Calendar, RangeCalendar, type CalendarProps } from '../calendar.js'
 import { DatePicker } from '../date-picker.js'

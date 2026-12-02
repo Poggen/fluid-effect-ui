@@ -1,8 +1,10 @@
-import { Route } from '@effect/ui'
+import { Route } from 'effect/ui'
 import { Schema } from 'effect'
 import { appearanceSearch } from './preferences'
+import { mapcnEntries } from '../../mapcn/catalog'
 
 const playgroundSearch = { ...appearanceSearch, preset: Schema.optionalKey(Schema.String) }
+export const MapcnItem = Schema.Literals(mapcnEntries.map(({ id }) => id))
 
 export const Routes = Route.union({
   Home: Route.make('/', { search: appearanceSearch }),
@@ -102,10 +104,14 @@ export const Routes = Route.union({
       photo: Schema.optionalKey(Schema.String),
     },
   }),
+  Mapcn: Route.make('/mapcn', { search: appearanceSearch }),
+  MapcnExample: Route.make('/mapcn/:id', { params: { id: MapcnItem }, search: appearanceSearch }),
   NotFound: Route.make('/*', { search: appearanceSearch }),
 })
 
 export type RouteValue = typeof Routes.Type
+export const pageKey = (route: RouteValue) =>
+  route._tag === 'MapcnExample' ? `Mapcn/${route.params.id}` : route._tag
 
 export const pages = [
   { route: Routes.Home(), name: 'Showcase' },
@@ -198,4 +204,9 @@ export const pages = [
   { route: Routes.TrendLine(), name: 'Trend Line' },
   { route: Routes.Maximize(), name: 'Maximize' },
   { route: Routes.Gallery(), name: 'Lightbox' },
+  { route: Routes.Mapcn(), name: 'Overview' },
+  ...mapcnEntries.map(({ id, title }) => ({
+    route: Routes.MapcnExample({ params: { id } }),
+    name: title,
+  })),
 ]

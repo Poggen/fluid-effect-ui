@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test'
-import { UiSchema } from '@effect/ui'
-import { Html, HtmlServer } from '@effect/ui/html'
-import { Locator, TestHost } from '@effect/ui/testing'
-import { HtmlLocator, HtmlPlay, HtmlScene } from '@effect/ui/html/testing'
-import { Dialog as NativeDialog } from '@effect/ui-kit'
+import { UiSchema } from 'effect/ui'
+import { Html, HtmlServer } from 'effect/ui/html'
+import { Locator, TestHost } from 'effect/ui/testing'
+import { HtmlLocator, HtmlPlay, HtmlScene } from 'effect/ui/html/testing'
+import { Dialog as NativeDialog } from 'effect/ui/kit'
 import { Effect, Schema } from 'effect'
-import { Dialog, DialogEvents, MakeModalBackgroundInert } from './popup-dialog.js'
+import { Dialog, DialogEvents } from './popup-dialog.js'
 
 const Props = Schema.Struct({ open: Schema.Boolean, accept: Schema.Boolean })
 const Message = UiSchema.TaggedEnum({ Requested: { open: Schema.Boolean } })
@@ -48,7 +48,7 @@ for (const accept of [false, true]) {
         const trigger = HtmlLocator.role('button', { name: 'Open settings' })
         yield* play.click(trigger)
         yield* play.expect(Locator.tag('output')).toHaveText('true')
-        yield* play.expect(trigger).toHaveAttribute('aria-expanded', String(accept))
+        yield* play.expect(trigger).toHaveAttribute('aria-expanded', accept ? 'true' : 'false')
         if (accept) {
           yield* play.expect(HtmlLocator.role('dialog', { name: 'Settings' })).toExist()
           yield* play.click(HtmlLocator.role('button', { name: 'Close' }))
@@ -69,14 +69,13 @@ test('refused close requests keep the popup present', () =>
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
   ))
 
-test('a consumer scene can acknowledge the shared background mount through the public entry', () =>
+test('a consumer scene can accept native open and close requests', () =>
   Effect.runSync(
     Effect.scoped(
       Effect.gen(function* () {
         const scene = yield* HtmlScene.make(Consumer, { open: false, accept: true })
         scene
           .childEmit(NativeDialog, 'settings', DialogEvents.RequestedOpen({ triggerId: null }))
-          .expectMount(MakeModalBackgroundInert({}))
           .expect(HtmlLocator.role('dialog', { name: 'Settings' }))
           .toExist()
         scene.childEmit(

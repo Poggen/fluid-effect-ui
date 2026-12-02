@@ -11,8 +11,7 @@ The core build rejects legacy framework runtime imports. Native Effect UI mounts
 own component admission, event mapping and cleanup. Do not restore the retired
 application, registry families or framework compatibility APIs.
 
-Keep the exact Effect/UI cohort and reviewed UI Kit patch in sync with the fresh
-consumer. Do not add private SDK imports, React runtime, global Motion frame
+Keep the exact Effect and UI SDK pins in sync with the fresh consumer. Do not add private SDK imports, React runtime, global Motion frame
 pumping, backend credentials or application services to these libraries.
 
 Run bun run check, bun run format:check, bun run test:showcase and

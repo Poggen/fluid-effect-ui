@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 const command = [
   resolve('node_modules/.bin/oxlint'),
   '--deny-warnings',
+  '--threads=1',
   'effect-ui/chart-core',
   'effect-ui/fluid',
   'effect-ui/charts',

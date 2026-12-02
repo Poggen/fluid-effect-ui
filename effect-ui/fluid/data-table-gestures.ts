@@ -1,4 +1,4 @@
-import { Mount } from '@effect/ui'
+import { Mount } from 'effect/ui'
 import { bindDrag } from '@ui-sdk/core'
 import { Effect, Queue, Stream } from 'effect'
 import { Message, type Move } from './data-table-state.js'

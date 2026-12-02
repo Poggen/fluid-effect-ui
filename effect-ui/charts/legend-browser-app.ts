@@ -1,5 +1,5 @@
-import { Html } from '@effect/ui/html'
-import { UiSchema } from '@effect/ui'
+import { Html } from 'effect/ui/html'
+import { UiSchema } from 'effect/ui'
 import { Schema } from 'effect'
 import { ChartLegend, Legend, ProfitLossLegend } from './legend'
 import { TooltipBox } from './tooltip-box'

@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { ChatMessage } from '@effect-ui-visuals/fluid/chat-message'
 import { Schema } from 'effect'

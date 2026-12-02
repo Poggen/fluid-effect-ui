@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { DateTime } from 'effect'
 
 /** Stack each locale's month/weekday alternatives independently, as the React label does. */

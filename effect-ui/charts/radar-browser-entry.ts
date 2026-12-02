@@ -1,4 +1,4 @@
-import { HtmlHydrate } from '@effect/ui/html'
+import { HtmlHydrate } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { RadarBrowserApp } from './radar-browser-app'
 import './radar-browser-styles.css'

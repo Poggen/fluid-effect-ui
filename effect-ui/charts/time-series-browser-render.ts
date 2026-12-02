@@ -1,4 +1,4 @@
-import { HtmlServer } from '@effect/ui/html'
+import { HtmlServer } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { TimeSeriesBrowserApp } from './time-series-browser-app'
 const { html, state } = await Effect.runPromise(HtmlServer.renderToHtml(TimeSeriesBrowserApp, {}))

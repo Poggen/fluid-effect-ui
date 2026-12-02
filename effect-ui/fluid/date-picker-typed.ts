@@ -1,13 +1,13 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import {
   Calendar,
   Popover,
   DatePickerProps,
   DatePickerEvents,
   DatePickerChangeReason,
-} from '@effect/ui-kit'
+} from 'effect/ui/kit'
 import { DateTime, Schema } from 'effect'
 import { BindTextSegment, DateTextActions } from './date-picker-field.js'
 import { parsePickerDay } from './date-picker-parse.js'
@@ -118,7 +118,7 @@ export const TypedDatePicker = Html.component({
           type: 'text',
           role: 'combobox',
           'aria-label': props.label,
-          'aria-expanded': String(props.open),
+          'aria-expanded': props.open ? 'true' : 'false',
           'aria-haspopup': 'dialog',
           'aria-controls': props.open ? portalId : undefined,
           autocomplete: 'off',

@@ -141,7 +141,7 @@ for (const [name, launcher, options] of [
     await page.locator('[data-command-shortcut-ready]').waitFor({ state: 'attached' })
     await page.keyboard.press('Meta+k')
     const search = page.getByRole('dialog', { name: 'Search components' })
-    const searchPanel = search.locator('[data-fluid-command-dialog]')
+    const searchPanel = search.and(page.locator('[data-fluid-command-dialog]'))
     await searchPanel.waitFor()
     const searchInput = search.getByRole('combobox', { name: 'Search documentation' })
     await searchInput.fill('thinkingindicator')
@@ -406,6 +406,20 @@ for (const [name, launcher, options] of [
     await combo.getByRole('option', { name: 'Accordion', exact: true }).waitFor()
     await comboInput.press('Escape')
 
+    await go('/components/date-picker')
+    const startTime = specimen('Date and time').getByRole('combobox', {
+      name: 'Start time',
+      exact: true,
+    })
+    await expect(startTime).toHaveValue(/^11:00/u)
+    await startTime.press('ArrowDown')
+    await expect(startTime).toHaveAttribute('aria-expanded', 'true')
+    await startTime.press('Escape')
+    await expect(startTime).toHaveAttribute('aria-expanded', 'false')
+    await startTime.press('Escape')
+    await expect(startTime).toHaveValue(/^11:00/u)
+    await expect(startTime).toBeFocused()
+
     await go('/components/accordion')
     const accordion = specimen('Playground')
     const accordionFirst = accordion.getByRole('button', { name: 'What is Fluid Functionalism?' })
@@ -627,6 +641,7 @@ for (const [name, launcher, options] of [
         buttonPlayground: true,
         tableAndSidebarPlaygrounds: true,
         comboboxChipLayout: true,
+        timeSelectionRetainedOnEscape: true,
         bannerPlayground: true,
         search: true,
         thinkingIndicator: true,

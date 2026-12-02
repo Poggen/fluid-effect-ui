@@ -1,6 +1,6 @@
 # Fluid native Effect UI cohort
 
-Local entry points: `./button.ts`, `./switch.ts`, `./styles.css`. Requires Effect 4.1.6 and Effect UI / UI Kit snapshot `22128c656d2aa86ced33a2d28abe1e226de52bad`. Import the stylesheet into a Tailwind 4 entry; its `@source` includes the shipped source classes. Preserve the repository NOTICE when vendoring.
+Local entry points include `./button.ts`, `./switch.ts` and `./styles.css`. Use Effect 4.2.0 and the [pinned registry setup](../../docs/effect-ui-migration.md#runtime-pins). Import the stylesheet into a Tailwind 4 entry so `@source` includes the shipped classes. Preserve the repository NOTICE when vendoring.
 
 ```ts
 import { Button } from './effect-ui/fluid/button.js'

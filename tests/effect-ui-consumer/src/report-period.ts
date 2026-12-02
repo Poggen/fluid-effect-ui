@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { DateTime, Schema } from 'effect'
 import { Button } from './vendor/effect-ui/fluid/button'
 import { DateRange, RangeDatePicker } from './vendor/effect-ui/fluid/range-date-picker'

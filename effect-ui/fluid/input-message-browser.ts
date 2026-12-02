@@ -1,5 +1,5 @@
-import { Command, UiSchema } from '@effect/ui'
-import { BrowserHost, Html } from '@effect/ui/html'
+import { Command, UiSchema } from 'effect/ui'
+import { BrowserHost, Html } from 'effect/ui/html'
 import { Effect, Option, Schema } from 'effect'
 import { InputMessage, InputMessageEvents, MessageFile, QueuedMessage } from './input-message.js'
 import { InputMessageFiles } from './input-message-files.js'

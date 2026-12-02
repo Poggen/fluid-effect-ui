@@ -1,7 +1,7 @@
 /* @license Adapted from Fluid Functionalism 1f716642. MIT, copyright 2026 Micka Touillaud. */
-import { Command, Component, Mount, UiSchema, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import { Toolbar } from '@effect/ui-kit'
+import { Command, Component, Mount, UiSchema, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+import { Toolbar } from 'effect/ui/kit'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { InputCopy, InputCopyWrite } from '@effect-ui-visuals/fluid/input-copy'
 import { Tabs, TabsHeadless } from '@effect-ui-visuals/fluid/tabs'
@@ -226,7 +226,7 @@ const SkillMenu = Html.component({
                 .button({ value, element: h.button })
                 .attrs({
                   'aria-label': value,
-                  'aria-pressed': String(selected),
+                  'aria-pressed': selected ? 'true' : 'false',
                   'data-fluid-hover-index': fluid ? String(index) : undefined,
                 })
                 .class(

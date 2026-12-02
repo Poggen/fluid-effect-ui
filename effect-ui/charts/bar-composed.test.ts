@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { HtmlServer } from '@effect/ui/html'
+import { HtmlServer } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { Window } from 'happy-dom'
 import { BarChart, ComposedChart, BarChartProps } from './bar-composed'

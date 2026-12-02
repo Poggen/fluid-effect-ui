@@ -2,8 +2,7 @@
 
 Local entrypoints: `command-menu.ts` (`CommandMenu`, `CommandMenuFooter`,
 `CommandMenuShortcut`, filter/row helpers) and `command-menu-dialog.ts`
-(`CommandMenuDialog`). Effect UI pin `22128c656d2aa86ced33a2d28abe1e226de52bad`;
-Effect 4.1.6. No component setup Layer. Use the application's native BrowserHost
+(`CommandMenuDialog`). Use Effect 4.2.0. No component setup Layer. Use the application's native BrowserHost
 and import Fluid styles in its Tailwind source closure.
 
 `CommandMenu` composes the public UI SDK Command primitive through the pinned Effect adapter `3c13229` and core `0.1.0-beta.20`. It receives `props: {id, items, query, suggestions?, suggestionsLabel?}` and keeps the existing typed Combobox event contract. Store only `RequestedInputValue` with reason `input-change` as the command query. `Picked.value` requests an action; there is no retained selection. The SDK owns runtime highlight, keyboard/pointer action, scrolling and cleanup. Fluid keeps the caller's row filter/group/suggestion order and existing markup/motion. Explicit option ids keep the first enabled action announced in server HTML before the SDK parts bind. Parent owns query acceptance, clearing after close and close after selection. Inline open/close/settled callbacks remain unused.

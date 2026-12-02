@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { buildMapcnRegistry } from './mapcn-registry'
 
 const project = fileURLToPath(new URL('../..', import.meta.url))
-const output = resolve(process.argv[2] ?? process.env.SHOWCASE_OUT_DIR ?? 'effect-ui/showcase/dist')
+const output = resolve(process.argv[2] ?? join(project, 'effect-ui/mapcn/.verification/site'))
 const build = Bun.spawn(['bun', 'run', 'build'], {
   cwd: join(project, 'effect-ui/mapcn'),
   env: { ...process.env, MAPCN_OUT_DIR: join(output, 'mapcn') },

@@ -1,4 +1,4 @@
-import { HtmlHydrate } from '@effect/ui/html'
+import { HtmlHydrate } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { ColorPickerBrowserApp } from './color-picker-browser-app'
 import './color-picker-browser.css'

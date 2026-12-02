@@ -1,6 +1,6 @@
-import { Component, Mount } from '@effect/ui'
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { Component, Mount } from 'effect/ui'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { Effect, Schema, Stream } from 'effect'
 import {
   cn,
@@ -175,8 +175,12 @@ export function ChartLegend<M, Item extends LegendItemData, R = never>(
           'data-bkm-legend-index': String(index),
           'data-hovered': context.isHovered ? '' : undefined,
         })
-        .on('mouseenter', props.onHoverChange(index))
-        .on('mouseleave', props.onHoverChange(null))
+        .on('pointerenter', ({ pointerType }) =>
+          pointerType === 'touch' ? undefined : props.onHoverChange(index),
+        )
+        .on('pointerleave', ({ pointerType }) =>
+          pointerType === 'touch' ? undefined : props.onHoverChange(null),
+        )
         .on('focus', props.onHoverChange(index))
         .on('blur', props.onHoverChange(null))
       if (props.renderItem)
@@ -332,22 +336,21 @@ export function ProfitLossLegend<M>(
     center: 'bk-justify-center',
     end: 'bk-justify-end',
   }
-  return h.div
-    .class(cn('bk-pl-legend', alignment[props.align ?? 'start'], props.className))
-    .children(
-      Legend(h, {
-        ...props,
-        items: PROFIT_LOSS_LEGEND_ITEMS,
-        className: 'bk-legend-inline',
-        children: {
-          className: 'bk-legend-item-flex',
-          children: (_context, parts) => [
-            parts.marker({ className: 'bk-marker-size' }),
-            parts.label({ className: 'bk-text-xs' }),
-          ],
-        },
-      }),
-    )
+  const align = props.align ?? 'start'
+  return h.div.class(cn('bk-pl-legend', alignment[align], props.className)).children(
+    Legend(h, {
+      ...props,
+      items: PROFIT_LOSS_LEGEND_ITEMS,
+      className: 'bk-legend-inline',
+      children: {
+        className: 'bk-legend-item-flex',
+        children: (_context, parts) => [
+          parts.marker({ className: 'bk-marker-size' }),
+          parts.label({ className: 'bk-text-xs' }),
+        ],
+      },
+    }),
+  )
 }
 
 export {

@@ -1,4 +1,4 @@
-import { HtmlHydrate } from '@effect/ui/html'
+import { HtmlHydrate } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { SunburstBrowserApp } from './sunburst-browser-app'
 import './sunburst-browser-styles.css'

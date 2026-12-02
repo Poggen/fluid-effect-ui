@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { Button, type ButtonProps } from '@effect-ui-visuals/fluid/button'
 import { OverlayButton } from './overlays/behaviors'
 
@@ -21,7 +21,7 @@ export function MapButton<Msg, R = never>(h: Html.H<Msg>, options: MapButtonProp
       parts.root(
         Button(h, props).attr(
           'aria-expanded',
-          expanded === undefined ? undefined : String(expanded),
+          expanded === undefined ? undefined : expanded ? 'true' : 'false',
         ),
       ),
   })

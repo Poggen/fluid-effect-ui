@@ -1,7 +1,7 @@
 /* @license Derived from Fluid Functionalism f8014098. MIT. See NOTICE. */
-import { Command } from '@effect/ui'
-import { Html, HtmlCommand } from '@effect/ui/html'
-import { Menu } from '@effect/ui-kit'
+import { Command } from 'effect/ui'
+import { Html, HtmlCommand } from 'effect/ui/html'
+import { Menu } from 'effect/ui/kit'
 import {
   DataTableProps,
   DataTableEvents,
@@ -364,7 +364,7 @@ export const DataTableComponent = Html.component({
       .attrs({
         'aria-label': props.label,
         'data-slot': 'data-table',
-        'aria-busy': String(props.loading === true),
+        'aria-busy': props.loading === true ? 'true' : 'false',
         'data-reduced-motion': props.reducedMotion ?? 'user',
         'data-grid-editing': model.edit ? '' : undefined,
         'data-grid-no-hover': props.rowHover === false ? '' : undefined,

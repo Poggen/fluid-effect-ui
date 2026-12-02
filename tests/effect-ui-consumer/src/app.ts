@@ -1,5 +1,5 @@
-import { Command, Route, Router, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, Route, Router, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { ChartStatFlow } from './vendor/effect-ui/charts/stat-flow'
 import { ChartBrush } from './vendor/effect-ui/charts/brush'
@@ -10,6 +10,7 @@ import { ScrollArea } from './vendor/effect-ui/fluid/scroll-area'
 import { Switch } from './vendor/effect-ui/fluid/switch'
 import { Maximize } from './vendor/effect-ui/ramka/src'
 import { ReportFilters } from './report-filters'
+import { DateEditor } from './date-editor'
 import { SwitchForm } from './switch-form'
 import { InlineFilters } from './inline-filters'
 import { IconToolbar } from './icon-toolbar'
@@ -161,6 +162,7 @@ export const App = Html.component({
       route.search.motion === undefined && IconToolbar(h, { key: 'icon-toolbar' }),
       route.search.motion === undefined && ControlledTabs(h, { key: 'controlled-tabs' }),
       route.search.motion === undefined && SwitchForm(h, { key: 'switch-form' }),
+      route.search.motion === undefined && DateEditor(h, { key: 'date-editor' }),
       route.search.motion === undefined &&
         ScrollArea(h, {
           key: 'report-viewport',

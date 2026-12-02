@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { Lightbox, type LightboxItem } from '@effect-ui-visuals/ramka/gallery'
 import '@effect-ui-visuals/ramka/gallery.css'
 

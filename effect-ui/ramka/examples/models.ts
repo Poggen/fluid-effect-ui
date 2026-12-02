@@ -1,6 +1,6 @@
 /* @license Ramka Models example, adapted to Effect UI. MIT. Copyright (c) 2026 Artur Bień. */
-import { Component, Mount } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Component, Mount } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Schema } from 'effect'
 import { Lightbox } from '../src/gallery/index.js'
 import { products } from './upstream/models-data.js'

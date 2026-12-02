@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import type { CommandMenuItem } from './command-menu.js'
 import { formatShortcut } from './command-menu-shortcuts.js'
 import { sizeMap, type SizeVariant } from './lib/size.js'
@@ -47,6 +47,7 @@ export function CommandMenuFooter<Msg>(
   },
 ) {
   const compact = options.size === 'compact'
+  const size = sizeMap[options.size ?? 'default']
   const hints = options.hints ?? [
     { label: 'Select', keys: ['up', 'down'] },
     ...(options.withTabs ? [{ label: 'Tabs', keys: ['left', 'right'] }] : []),
@@ -58,7 +59,7 @@ export function CommandMenuFooter<Msg>(
       cn(
         'flex shrink-0 items-center overflow-hidden text-muted-foreground',
         compact ? 'h-8 gap-3 px-3' : 'h-10 gap-4 px-4',
-        sizeMap[options.size ?? 'default'].type.caption,
+        size.type.caption,
       ),
     )
     .children(

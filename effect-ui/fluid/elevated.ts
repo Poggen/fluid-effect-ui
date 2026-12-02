@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { resolvePresentation, type Presentation } from './card-presentation.js'
 import { surfaceClasses } from './lib/surface-classes.js'
 import { cn } from './lib/utils.js'

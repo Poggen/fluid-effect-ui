@@ -1,9 +1,9 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { NavMenu } from '@effect-ui-visuals/fluid/nav-menu'
 import { SidebarContent } from '@effect-ui-visuals/fluid/sidebar'
 import { GlobalSearch } from './global-search'
 import type { Appearance, AppearancePatch } from './preferences'
-import { Routes, pages, type RouteValue } from './routes'
+import { Routes, pages, pageKey } from './routes'
 
 const system = [
   'FluidHover',
@@ -31,6 +31,10 @@ const groups = [
       .filter(({ route }) => Routes.printPath(route).startsWith(prefix))
       .sort((left, right) => left.name.localeCompare(right.name)),
   })),
+  {
+    label: 'Mapcn',
+    pages: pages.filter(({ route }) => route._tag === 'Mapcn' || route._tag === 'MapcnExample'),
+  },
 ]
 
 export function siteNavigation<Msg>(
@@ -43,7 +47,7 @@ export function siteNavigation<Msg>(
   }: {
     appearance: typeof Appearance.Type
     search: typeof AppearancePatch.Type
-    current: RouteValue['_tag']
+    current: string
     placement: 'desktop' | 'mobile'
   },
 ) {
@@ -74,7 +78,7 @@ export function siteNavigation<Msg>(
             size: appearance.size,
             shape: appearance.shape,
             items: pages.map(({ route, name }) => ({
-              value: route._tag,
+              value: pageKey(route),
               label: name,
               href: Routes.print({ ...route, search: { ...route.search, ...search } }),
             })),

@@ -1,9 +1,9 @@
-import { Command, Router, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, Router, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { CommandMenuDialog } from '@effect-ui-visuals/fluid/command-menu-dialog'
 import { Schema } from 'effect'
 import { Appearance, AppearancePatch } from './preferences'
-import { Routes, pages } from './routes'
+import { Routes, pages, pageKey } from './routes'
 
 const Message = UiSchema.TaggedEnum({
   Toggled: { open: Schema.Boolean },
@@ -26,7 +26,7 @@ export const GlobalSearch = Html.component({
     Toggled: ($, { open }) => $.evolve({ open, query: open ? $.model.query : '' }),
     Queried: ($, { query }) => $.evolve({ query }),
     Selected: ($, { value }) => {
-      const match = pages.find(({ route }) => route._tag === value)
+      const match = pages.find(({ route }) => pageKey(route) === value)
       if (match === undefined) return $.model
       const route = { ...match.route, search: { ...match.route.search, ...$.props.search } }
       return $.evolve({ open: false, query: '' }).run(
@@ -81,14 +81,16 @@ export const GlobalSearch = Html.component({
           query,
           suggestions: ['Button', 'Input', 'DataTable'],
           items: pages.map(({ route, name }) => ({
-            value: route._tag,
+            value: pageKey(route),
             label: name,
             group:
               route._tag === 'Home'
                 ? 'Showcase'
-                : Routes.printPath(route).split('/')[1] === 'charts'
-                  ? 'Charts'
-                  : 'Documentation',
+                : route._tag === 'Mapcn' || route._tag === 'MapcnExample'
+                  ? 'Mapcn'
+                  : Routes.printPath(route).split('/')[1] === 'charts'
+                    ? 'Charts'
+                    : 'Documentation',
           })),
         },
         ariaLabel: 'Search documentation',

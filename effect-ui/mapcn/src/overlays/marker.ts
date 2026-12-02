@@ -1,6 +1,6 @@
 /* @license Derived from mapcn fd8ce8f. MIT. See ../../LICENSE. */
-import { Mount, UiSchema, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { MarkerTooltip, type MarkerTooltipContent } from './tooltip.js'

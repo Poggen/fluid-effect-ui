@@ -1,8 +1,8 @@
 /* @license Fluid presentation, native Effect UI tooltip semantics. MIT. See NOTICE. */
-import { Tooltip as NativeTooltip, TooltipProvider } from '@effect/ui-kit'
-import type { TooltipProps as NativeTooltipProps, TooltipEvents } from '@effect/ui-kit/Tooltip'
-import type { Html } from '@effect/ui/html'
-import type { View } from '@effect/ui'
+import { Tooltip as NativeTooltip, TooltipProvider } from 'effect/ui/kit'
+import type { TooltipProps as NativeTooltipProps, TooltipEvents } from 'effect/ui/kit/Tooltip'
+import type { Html } from 'effect/ui/html'
+import type { View } from 'effect/ui'
 import type { Scope } from 'effect'
 import { TooltipShortcut } from './tooltip-shortcut.js'
 import { fontWeights } from './lib/font-weight.js'
@@ -12,7 +12,7 @@ import type { Presentation } from './card-presentation.js'
 import { FollowTooltipPointer, GlideTooltipGroup } from './tooltip-motion.js'
 
 export { TooltipShortcut } from './tooltip-shortcut.js'
-export { TooltipEvents, TooltipProvider, TooltipProviderProps } from '@effect/ui-kit/Tooltip'
+export { TooltipEvents, TooltipProvider, TooltipProviderProps } from 'effect/ui/kit/Tooltip'
 export type TooltipParts = Parameters<Parameters<typeof NativeTooltip>[1]['view']>[0]
 export type TooltipOptions<Msg, R = never> = View.Child.Options<
   NativeTooltipProps,

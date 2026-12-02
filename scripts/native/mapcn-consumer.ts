@@ -13,7 +13,16 @@ import {
 } from '../../effect-ui/mapcn/catalog'
 import { moduleReferences } from '../source-graph'
 import { serveMapcn } from './mapcn-host'
-import { adapterArchive, adapterFile, adapterSha256, kitPatch, kitPatchSha256 } from './registry'
+import { buildMapcnRegistry } from './mapcn-registry'
+import {
+  adapterFile,
+  adapterSha256,
+  buildEffectUiRegistry,
+  effectIntegrity,
+  effectVersion,
+  registryPath,
+} from './registry'
+import { verifyStockEffect } from './stock-effect'
 
 const project = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const mapcn = join(project, 'effect-ui/mapcn')
@@ -23,9 +32,10 @@ const evidence = await mkdtemp(join(home, 'mapcn-'))
 const consumer = join(evidence, 'consumer')
 await mkdir(consumer)
 await mkdir(join(consumer, 'src'))
-const remote = process.argv[2]?.startsWith('https://') === true ? process.argv[2] : undefined
-const dist = resolve(process.argv[2] ?? join(project, 'effect-ui/showcase/dist'))
-const local = remote === undefined ? serveMapcn(dist) : undefined
+const requested = process.argv[2]
+const remote = requested !== undefined && /^https?:\/\//u.test(requested) ? requested : undefined
+const registryOutput = join(evidence, 'registry')
+const local = remote === undefined ? serveMapcn(registryOutput) : undefined
 const origin = remote ?? local?.url.origin
 if (origin === undefined) throw new Error('Registry URL required')
 const registry = new URL(mapcnRegistryPath + '/', origin).href
@@ -38,7 +48,8 @@ const Item = Schema.Struct({
   meta: Schema.Struct({
     version: Schema.String,
     upstream: Schema.String,
-    kitPatchSha256: Schema.String,
+    effect: Schema.String,
+    effectIntegrity: Schema.String,
   }),
 })
 const RegistryIndex = Schema.Struct({
@@ -59,6 +70,15 @@ const run = async (cwd: string, ...command: [string, ...string[]]) => {
 }
 
 try {
+  if (local !== undefined) {
+    const dist = resolve(requested ?? join(project, 'effect-ui/showcase/dist'))
+    if (await Bun.file(join(dist, registryPath, 'fluid.json')).exists()) {
+      await cp(join(dist, registryPath), join(registryOutput, registryPath), { recursive: true })
+    } else {
+      buildEffectUiRegistry(registryOutput)
+    }
+    buildMapcnRegistry(registryOutput, origin)
+  }
   const index = Schema.decodeUnknownSync(RegistryIndex)(
     JSON.parse(text(await get(registry + 'registry.json'))),
   )
@@ -74,7 +94,8 @@ try {
       assert.equal(item.name, id)
       assert.equal(item.meta.version, mapcnVersion)
       assert.equal(item.meta.upstream, mapcnUpstream)
-      assert.equal(item.meta.kitPatchSha256, kitPatchSha256)
+      assert.equal(item.meta.effect, effectVersion)
+      assert.equal(item.meta.effectIntegrity, effectIntegrity)
       return { item, sha256: sha(bytes) }
     }),
   )
@@ -105,24 +126,12 @@ try {
   await cp(join(mapcn, 'index.html'), join(consumer, 'index.html'))
   await cp(join(mapcn, 'catalog.ts'), join(consumer, 'catalog.ts'))
   await cp(join(mapcn, 'vite.config.ts'), join(consumer, 'vite.config.ts'))
-  const sdk = join(consumer, 'sdk')
-  const patches = join(consumer, 'patches')
-  await mkdir(sdk)
-  await mkdir(patches)
-  if (remote === undefined) {
-    await cp(join(project, adapterArchive), join(sdk, adapterFile))
-    await cp(join(project, kitPatch), join(patches, 'ui-kit-22128c6-dialog-keyboard.patch'))
-  } else {
-    const fluid = new URL('/r/effect-ui/0.1.0-effect-ui-preview.52/', origin).href
-    const adapter = await get(fluid + adapterFile)
-    const patch = await get(
-      new URL('/install/patches/ui-kit-22128c6-dialog-keyboard.patch', origin).href,
-    )
-    assert.equal(sha(adapter), adapterSha256)
-    assert.equal(sha(patch), kitPatchSha256)
-    await writeFile(join(sdk, adapterFile), adapter)
-    await writeFile(join(patches, 'ui-kit-22128c6-dialog-keyboard.patch'), patch)
-  }
+  const adapterDirectory = join(consumer, 'sdk')
+  await mkdir(adapterDirectory)
+  const fluid = new URL(registryPath + '/', origin)
+  const adapter = await get(new URL(adapterFile, fluid).href)
+  assert.equal(sha(adapter), adapterSha256)
+  await writeFile(join(adapterDirectory, adapterFile), adapter)
   await run(consumer, 'bun', 'install', '--ignore-scripts')
   const shadcn = join(project, 'node_modules/.bin/shadcn')
   await run(
@@ -133,6 +142,7 @@ try {
     '--yes',
   )
   await run(consumer, 'bun', 'install', '--frozen-lockfile', '--ignore-scripts')
+  const sdk = await verifyStockEffect(consumer)
   const installedFiles = new Map<string, string>()
   for (const { item } of downloaded)
     for (const { target, content } of item.files) {
@@ -191,7 +201,7 @@ try {
       files: item.files.length,
       sha256,
     })),
-    kitPatchSha256,
+    sdk,
     consumer,
     checkedTypes: true,
     checkedBuild: true,

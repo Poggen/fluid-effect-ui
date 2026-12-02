@@ -1,12 +1,12 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { ContextMenu as NativeContextMenu } from '@effect/ui-kit'
+import { ContextMenu as NativeContextMenu } from 'effect/ui/kit'
 import type {
   ContextMenuParts,
   ContextMenuProps,
   ContextMenuEvents,
-} from '@effect/ui-kit/ContextMenu'
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+} from 'effect/ui/kit/ContextMenu'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { cn } from './lib/utils.js'
 import {
   backdropClass,
@@ -18,9 +18,9 @@ import {
   type RenderMenuRows,
 } from './native-menu.js'
 
-export { ContextMenu as ContextMenuHeadless } from '@effect/ui-kit'
-export { ContextMenuProps } from '@effect/ui-kit/ContextMenu'
-export type { ContextMenuParts, ContextMenuEvents } from '@effect/ui-kit/ContextMenu'
+export { ContextMenu as ContextMenuHeadless } from 'effect/ui/kit'
+export { ContextMenuProps } from 'effect/ui/kit/ContextMenu'
+export type { ContextMenuParts, ContextMenuEvents } from 'effect/ui/kit/ContextMenu'
 export type ContextMenuOptions<Msg, R = never> = View.Child.Options<
   ContextMenuProps,
   ContextMenuEvents,

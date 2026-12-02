@@ -1,6 +1,6 @@
 /* @license Ramka Photos example, adapted to Effect UI. MIT. Copyright (c) 2026 Artur Bień. */
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { Lightbox, LightboxOptions, environmentLayer } from '../src/gallery/index.js'
 import { photoMedia } from './photo-media.js'

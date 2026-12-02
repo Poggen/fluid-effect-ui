@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { UiSchema } from '@effect/ui'
-import { Html, HtmlServer } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html, HtmlServer } from 'effect/ui/html'
 import { Effect, Schema } from 'effect'
 import { provideMap } from '../map.js'
 import { MapGeoJSON } from './geojson.js'

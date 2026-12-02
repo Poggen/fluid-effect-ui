@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { RadarChart, RadarArea, RadarGrid, RadarAxis, RadarLabels } from './radar'
 const Message = UiSchema.TaggedEnum({

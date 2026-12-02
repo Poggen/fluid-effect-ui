@@ -1,6 +1,6 @@
 /* @license Adapted from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 const rowWidths = [92, 84, 88, 60, 95, 78, 86, 70, 50, 90, 82, 94, 66, 88, 74, 58]
 

@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import type { Feature, LineString } from 'geojson'
 import type { LineLayerSpecification } from 'maplibre-gl'
 import { MapMarker, type MapMarkerOptions } from '../overlays/index.js'

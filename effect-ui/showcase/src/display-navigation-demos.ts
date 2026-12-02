@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Breadcrumb } from '@effect-ui-visuals/fluid/breadcrumb'
 import { Schema } from 'effect'
 import { breadcrumbCompoundDemo, isCompoundBreadcrumb } from './display-breadcrumb-compound'

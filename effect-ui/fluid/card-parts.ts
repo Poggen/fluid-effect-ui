@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import type { Html } from '@effect/ui/html'
-import type { View } from '@effect/ui'
+import type { Html } from 'effect/ui/html'
+import type { View } from 'effect/ui'
 import { fontWeights } from './lib/font-weight.js'
 import { typeClass } from './lib/type-scale.js'
 import { cn } from './lib/utils.js'
@@ -229,12 +229,13 @@ export interface CardButtonProps<Msg, R = never> extends Presentation {
 export function CardButton<Msg, R = never>(h: Html.H<Msg>, props: CardButtonProps<Msg, R>) {
   const { shape, size } = resolvePresentation(props)
   const end = (props.iconPosition ?? (props.external ? 'end' : 'start')) === 'end'
+  const variant = props.variant ?? 'ghost'
   const className = cn(
     'group/action relative z-30 inline-flex items-center justify-center gap-1.5 h-7 px-2.5 cursor-pointer outline-none',
     typeClass('caption', size.variant),
     'transition-colors duration-80 motion-reduce:transition-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] disabled:opacity-50 disabled:pointer-events-none',
     shape.button,
-    buttonVariants[props.variant ?? 'ghost'],
+    buttonVariants[variant],
   )
   const content = [
     !end && props.icon,

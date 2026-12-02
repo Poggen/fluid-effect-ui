@@ -1,46 +1,20 @@
-import { Component, Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Component, Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { LinkButton } from '@effect-ui-visuals/fluid/button'
 import { InputCopy } from '@effect-ui-visuals/fluid/input-copy'
 import { Switch } from '@effect-ui-visuals/fluid/switch'
 import { Tabs } from '@effect-ui-visuals/fluid/tabs'
 import { Effect, Schema, Stream } from 'effect'
 import { Example, mapcnEntries, mapcnNamespace, mapcnRegistryPath, mapcnUpstream } from '../catalog'
-import { MapTheme, type MapPresentation } from '../src/map-options'
+import { MapTheme } from '../src/map-options'
 
-type Demo = Component.Mountable<typeof MapPresentation.Type, never, never>
-const loadDemo = {
-  map: () => import('./map-example').then(({ MapExample }) => MapExample),
-  'analytics-card': () =>
-    import('../blocks/analytics-card').then(({ AnalyticsCard }) => AnalyticsCard),
-  'analytics-map': () => import('../blocks/analytics-map').then(({ AnalyticsMap }) => AnalyticsMap),
-  choropleth: () => import('../blocks/choropleth').then(({ Choropleth }) => Choropleth),
-  'community-globe': () =>
-    import('../blocks/community-globe').then(({ CommunityGlobe }) => CommunityGlobe),
-  'delivery-tracker': () =>
-    import('../blocks/delivery-tracker').then(({ DeliveryTracker }) => DeliveryTracker),
-  heatmap: () => import('../blocks/heatmap').then(({ Heatmap }) => Heatmap),
-  'logistics-network': () =>
-    import('../blocks/logistics-network').then(({ LogisticsNetwork }) => LogisticsNetwork),
-  'store-locator': () => import('../blocks/store-locator').then(({ StoreLocator }) => StoreLocator),
-  'uptime-monitor': () =>
-    import('../blocks/uptime-monitor').then(({ UptimeMonitor }) => UptimeMonitor),
-} satisfies Record<Exclude<Example, 'home'>, () => Promise<Demo>>
+import { loadMapcnDemo, mapcnExampleCode, type Demo } from './examples'
 
-const symbols = {
-  'analytics-card': 'AnalyticsCard',
-  'analytics-map': 'AnalyticsMap',
-  choropleth: 'Choropleth',
-  'community-globe': 'CommunityGlobe',
-  'delivery-tracker': 'DeliveryTracker',
-  heatmap: 'Heatmap',
-  'logistics-network': 'LogisticsNetwork',
-  'store-locator': 'StoreLocator',
-  'uptime-monitor': 'UptimeMonitor',
-}
 const mapSource = 'https://github.com/Poggen/fluid-effect-ui/tree/main/effect-ui/mapcn'
 const upstream = 'https://github.com/AnmolSaini16/mapcn/tree/' + mapcnUpstream
-const registry = 'https://fluid-effect-ui.vercel.app' + mapcnRegistryPath
+const configuredOrigin: unknown = import.meta.env?.VITE_REGISTRY_ORIGIN
+const origin = typeof configuredOrigin === 'string' ? configuredOrigin : 'http://127.0.0.1:5399'
+const registry = new URL(mapcnRegistryPath, origin).href
 const componentsConfiguration = JSON.stringify(
   { registries: { [mapcnNamespace]: registry + '/{name}.json' } },
   null,
@@ -48,7 +22,7 @@ const componentsConfiguration = JSON.stringify(
 )
 const install = (name: Exclude<Example, 'home'>) =>
   'bunx shadcn@4.23.0 add ' + mapcnNamespace + '/' + name
-const installation = 'https://fluid-effect-ui.vercel.app/installation'
+const installation = new URL('/installation', origin).href
 
 export const DemoProps = Schema.Struct({ example: Example, workerUrl: Schema.String })
 const Mode = Schema.Literals(['preview', 'code'])
@@ -92,10 +66,7 @@ const codeBox = (h: Html.H<Message>, code: string, label: string) =>
   )
 
 const Usage = (h: Html.H<Message>, name: Exclude<Example, 'home'>) => {
-  const source =
-    name === 'map'
-      ? `import { Html } from '@effect/ui/html'\nimport { Schema } from 'effect'\nimport workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'\nimport { Map, MapControls, provideMap } from './vendor/effect-ui/mapcn/src'\n\nexport const OverviewMap = provideMap(Html.component({\n  name: 'OverviewMap', model: Schema.Void, message: Schema.Never,\n}).make({\n  init: () => undefined,\n  update: ($) => $.model,\n  view: (h) => Map(h, {\n    key: 'city', ariaLabel: 'Stockholm', center: [18.0686, 59.3293],\n    zoom: 12, workerUrl, className: 'h-96',\n    children: [MapControls(h, { key: 'controls' })],\n  }),\n}))`
-      : `import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'\nimport { ${symbols[name]} } from './vendor/effect-ui/mapcn/blocks/${name}'\n\n${symbols[name]}(h, { key: '${name}', props: { workerUrl } })`
+  const source = mapcnExampleCode(name)
   return h.div.class('flex flex-col gap-3 p-4 sm:p-6').children(
     codeBox(h, source, 'Copy example code'),
     h.a
@@ -318,6 +289,6 @@ const makeApp = (demo: Demo | undefined) =>
 
 export const prepareApp = (example: Example) =>
   Effect.map(
-    example === 'home' ? Effect.succeed(undefined) : Effect.promise(loadDemo[example]),
+    example === 'home' ? Effect.succeed(undefined) : Effect.promise(loadMapcnDemo[example]),
     makeApp,
   )

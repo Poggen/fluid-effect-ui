@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { Button } from './vendor/effect-ui/fluid/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from './vendor/effect-ui/fluid/card'

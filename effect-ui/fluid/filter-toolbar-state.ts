@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism f8014098. MIT. See NOTICE. */
-import { UiSchema } from '@effect/ui'
+import { UiSchema } from 'effect/ui'
 import { Schema } from 'effect'
 import { FilterToolbarProps, Filters, FilterValue } from './filter-schema.js'
 

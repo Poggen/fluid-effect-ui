@@ -1,7 +1,7 @@
 # Fluid Breadcrumb — Effect UI cohort
 
 `Breadcrumb` is a native Effect UI component. Import it from `./breadcrumb.ts`;
-use the shared Fluid stylesheet. Pins: Effect 4.1.6 and UI 22128c6.
+use the shared Fluid stylesheet. Use Effect 4.2.0.
 
 ```ts
 Breadcrumb(h, {

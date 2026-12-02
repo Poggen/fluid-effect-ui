@@ -1,5 +1,5 @@
 /* @license Derived from mapcn fd8ce8f. MIT. See ../../LICENSE. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 const paths = {
   clock: 'M12 8v4l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',

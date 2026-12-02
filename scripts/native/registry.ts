@@ -1,25 +1,19 @@
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Schema } from 'effect'
 import { moduleReferences, resolveSource } from '../source-graph'
+import { adapterFile, effectVersion, preview } from '../../effect-ui/registry-cohort'
+
+export { adapterFile, effectVersion, preview } from '../../effect-ui/registry-cohort'
 
 const project = fileURLToPath(new URL('../..', import.meta.url))
-export const preview = '0.1.0-effect-ui-preview.52'
 export const installDirectory = 'src/vendor/effect-ui'
 export const registryPath = '/r/effect-ui/' + preview
-export const effectVersion = '4.1.6'
-export const uiSnapshot = 'https://pkg.pr.new/Effect-TS/ui/@effect/ui@22128c6'
-export const kitIntegrity =
-  'sha512-wC3Lkd7DT8STI7k0COgue0kN4MbX1R/78atWdnjvcbmBAjrhmsTCWYCBNkA8XdoBfkTOZ9UfK2nnLJg3kk09HQ=='
-export const kitSnapshot = 'https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@22128c6'
-export const kitPatch = 'effect-ui/sdk/ui-kit-22128c6-dialog-keyboard.patch'
-export const kitPatchSha256 = createHash('sha256')
-  .update(readFileSync(join(project, kitPatch)))
-  .digest('hex')
-export const adapterArchive = 'effect-ui/sdk/ui-sdk-effect-3c13229.tgz'
-export const adapterFile = basename(adapterArchive)
+export const effectIntegrity =
+  'sha512-F5lnrhVrAME4UWzeguo4Wi7PEKzWB9hLWa23FU1ZN5j3mY0EgJkLw0Oi+7Xu06IS+ek6Lyhop1lT3mN0+f6yvQ=='
+export const adapterArchive = 'effect-ui/sdk/' + adapterFile
 export const adapterSha256 = createHash('sha256')
   .update(readFileSync(join(project, adapterArchive)))
   .digest('hex')
@@ -90,13 +84,7 @@ const entries = {
     'THIRD-PARTY-NOTICES.md',
   ],
 } as const
-const externalFramework = new Set([
-  'effect',
-  '@effect/ui',
-  '@effect/ui-kit',
-  '@ui-sdk/effect',
-  'tailwindcss',
-])
+const externalFramework = new Set(['effect', '@ui-sdk/effect', 'tailwindcss'])
 const manifestSchema = Schema.Struct({
   dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   devDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
@@ -114,6 +102,8 @@ export const buildEffectUiRegistry = (output: string) => {
   copyFileSync(join(project, adapterArchive), join(directory, adapterFile))
   const write = (name: string, value: unknown) =>
     writeFileSync(join(directory, name + '.json'), JSON.stringify(value, null, 2) + '\n')
+  mkdirSync(join(directory, 'install'), { recursive: true })
+  write('install/package', { dependencies: { effect: effectVersion } })
   const families = Object.entries(entries).map(([family, roots]) => {
     const source = resolve(project, 'effect-ui', family)
     const { dependencies = {}, devDependencies = {} } = Schema.decodeUnknownSync(manifestSchema)(
@@ -191,11 +181,7 @@ export const buildEffectUiRegistry = (output: string) => {
       meta: {
         cohort: preview,
         effect: effectVersion,
-        uiSnapshot,
-        kitSnapshot,
-        kitIntegrity,
-        kitPatch,
-        kitPatchSha256,
+        effectIntegrity,
         ...(family === 'fluid' && { adapterFile, adapterSha256, adapterCoreIntegrity }),
       },
     }

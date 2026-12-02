@@ -1,4 +1,4 @@
-import { HtmlServer } from '@effect/ui/html'
+import { HtmlServer } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { ResponsiveSidebarFixture } from './sidebar-shell-responsive.fixture.js'
 

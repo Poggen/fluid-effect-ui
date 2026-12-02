@@ -1,5 +1,5 @@
-import { Mount, Subscription, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, Subscription, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { ColorPicker, ColorPickerFormat } from '@effect-ui-visuals/fluid/color-picker'
 import { Schema, Stream } from 'effect'
 import { accentPresets } from './accent-presets'

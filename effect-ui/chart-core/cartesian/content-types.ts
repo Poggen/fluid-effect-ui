@@ -1,4 +1,4 @@
-import type { View } from '@effect/ui'
+import type { View } from 'effect/ui'
 type Html = View.Node<never>
 
 export const chartChildren: (content: ChartContent) => ReadonlyArray<Html | string> = function (

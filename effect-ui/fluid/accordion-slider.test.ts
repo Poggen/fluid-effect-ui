@@ -1,8 +1,8 @@
 import { Window } from 'happy-dom'
 import { expect, test } from 'bun:test'
-import { HtmlServer } from '@effect/ui/html'
-import { Locator, TestHost } from '@effect/ui/testing'
-import { HtmlPlay } from '@effect/ui/html/testing'
+import { HtmlServer } from 'effect/ui/html'
+import { Locator, TestHost } from 'effect/ui/testing'
+import { HtmlPlay } from 'effect/ui/html/testing'
 import { Effect } from 'effect'
 import { Consumer } from './accordion-slider-browser-app.js'
 test('SSR provides labelled native range and checkbox, linked accordion region', () =>

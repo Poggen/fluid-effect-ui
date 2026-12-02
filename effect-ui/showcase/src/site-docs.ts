@@ -1,9 +1,9 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { CodeBlock } from './highlighted-code'
 import type { Appearance, AppearancePatch } from './preferences'
 import { Routes } from './routes'
 import { HomeHero } from './home-hero'
-import { installCommand } from './home-install-prompt'
+import { effectInstallPackage, installCommand } from './home-install-prompt'
 
 const routes = Routes
 const docLink = 'text-foreground underline underline-offset-4'
@@ -66,25 +66,17 @@ export function installation<Msg>(h: Html.H<Msg>, appearance: typeof Appearance.
     h.section
       .class(sectionClass)
       .children(
-        h.h2.class('text-site-title').children('Pin Effect UI'),
+        h.h2.class('text-site-title').children('Pin Effect 4.2'),
         h.p
           .class('text-site-body text-muted-foreground')
           .children(
-            'Merge the pinned dependencies, overrides and patchedDependencies from the example into your package.json. Save the patch under patches/ in your app, then run bun install.',
+            'Effect 4.2.0 includes the UI runtime and headless kit. The install command pins the official Effect release and the matching UI SDK adapter.',
           ),
-        h.div
-          .class('flex flex-wrap gap-4')
-          .children(
-            h.a
-              .class(docLink)
-              .attr('href', '/install/package.json')
-              .children('Example package.json'),
-            h.a
-              .class(docLink)
-              .attr('href', '/install/patches/ui-kit-22128c6-dialog-keyboard.patch')
-              .attr('download', 'ui-kit-22128c6-dialog-keyboard.patch')
-              .children('Download the UI Kit patch'),
-          ),
+        h.a
+          .class(docLink)
+          .attr('href', effectInstallPackage)
+          .attr('rel', 'external')
+          .children('Example package.json'),
       ),
     h.section.class(sectionClass).children(
       h.h2.class('text-site-title').children('Install from the registry'),

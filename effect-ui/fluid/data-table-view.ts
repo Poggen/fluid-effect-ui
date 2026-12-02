@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism f8014098. MIT. See NOTICE. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import {
   Table,
   TableHead,
@@ -489,8 +489,12 @@ export function dataTableMarkup(
                             : undefined,
                       })
                       .on('focusin', Message.RowFocused({ id: row.id }))
-                      .on('mouseenter', Message.Hovered({ id: row.id }))
-                      .on('mouseleave', Message.Hovered({ id: null }))
+                      .on('pointerenter', ({ pointerType }) =>
+                        pointerType === 'touch' ? undefined : Message.Hovered({ id: row.id }),
+                      )
+                      .on('pointerleave', ({ pointerType }) =>
+                        pointerType === 'touch' ? undefined : Message.Hovered({ id: null }),
+                      )
                     return rowNode
                   }),
           }),

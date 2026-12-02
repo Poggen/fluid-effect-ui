@@ -1,20 +1,29 @@
 # Native Effect UI registry
 
 The active source and showcase use Effect UI. Local builds generate
-`0.1.0-effect-ui-preview.52`. Earlier immutable receipts describe the source
+`0.1.0-effect-ui-preview.57` and Mapcn `0.2.1`. Earlier immutable receipts describe the source
 and verification of their own releases.
 The Foldkit app, source registries, SDK patch, compatibility views, migration
 converter and legacy build/test/deployment routes have been retired.
 
 ## Runtime pins
 
-Effect is pinned to 4.1.6. `@effect/ui` and `@effect/ui-kit` use the upstream source
-snapshot `22128c656d2aa86ced33a2d28abe1e226de52bad`. The root override pins UI Kit's
-unpublished UI peer to the same archive. Bun applies the checked-in
-[Dialog/keyboard patch](../effect-ui/sdk/ui-kit-22128c6-dialog-keyboard.patch).
-The consumer includes this exact patch and verifies installed Dialog/Combobox
-JavaScript against the workspace. Its receipt records upstream integrity and
-patch SHA-256.
+Effect is pinned to 4.2.0. Remove the separate `@effect/ui` and `@effect/ui-kit`
+dependencies, their override and their patch mapping. If you tested the local
+4.2 preview, remove its Effect patch mapping and patch file as well. Replace imports
+from `@effect/ui` with `effect/ui`, `@effect/ui/html` with `effect/ui/html`, and
+`@effect/ui-kit` with `effect/ui/kit`. Keep test imports under `effect/ui/testing`
+and `effect/ui/html/testing`.
+
+Use the released kit's `div` portal builders and typed ARIA attributes. Dialog
+owns background inertness and opening focus. Drop `MakeModalBackgroundInert`
+imports and the corresponding Scene mount acknowledgement. Fluid InputMessage
+now exposes the kit's `file-too-large` rejection reason alongside its existing reasons.
+
+The styled Fluid Combobox keeps `props.clearOnEscape: false` on stock Effect.
+Escape closes an open list first. Once the list is closed, this option retains
+the selection and query and lets the enclosing dialog handle the key. The
+`ComboboxHeadless` re-export follows the stock kit props.
 
 Fluid uses the [Effect adapter at 3c13229](https://github.com/Saissaken/ui/tree/3c13229d2209df5fa3895e77c4af56e9fbd95e5b)
 and `@ui-sdk/core@0.1.0-beta.20` for the shared focus, selection, disclosure,
@@ -41,14 +50,12 @@ import the maintained TypeScript core in `effect-ui/chart-core`; view constructi
 and lifecycle admission belong to native Effect UI. Required Ramka media/model
 source and attribution are in `effect-ui/ramka/examples/upstream`.
 
-From another project with the same SDK pins and patch:
+Install the pinned dependencies and editable registry sources from your app:
 
 ```sh
-bun add @ui-sdk/core@0.1.0-beta.20 \
-  http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.52/ui-sdk-effect-3c13229.tgz
-shadcn add http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.52/fluid.json \
-  http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.52/charts.json \
-  http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.52/ramka.json --yes
+cohort=https://fluid-effect-ui.vercel.app/r/effect-ui/0.1.0-effect-ui-preview.57
+bun add --exact effect@4.2.0 @ui-sdk/core@0.1.0-beta.20 "$cohort/ui-sdk-effect-3c13229-effect-4.2.0.tgz"
+bunx shadcn@4.23.0 add "$cohort/fluid.json" "$cohort/charts.json" "$cohort/ramka.json" --yes
 ```
 
 Items install under `src/vendor/effect-ui`. Import each family's styles and scan
@@ -63,9 +70,10 @@ bun run format:check
 bunx --no-install playwright install chromium webkit
 bun run test:showcase
 bun run test:consumer
+bun run test:mapcn
 ```
 
-The consumer command creates a fresh install and frozen lock, checks types and SDK
+The consumer command creates a fresh install and frozen lock, checks types and Effect
 bytes, builds/prerenders and runs both browsers. It writes the item hashes, SDK
 metadata, package/lock files and browser results beneath the printed
 `.verification/effect-ui-consumer-*` path. Do not replace historical receipts with

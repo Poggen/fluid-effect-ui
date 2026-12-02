@@ -1,4 +1,4 @@
-import { HtmlServer } from '@effect/ui/html'
+import { HtmlServer } from 'effect/ui/html'
 import { InputCopyWrite } from '@effect-ui-visuals/fluid/input-copy'
 import { Effect } from 'effect'
 import { mapcnEntries } from '../catalog'

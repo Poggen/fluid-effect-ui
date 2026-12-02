@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { Select } from '@effect-ui-visuals/fluid/select'
 import { Switch } from '@effect-ui-visuals/fluid/switch'

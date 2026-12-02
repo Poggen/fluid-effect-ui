@@ -1,6 +1,6 @@
 # Local Effect UI Dialog
 
-Import `Dialog` from `@effect-ui-visuals/fluid/dialog` and include Fluid styles in a Tailwind build that scans the installed sources. The local cohort pins Effect 4.1.6 and Effect UI/ui-kit 22128c6.
+Import `Dialog` from `@effect-ui-visuals/fluid/dialog` and include Fluid styles in a Tailwind build that scans the installed sources. Effect 4.2's headless Dialog owns modal background inertness and focus. Scene tests can follow the native events directly.
 
 ```ts
 Dialog(h, {

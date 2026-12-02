@@ -1,5 +1,5 @@
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import { SankeyChartProps } from './sankey-props'
 import { mountSankey, sankeyScene } from './sankey-engine.js'

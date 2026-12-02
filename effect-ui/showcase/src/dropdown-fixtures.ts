@@ -1,5 +1,5 @@
 /* @license Adapted from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 export const Folders = ['Inbox', 'Design', 'Engineering', 'Marketing', 'Archive']
 export const Statuses = ['Open', 'In progress', 'In review', 'Blocked', 'Done', 'Archived']

@@ -1,8 +1,8 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
 import { createRovingFocus, definePrimitive } from '@ui-sdk/core'
 import { createParts } from '@ui-sdk/effect/primitive'
-import type { Html } from '@effect/ui/html'
-import type { View } from '@effect/ui'
+import type { Html } from 'effect/ui/html'
+import type { View } from 'effect/ui'
 import { fontWeights } from './lib/font-weight.js'
 import { cn } from './lib/utils.js'
 import { ObserveNavMotion } from './nav-menu-motion.js'
@@ -74,6 +74,7 @@ export interface NavMenuItem<Msg, R = never> {
   readonly value: string
   readonly label: string
   readonly href: string
+  readonly rel?: string
   readonly disabled?: boolean
   readonly icon?: View.Content<Msg, R>
   readonly badge?: View.Content<Msg, R>
@@ -141,6 +142,7 @@ export function NavMenu<Msg, R = never>(h: Html.H<Msg>, p: NavMenuProps<Msg, R>)
                       .link(
                         h.a.key(item.value).attrs({
                           href: item.disabled ? undefined : item.href,
+                          rel: item.rel,
                           'aria-disabled': item.disabled ? 'true' : undefined,
                           tabindex: item.disabled ? '-1' : undefined,
                           'data-sidebar': 'menu-button',

@@ -1,8 +1,8 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { Collapsible, Menu } from '@effect/ui-kit'
-import type { CollapsibleProps, CollapsibleEvents } from '@effect/ui-kit/Collapsible'
-import type { Html } from '@effect/ui/html'
-import type { View } from '@effect/ui'
+import { Collapsible, Menu } from 'effect/ui/kit'
+import type { CollapsibleProps, CollapsibleEvents } from 'effect/ui/kit/Collapsible'
+import type { Html } from 'effect/ui/html'
+import type { View } from 'effect/ui'
 import { cn } from './lib/utils.js'
 import type { DropdownOptions } from './dropdown.js'
 import { PreserveMenuTriggerFocus } from './menu-trigger-focus.js'

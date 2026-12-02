@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { CarouselDots, ObserveCarouselSlide } from '@effect-ui-visuals/fluid/carousel-dots'
 import { Schema } from 'effect'
 import { Appearance } from './preferences'
@@ -48,8 +48,12 @@ const SlideShow = Html.component({
           'relative grid place-items-center overflow-hidden border border-border/60 bg-background text-site-body text-foreground ' +
             (gallery ? 'h-16 w-48 max-w-full rounded-xl' : 'size-40 ' + rounding),
         )
-        .on('mouseenter', () => (autoplay ? Message.Hovered({ paused: true }) : undefined))
-        .on('mouseleave', () => (autoplay ? Message.Hovered({ paused: false }) : undefined))
+        .on('pointerenter', ({ pointerType }) =>
+          autoplay && pointerType !== 'touch' ? Message.Hovered({ paused: true }) : undefined,
+        )
+        .on('pointerleave', ({ pointerType }) =>
+          autoplay && pointerType !== 'touch' ? Message.Hovered({ paused: false }) : undefined,
+        )
         .onMount(ObserveCarouselSlide({ index, direction }))
         .children(
           h.span

@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Accordion } from '@effect-ui-visuals/fluid/accordion'
 import { Schema } from 'effect'
 import { Appearance } from './preferences'

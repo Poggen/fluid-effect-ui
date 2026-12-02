@@ -1,6 +1,6 @@
 # Native Calendar and DatePicker cohort
 
-Pin: `@effect/ui` and `@effect/ui-kit` at `22128c656d2aa86ced33a2d28abe1e226de52bad`; Effect `4.1.6`.
+Use Effect 4.2.0.
 
 Import `Calendar` / `RangeCalendar` from `./calendar.ts`, and `DatePicker` from `./date-picker.ts`. Import `styles.css` and `calendar-native.css`; include these TypeScript files in the consumer Tailwind source scan. Package exports and registry wiring are owned by the coordinator.
 

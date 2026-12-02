@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism f8014098. MIT. See NOTICE. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { cn } from './lib/utils.js'
 import {
   DataTableCellEditor,
@@ -69,7 +69,7 @@ export function displayCell(
       .attrs({
         type: 'button',
         'aria-label': `${open ? 'Collapse' : 'Expand'} ${text(value)}`,
-        'aria-expanded': String(open),
+        'aria-expanded': open ? 'true' : 'false',
       })
       .disabled(props.disabled === true)
       .class(
@@ -132,7 +132,7 @@ export function displayCell(
             .children(h.path.attr('d', 'M11 2l3 3-8 8-4 1 1-4 8-8z')),
         ),
       )
-    return trigger.children(content)
+    return trigger.class('min-h-[1lh]').children(content)
   }
   const fullCellContext =
     !!props.rowActions?.length &&

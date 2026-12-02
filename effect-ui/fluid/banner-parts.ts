@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import type { Html } from '@effect/ui/html'
-import type { View } from '@effect/ui'
+import type { Html } from 'effect/ui/html'
+import type { View } from 'effect/ui'
 import { fontWeights } from './lib/font-weight.js'
 import { cn } from './lib/utils.js'
 import { typeClass } from './lib/type-scale.js'

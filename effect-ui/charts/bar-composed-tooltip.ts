@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 import type { BarChartProps, ComposedChartProps } from './bar-composed-props'
 import { cartesianTooltipTitle, formattedCartesianRows } from './bar-composed-format'
 

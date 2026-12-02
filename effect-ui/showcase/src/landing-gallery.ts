@@ -1,7 +1,7 @@
 /* @license Layout adapted from Fluid Functionalism cc276ca0. MIT. */
-import { Component, UiSchema } from '@effect/ui'
-import type { View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Component, UiSchema } from 'effect/ui'
+import type { View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Badge } from '@effect-ui-visuals/fluid/badge'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { ThinkingIndicator } from '@effect-ui-visuals/fluid/thinking-indicator'

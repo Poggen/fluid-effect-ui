@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { ChoroplethChart, ChoroplethData } from '@effect-ui-visuals/charts/choropleth'
 import '@effect-ui-visuals/charts/renderer.css'
 import { Schema } from 'effect'

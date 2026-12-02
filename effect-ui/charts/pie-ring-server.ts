@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { formatToData } from 'number-flow/lite'
 import { pieScene, ringScene, ringCenterRadius } from './pie-ring-engine.js'
 import type { PieChartProps, RingChartProps } from './pie-ring-props'

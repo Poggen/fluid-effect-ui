@@ -1,4 +1,4 @@
-import { Mount, UiSchema } from '@effect/ui'
+import { Mount, UiSchema } from 'effect/ui'
 import { bindDrag } from '@ui-sdk/core'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import type { SliderValue } from './slider.js'

@@ -1,11 +1,12 @@
 /* @license Layout adapted from Fluid Functionalism cc276ca0. MIT. */
-import { Command, Component, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, Component, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { InputCopyWrite } from '@effect-ui-visuals/fluid/input-copy'
 import { Effect, Schema } from 'effect'
 import { homeInstallPrompt } from './home-install-prompt'
 import { AppearancePatch } from './preferences'
+import { MapcnItem } from './routes'
 
 const Message = UiSchema.TaggedEnum({
   Copy: {},
@@ -25,6 +26,7 @@ export const InstallPromptButton = Html.component({
     className: Schema.optionalKey(Schema.String),
     componentName: Schema.optionalKey(Schema.String),
     family: Schema.optionalKey(Schema.Literals(['fluid', 'ramka'])),
+    mapcnItem: Schema.optionalKey(MapcnItem),
   }),
   model: Schema.Struct({
     status: Schema.Literals(['idle', 'copied', 'error']),
@@ -39,7 +41,12 @@ export const InstallPromptButton = Html.component({
       const generation = $.model.generation + 1
       return $.evolve({ generation }).run(
         InputCopyWrite.make({
-          value: homeInstallPrompt($.props.search, $.props.componentName, $.props.family),
+          value: homeInstallPrompt(
+            $.props.search,
+            $.props.componentName,
+            $.props.family,
+            $.props.mapcnItem,
+          ),
           generation,
         }).pipe(
           Command.map((result) =>

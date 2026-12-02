@@ -47,7 +47,7 @@ export async function verifyReportFilters({ browser, engine, url, reducedMotion,
     await page.locator('#app[data-adopted]').waitFor()
     const opener = page.getByRole('button', { name: 'Filter reports', exact: true })
     const outer = page.getByRole('dialog', { name: 'Report filters', exact: true })
-    const panel = outer.locator('[data-fluid-dialog-panel]')
+    const panel = outer.and(page.locator('[data-fluid-dialog-panel]'))
     const initial = outer.getByRole('button', { name: 'Apply filters', exact: true })
     const result = page.locator('[data-report-filter-result]')
     const bucket = outer.getByRole('combobox', { name: 'Bucket', exact: true })
@@ -80,8 +80,12 @@ export async function verifyReportFilters({ browser, engine, url, reducedMotion,
     await open(false)
     await expect(result).toHaveAttribute('data-dialog-settled', 'true')
     await expect(initial).toBeFocused()
+    const backgroundInput = page.locator('input[aria-label="Standalone teams"]')
+    const backgroundInert = () => backgroundInput.evaluate((input) => !!input.closest('[inert]'))
+    await expect.poll(backgroundInert).toBe(true)
     await page.keyboard.press('Escape')
     await expectClosed()
+    await expect.poll(backgroundInert).toBe(false)
 
     await open(held)
     await bucket.press('Enter')
@@ -130,6 +134,13 @@ export async function verifyReportFilters({ browser, engine, url, reducedMotion,
     await page.keyboard.press('Escape')
     await expect(chip).toHaveCount(0)
     await expect(standalone).toBeFocused()
+
+    const query = page.getByRole('combobox', { name: 'Retained team query', exact: true })
+    await expect(query).toHaveAttribute('aria-expanded', 'false')
+    await expect(query).toHaveValue('Plat')
+    await query.press('Escape')
+    await expect(query).toHaveValue('Plat')
+    await expect(query).toBeFocused()
     const resizeObserverWarnings = await checkErrors()
     return {
       engine,
@@ -140,6 +151,7 @@ export async function verifyReportFilters({ browser, engine, url, reducedMotion,
       teams: ['alpha'],
       nestedEscape: true,
       standaloneDefault: true,
+      closedQueryRetained: true,
       resizeObserverWarnings,
     }
   } finally {

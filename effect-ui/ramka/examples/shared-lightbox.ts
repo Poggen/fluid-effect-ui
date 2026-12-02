@@ -1,6 +1,6 @@
 /* @license Ramka Shared Lightbox example, adapted to Effect UI. MIT. Copyright (c) 2026 Artur Bień. */
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import { triggerFocusClass } from './chrome-classes.js'
 import { GroupedGallery, groupAvatar, groupedTrigger } from './grouped-gallery.js'

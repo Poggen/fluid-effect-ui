@@ -1,7 +1,7 @@
 /* @license Derived from mapcn. MIT. See ../../LICENSE. */
-import { Component, Mount } from '@effect/ui'
+import { Component, Mount } from 'effect/ui'
 import { Effect, Schema, Stream } from 'effect'
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import type { Member, MemberGroup } from './community-data.js'
 
 export const initials = (name: string) =>

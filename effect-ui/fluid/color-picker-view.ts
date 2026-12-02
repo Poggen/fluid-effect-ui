@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import type { View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { shapeMap, nestedRadius } from './lib/shape.js'
 import { sizeMap } from './lib/size.js'
 import { fontWeights } from './lib/font-weight.js'
@@ -35,7 +35,7 @@ export function colorPickerParts<M>(
     return h.div
       .key(kind)
       .attr('data-slider-engine', 'compact')
-      .attr('aria-disabled', String(props.disabled ?? false))
+      .attr('aria-disabled', (props.disabled ?? false) ? 'true' : 'false')
       .class(
         cn(
           'flex flex-col gap-0 w-full select-none touch-none overflow-visible',
@@ -68,7 +68,7 @@ export function colorPickerParts<M>(
                         'aria-valuemax': kind === 'hue' ? '360' : '100',
                         'aria-valuenow': String(value),
                         'aria-orientation': 'horizontal',
-                        'aria-disabled': String(props.disabled ?? false),
+                        'aria-disabled': (props.disabled ?? false) ? 'true' : 'false',
                         'data-color-rail-input': kind,
                         tabindex: props.disabled ? '-1' : '0',
                         ...(props.disabled ? { disabled: '' } : {}),
@@ -159,7 +159,7 @@ export function colorPickerParts<M>(
         role: 'application',
         'aria-label': 'Saturation and brightness',
         'aria-describedby': `${props.id}-square-help`,
-        'aria-disabled': String(props.disabled ?? false),
+        'aria-disabled': (props.disabled ?? false) ? 'true' : 'false',
         tabindex: props.disabled ? '-1' : '0',
       })
       .class('relative w-full select-none touch-none cursor-none outline-none')

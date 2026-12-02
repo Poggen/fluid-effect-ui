@@ -1,6 +1,6 @@
 /* @license Adapted from Fluid Functionalism 1f716642. MIT, copyright 2026 Micka Touillaud. */
-import { Component, Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Component, Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import {
   Sidebar,
   SidebarBranch,

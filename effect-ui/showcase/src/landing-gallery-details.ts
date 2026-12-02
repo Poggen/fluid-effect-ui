@@ -1,5 +1,5 @@
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { RangeCalendar } from '@effect-ui-visuals/fluid/calendar'
 import { InputMessage } from '@effect-ui-visuals/fluid/input-message'
 import { InputField, InputGroup } from '@effect-ui-visuals/fluid/input-group'

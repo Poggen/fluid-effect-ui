@@ -1,6 +1,6 @@
 /* @license Ramka examples, MIT. Copyright (c) 2026 Artur Bień. */
-import type { Component, View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { Component, View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import type { Lightbox } from '../src/gallery/index.js'
 import type { GalleryItem } from './types.js'
 import {

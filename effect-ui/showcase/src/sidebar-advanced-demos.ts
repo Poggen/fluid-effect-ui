@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { UiSchema, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { Dropdown } from '@effect-ui-visuals/fluid/dropdown'
 import { InputField } from '@effect-ui-visuals/fluid/input-group'
@@ -559,7 +559,7 @@ export const SidebarAdvancedDemos = Html.component({
             .attr('aria-hidden', 'true')
             .children(
               [14, 38, 42, 66, 70, 94].map((inset) =>
-                h.span.class('absolute inset-y-0 w-px bg-info').style({ right: inset + 'px' }),
+                h.span.class('absolute inset-y-0 w-px').style({ right: inset + 'px' }),
               ),
             ),
       ],

@@ -3,6 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import ts from 'typescript-api'
 import charts from '../../effect-ui/charts/package.json' with { type: 'json' }
 import fluid from '../../effect-ui/fluid/package.json' with { type: 'json' }
+import mapcn from '../../effect-ui/mapcn/package.json' with { type: 'json' }
 import type {
   ApiCatalog,
   ApiRow,
@@ -14,7 +15,8 @@ import { defaultValues } from './api-reference-defaults'
 const repository = resolve(import.meta.dir, '../..')
 const libraries = join(repository, 'effect-ui')
 const showcase = join(libraries, 'showcase')
-const packages = { fluid, charts }
+const packages = { fluid, charts, mapcn }
+const families = ['fluid', 'charts', 'mapcn'] as const
 const configFile = join(showcase, 'tsconfig.json')
 const config = ts.getParsedCommandLineOfConfigFile(
   configFile,
@@ -30,14 +32,18 @@ if (config === undefined || config.errors.length > 0)
   throw new Error('Cannot read showcase tsconfig')
 
 function moduleFile(family: keyof typeof packages, module: string) {
-  const exported = Object.entries(packages[family].exports).find(([name]) => name === './' + module)
-  if (!exported) throw new Error('Not a public package subpath: ' + family + '/' + module)
-  return resolve(libraries, family, exported[1])
+  const subpath = module === '.' ? '.' : './' + module
+  for (const [name, file] of Object.entries(packages[family].exports)) {
+    if (name === subpath) return resolve(libraries, family, file)
+    if (name.endsWith('/*') && subpath.startsWith(name.slice(0, -1)))
+      return resolve(libraries, family, file.replace('*', subpath.slice(name.length - 1)))
+  }
+  throw new Error('Not a public package subpath: ' + family + '/' + module)
 }
 
-const targets = Object.entries(referencePages).flatMap(([family, pages]) =>
-  Object.values(pages).flatMap((entries) =>
-    entries.map(([module]) => moduleFile(family === 'fluid' ? 'fluid' : 'charts', module)),
+const targets = families.flatMap((family) =>
+  Object.values(referencePages[family]).flatMap((entries) =>
+    entries.map(([module]) => moduleFile(family, module)),
   ),
 )
 const engines = ts.sys.readDirectory(join(libraries, 'charts'), ['.ts'], [], ['*-entry.ts'])
@@ -129,9 +135,12 @@ function componentSurface(path: string, name: string): ApiSurface {
       const fullName = prefix + prop.name
       if (rows.has(fullName)) continue
       const type = checker.getTypeOfSymbolAtLocation(prop, at)
-      if (prop.name === 'props' && prefix === '' && type.getProperties().length > 0) {
-        add(type, at, 'props.')
-        continue
+      if (prop.name === 'props' && prefix === '') {
+        const props = checker.getNonNullableType(type)
+        if (props.getProperties().length > 0) {
+          add(props, at, 'props.')
+          continue
+        }
       }
       if (!prefix && ['fallback', 'onFailure'].includes(prop.name)) continue
       if (type.flags & ts.TypeFlags.Never) continue
@@ -167,9 +176,10 @@ function componentSurface(path: string, name: string): ApiSurface {
 validateRoutes()
 const surfaces: Record<string, ApiSurface> = {}
 const pages: Record<string, ApiCatalog['pages'][string]> = {}
-for (const family of ['fluid', 'charts'] as const) {
+for (const family of families) {
   for (const [slug, entries] of Object.entries(referencePages[family])) {
-    pages[slug] = entries.map(([module, name, highlight]) => {
+    const page = family === 'mapcn' ? `${family}/${slug}` : slug
+    pages[page] = entries.map(([module, name, highlight]) => {
       const surface = family + '/' + module + '#' + name
       const api = (surfaces[surface] ??= componentSurface(moduleFile(family, module), name))
       if (highlight && !api.rows.some(([prop]) => prop === highlight))

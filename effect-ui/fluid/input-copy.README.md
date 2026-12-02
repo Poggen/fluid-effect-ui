@@ -1,6 +1,6 @@
 # Native InputCopy and InputGroup
 
-Cohort: `@effect/ui` and `@effect/ui-kit` at `22128c6`; Effect `4.1.6`. InputField uses UI SDK core `0.1.0-beta.20` through the pinned Effect adapter `3c13229`.
+Use Effect 4.2.0. InputField uses UI SDK core `0.1.0-beta.20` through the pinned Effect adapter `3c13229`.
 
 ```ts
 import { InputCopy, createInputCopyLayer } from './input-copy.js'

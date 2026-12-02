@@ -1,7 +1,7 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import type { View } from '@effect/ui'
-import type { Menu, MenuProps } from '@effect/ui-kit/Menu'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Menu, MenuProps } from 'effect/ui/kit/Menu'
+import type { Html } from 'effect/ui/html'
 import { sizeMap, type SizeVariant } from './lib/size.js'
 import { popupShape, type ShapeVariant } from './lib/shape.js'
 import { cn } from './lib/utils.js'
@@ -143,10 +143,8 @@ export function rowLabel<Msg>(h: Html.H<Msg>, label: string) {
 }
 
 export function menuLabelClass(options: MenuPresentation) {
-  return cn(
-    'px-2 py-1.5 shrink-0 text-muted-foreground',
-    sizeMap[options.size ?? 'default'].type.caption,
-  )
+  const size = sizeMap[options.size ?? 'default']
+  return cn('px-2 py-1.5 shrink-0 text-muted-foreground', size.type.caption)
 }
 
 export const menuSeparatorClass = 'my-1 -mx-1 h-px shrink-0 bg-border/60'

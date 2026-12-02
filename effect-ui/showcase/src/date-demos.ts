@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Calendar, RangeCalendar } from '@effect-ui-visuals/fluid/calendar'
 import { ClockTime, DatePicker, TimeRange } from '@effect-ui-visuals/fluid/date-picker'
 import { RangeDatePicker } from '@effect-ui-visuals/fluid/range-date-picker'

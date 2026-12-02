@@ -1,4 +1,4 @@
-import { HtmlHydrate } from '@effect/ui/html'
+import { HtmlHydrate } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { GaugeBrowserApp } from './gauge-browser-app'
 import './gauge-browser-styles.css'

@@ -1,7 +1,6 @@
 # Native Effect UI Lightbox
 
-Local preview entry: `effect-ui/ramka/src/gallery/index.ts`. Requires the cohort's
-`@effect/ui` revision `22128c656d2aa86ced33a2d28abe1e226de52bad` and Effect `4.1.6`.
+Use `effect-ui/ramka/src/gallery/index.ts` on Effect `4.2.0`.
 Import `gallery/styles.css` once. This entry does not depend on Foldkit.
 
 ```ts

@@ -1,6 +1,6 @@
 /* @license Ramka Shareable Albums example, adapted to Effect UI. MIT. Copyright (c) 2026 Artur Bień. */
-import { Head, UiSchema } from '@effect/ui'
-import { Html, HtmlHead } from '@effect/ui/html'
+import { Head, UiSchema } from 'effect/ui'
+import { Html, HtmlHead } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { LightboxEvent } from '../src/gallery/index.js'
 import { triggerFocusClass } from './chrome-classes.js'

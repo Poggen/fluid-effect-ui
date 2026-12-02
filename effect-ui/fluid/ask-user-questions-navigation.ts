@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { Component, Mount } from '@effect/ui'
+import { Component, Mount } from 'effect/ui'
 import { createRovingFocus, createSelection, definePrimitive } from '@ui-sdk/core'
 import { createParts } from '@ui-sdk/effect/primitive'
 import { Effect, Schema } from 'effect'

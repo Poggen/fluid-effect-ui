@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { Select } from '@effect-ui-visuals/fluid/select'
 import { Switch } from '@effect-ui-visuals/fluid/switch'
 import type { Appearance } from './preferences'

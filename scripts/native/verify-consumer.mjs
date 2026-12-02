@@ -12,6 +12,7 @@ import { verifyReportPeriod } from './verify-report-period.mjs'
 import { verifyIconToolbar } from './verify-icon-toolbar.mjs'
 import { verifyChartActions } from './verify-chart-actions.mjs'
 import { verifyConsumerTabs } from './verify-tabs.mjs'
+import { verifyDateEditor } from './verify-date-editor.mjs'
 import { verifySwitchForm } from './verify-switch-form.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
@@ -367,7 +368,10 @@ try {
   ]) {
     const browser = await launcher.launch(options)
     try {
-      for (const reducedMotion of ['no-preference', 'reduce'])
+      for (const reducedMotion of ['no-preference', 'reduce']) {
+        const dateEditor = { engine, ...(await verifyDateEditor(browser, url, reducedMotion)) }
+        results.push(dateEditor)
+        console.log(JSON.stringify(dateEditor))
         console.log(
           JSON.stringify({
             engine,
@@ -375,6 +379,7 @@ try {
             ...(await verifySwitchForm(browser, url, reducedMotion)),
           }),
         )
+      }
       const reportViewport = await verifyReportViewport(browser, engine)
       results.push(reportViewport)
       console.log(JSON.stringify(reportViewport))

@@ -1,6 +1,6 @@
 /* @license Adapted from Fluid Functionalism 1f716642. MIT, copyright 2026 Micka Touillaud. See ../../fluid/NOTICE. */
-import { Command, UiSchema } from '@effect/ui'
-import { Html, HtmlHead } from '@effect/ui/html'
+import { Command, UiSchema } from 'effect/ui'
+import { Html, HtmlHead } from 'effect/ui/html'
 import { CommandMenuDialog } from '@effect-ui-visuals/fluid/command-menu-dialog'
 import { CommandMenuFooter } from '@effect-ui-visuals/fluid/command-menu'
 import { Select } from '@effect-ui-visuals/fluid/select'

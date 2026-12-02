@@ -1,9 +1,9 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { Dialog as NativeDialog } from '@effect/ui-kit'
-import { DialogEvents, type DialogProps } from '@effect/ui-kit/Dialog'
-import { Component, Mount, type View } from '@effect/ui'
+import { Dialog as NativeDialog } from 'effect/ui/kit'
+import { DialogEvents, type DialogProps } from 'effect/ui/kit/Dialog'
+import { Component, Mount, type View } from 'effect/ui'
 import { CommandMenuShortcutMount } from './command-menu-shortcut-mount.js'
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { CommandMenu, type CommandMenuOptions } from './command-menu.js'
 import { shapeMap } from './lib/shape.js'
 import { cn } from './lib/utils.js'
@@ -62,7 +62,7 @@ export function CommandMenuDialog<Msg, R = never>(
                 ...options.triggerButton,
               }),
             ),
-          parts.portal(h.dialog)?.children(
+          parts.portal(h.div)?.children(
             parts
               .backdrop(h.div)
               ?.class(

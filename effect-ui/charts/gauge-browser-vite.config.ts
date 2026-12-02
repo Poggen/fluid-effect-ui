@@ -4,6 +4,6 @@ export default defineConfig({
   root: import.meta.dirname,
   build: { rollupOptions: { input: new URL('./gauge-browser.html', import.meta.url).pathname } },
   css: { postcss: { plugins: [tailwindcss()] } },
-  resolve: { dedupe: ['effect', '@effect/ui'] },
+  resolve: { dedupe: ['effect'] },
   server: { host: '127.0.0.1', port: 5407, strictPort: true, fs: { allow: ['../..'] } },
 })

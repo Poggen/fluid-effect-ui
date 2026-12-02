@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/postcss'
 export default defineConfig({
   root: import.meta.dirname,
   css: { postcss: { plugins: [tailwindcss()] } },
-  resolve: { dedupe: ['effect', '@effect/ui'] },
+  resolve: { dedupe: ['effect'] },
   build: {
     outDir: 'sidebar-shell-browser-dist',
     rollupOptions: {

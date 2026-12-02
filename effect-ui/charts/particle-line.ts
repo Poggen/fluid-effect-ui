@@ -1,6 +1,6 @@
 /* @license Derived from Bklit UI 76299da. MIT. See NOTICE. */
-import { Component, Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Component, Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Schema, Stream } from 'effect'
 import { mountParticleLine } from './particle-line-host'
 import { PARTICLE_LINE_GOLD, ParticleLineProps } from './particle-line-props'

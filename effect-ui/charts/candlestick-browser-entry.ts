@@ -1,4 +1,4 @@
-import { HtmlHydrate } from '@effect/ui/html'
+import { HtmlHydrate } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { CandlestickBrowserApp } from './candlestick-browser-app'
 import './candlestick-browser-styles.css'

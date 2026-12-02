@@ -1,6 +1,6 @@
 /* @license Ramka Infinite Scroll example, adapted to Effect UI. MIT. Copyright (c) 2026 Artur Bień. */
-import { Command, Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import { Lightbox, LightboxEvent } from '../src/gallery/index.js'
 import { feedMedia } from './photo-media.js'
@@ -304,7 +304,7 @@ export const FeedExample = Html.component({
                                   )
                                   .children(`${g.index + 1} of ${items.length}`),
                                 h.div
-                                  .attrs({ 'aria-hidden': String(!model.loading) })
+                                  .attrs({ 'aria-hidden': !model.loading ? 'true' : 'false' })
                                   .class(
                                     `flex items-center gap-1.5 rounded-full bg-black/[0.05] px-2.5 py-1 text-[11px] font-medium text-neutral-600 transition-opacity ramka-dark:bg-white/[0.09] ramka-dark:text-neutral-300 ${model.loading ? 'opacity-100' : 'opacity-0'}`,
                                   )

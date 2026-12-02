@@ -1,5 +1,5 @@
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Breadcrumb, BreadcrumbCollapse } from '@effect-ui-visuals/fluid/breadcrumb'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { Select } from '@effect-ui-visuals/fluid/select'

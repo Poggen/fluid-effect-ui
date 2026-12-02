@@ -24,7 +24,8 @@ const sourceSha256 = 'd9cb461ecb524ed8032f517d02de26d5c3f2ac121f997255db361eb9ce
 const sourceUrl = `https://codeload.github.com/Saissaken/ui/tar.gz/${revision}`
 const coreVersion = '0.1.0-beta.20'
 const coreSha256 = '93f581743d62890f93fc809c6fc7d0f4bc8a5700ffe7b3126e3940ee3766574a'
-const version = `${coreVersion}-local.3c13229`
+const effectVersion = '4.2.0'
+const version = `${coreVersion}-local.3c13229.effect.${effectVersion}`
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const { values } = parseArgs({
   options: {
@@ -36,7 +37,8 @@ const { values } = parseArgs({
 const proof = path.join(root, '.audit/adapter-package')
 mkdirSync(proof, { recursive: true })
 const output = path.resolve(
-  values.output ?? path.join(root, 'effect-ui/sdk/ui-sdk-effect-3c13229.tgz'),
+  values.output ??
+    path.join(root, `effect-ui/sdk/ui-sdk-effect-3c13229-effect-${effectVersion}.tgz`),
 )
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
@@ -108,7 +110,6 @@ try {
   const packageDir = path.join(stage, 'packages/effect')
   const modules = path.join(packageDir, 'node_modules')
   mkdirSync(path.join(modules, '@ui-sdk/core'), { recursive: true })
-  mkdirSync(path.join(modules, '@effect'), { recursive: true })
   execFileSync('tar', [
     '-xzf',
     coreArchive,
@@ -116,11 +117,20 @@ try {
     path.join(modules, '@ui-sdk/core'),
     '--strip-components=1',
   ])
-  for (const dependency of ['effect', '@effect/ui']) {
-    symlinkSync(
-      realpathSync(path.join(root, 'node_modules', dependency)),
-      path.join(modules, dependency),
-      'dir',
+  const effect = realpathSync(path.join(root, 'node_modules/effect'))
+  if (
+    JSON.parse(readFileSync(path.join(effect, 'package.json'), 'utf8')).version !== effectVersion
+  ) {
+    throw new Error(`The adapter requires effect@${effectVersion}`)
+  }
+  symlinkSync(effect, path.join(modules, 'effect'), 'dir')
+  const source = path.join(packageDir, 'src')
+  for (const filename of readdirSync(source, { recursive: true })) {
+    if (!filename.endsWith('.ts')) continue
+    const file = path.join(source, filename)
+    writeFileSync(
+      file,
+      readFileSync(file, 'utf8').replace(/(['"])@effect\/ui(?=\/|\1)/gu, '$1effect/ui'),
     )
   }
   const tsrsVersion = JSON.parse(
@@ -188,7 +198,7 @@ try {
     ...original,
     version,
     ...original.publishConfig,
-    peerDependencies: { ...original.peerDependencies, '@ui-sdk/core': coreVersion },
+    peerDependencies: { '@ui-sdk/core': coreVersion, effect: effectVersion },
   }
   delete manifest.publishConfig
   delete manifest.devDependencies
@@ -207,16 +217,30 @@ try {
     coreVersion,
     coreSha256,
     compiler: `tsrs@${tsrsVersion}`,
-    qualifiedCohort: { effect: '4.1.6', '@effect/ui': '22128c656d2aa86ced33a2d28abe1e226de52bad' },
+    qualifiedCohort: { effect: effectVersion },
     modifications: [
-      'Local prerelease version and exact core peer',
+      'Local prerelease version and exact core and Effect peers',
+      'Use Effect 4.2 public UI imports',
       'TSRS emit; Node ESM relative extensions',
       'Published manifest, license and provenance; no upstream lifecycle scripts',
     ],
   }
   files.set('package.json', Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`))
   files.set('provenance.json', Buffer.from(`${JSON.stringify(provenance, null, 2)}\n`))
-  files.set('README.md', readFileSync(path.join(packageDir, 'README.md')))
+  files.set(
+    'README.md',
+    Buffer.from(
+      readFileSync(path.join(packageDir, 'README.md'), 'utf8')
+        .replace(
+          '@ui-sdk/core @effect/ui effect',
+          `@ui-sdk/core@${coreVersion} effect@${effectVersion}`,
+        )
+        .replace(
+          'It needs Effect 4 (`effect` 4.1.4 or later) and Effect UI (`@effect/ui`).',
+          `It needs Effect ${effectVersion}, which includes Effect UI.`,
+        ),
+    ),
+  )
   files.set('LICENSE', readFileSync(path.join(stage, 'LICENSE')))
   const payload = npmArchive(files)
   mkdirSync(path.dirname(output), { recursive: true })

@@ -1,6 +1,6 @@
 import { geoPath } from 'd3-geo'
 import type { GeoPermissibleObjects } from 'd3-geo'
-import type { View } from '@effect/ui'
+import type { View } from 'effect/ui'
 type Html = View.Node<never>
 import type { ChoroplethChartProps, ChoroplethContextValue, ChoroplethTooltipData } from './types'
 import type { State } from './host-contract'

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { HtmlServer } from '@effect/ui/html'
+import { HtmlServer } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { RoutingExamples } from './routing.js'
 

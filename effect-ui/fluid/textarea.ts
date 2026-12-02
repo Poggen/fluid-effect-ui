@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { shapeMap } from './lib/shape.js'
 import { sizeMap } from './lib/size.js'
 import { fontWeights } from './lib/font-weight.js'

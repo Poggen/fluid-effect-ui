@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import { Mount } from '@effect/ui'
+import { Mount } from 'effect/ui'
 import { Effect, Queue, Stream } from 'effect'
 import { hasModifier, matchesShortcut, parseShortcut } from './command-menu-shortcuts.js'
 const occurrences = new WeakMap<Document, Set<HTMLElement>>()

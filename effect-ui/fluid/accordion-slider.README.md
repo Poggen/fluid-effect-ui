@@ -1,6 +1,6 @@
 # Native Accordion, Slider and Checkbox Group cohort
 
-Pinned `@effect/ui` / `@effect/ui-kit` 22128c6 and Effect 4.1.6. Import the
+Use Effect 4.2.0. Import the
 modules directly plus `accordion.css`, `slider.css` and Fluid shared styles;
 compile the sources with Tailwind v4 in the consumer.
 

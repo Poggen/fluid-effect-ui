@@ -1,5 +1,5 @@
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { ClockTime, DatePicker, TimeRange } from '@effect-ui-visuals/fluid/date-picker'
 import { DateRange, RangeDatePicker } from '@effect-ui-visuals/fluid/range-date-picker'

@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 import { Button } from './button.js'
 import { Input } from './input.js'
 import { Message, type DataTableProps, type Model } from './data-table-state.js'

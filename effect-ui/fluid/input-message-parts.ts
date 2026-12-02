@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { InputMessageEvents, type MessageFile, type QueuedMessage } from './input-message-domain.js'
 import { nestedRadius, shapeMap, type ShapeVariant } from './lib/shape.js'
 import { sizeMap, type SizeVariant } from './lib/size.js'

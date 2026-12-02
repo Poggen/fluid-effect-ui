@@ -1,8 +1,8 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT. See NOTICE. */
-import { Field as NativeField } from '@effect/ui-kit'
-import type { FieldProps as NativeFieldProps } from '@effect/ui-kit/Field'
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { Field as NativeField } from 'effect/ui/kit'
+import type { FieldProps as NativeFieldProps } from 'effect/ui/kit/Field'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { fontWeights } from './lib/font-weight.js'
 import { cn } from './lib/utils.js'
 import { resolvePresentation, type Presentation } from './card-presentation.js'

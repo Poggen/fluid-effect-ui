@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { Component, Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Component, Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 const TextActions = {
@@ -165,7 +165,7 @@ export const DatePickerTextField = Html.component({
           type: 'text',
           role: p.props.insidePopup ? undefined : 'combobox',
           'aria-label': p.props.label,
-          'aria-expanded': p.props.insidePopup ? undefined : String(p.props.open),
+          'aria-expanded': p.props.insidePopup ? undefined : p.props.open ? 'true' : 'false',
           'aria-haspopup': p.props.insidePopup ? undefined : 'dialog',
           'aria-controls': p.props.open && !p.props.insidePopup ? p.props.portalId : undefined,
           autocomplete: 'off',

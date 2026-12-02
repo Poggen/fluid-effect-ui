@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import { Mount } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import {
   ColorPickerProps,
@@ -115,7 +115,7 @@ export const ColorPicker = Html.component({
         'data-reduced-motion': h.props.reducedMotion ?? 'user',
         role: 'group',
         'aria-label': h.props.label ?? 'Color picker',
-        'aria-disabled': String(h.props.disabled ?? false),
+        'aria-disabled': (h.props.disabled ?? false) ? 'true' : 'false',
       })
       .class(
         cn(

@@ -1,8 +1,8 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { Select as NativeSelect } from '@effect/ui-kit'
-import type { SelectProps, SelectEvents } from '@effect/ui-kit/Select'
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { Select as NativeSelect } from 'effect/ui/kit'
+import type { SelectProps, SelectEvents } from 'effect/ui/kit/Select'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { sizeMap } from './lib/size.js'
 import { shapeMap } from './lib/shape.js'
 import { cn } from './lib/utils.js'
@@ -20,8 +20,8 @@ import {
   type MenuPresentation,
 } from './native-menu.js'
 
-export { Select as SelectHeadless } from '@effect/ui-kit'
-export { SelectEvents, SelectProps } from '@effect/ui-kit/Select'
+export { Select as SelectHeadless } from 'effect/ui/kit'
+export { SelectEvents, SelectProps } from 'effect/ui/kit/Select'
 export type SelectOptions<Msg, R = never> = View.Child.Options<
   SelectProps,
   SelectEvents,

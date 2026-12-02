@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
-import { Scene, Locator } from '@effect/ui/testing'
-import { Html, HtmlServer } from '@effect/ui/html'
-import { UiSchema } from '@effect/ui'
+import { Scene, Locator } from 'effect/ui/testing'
+import { Html, HtmlServer } from 'effect/ui/html'
+import { UiSchema } from 'effect/ui'
 import { Effect, Option, Schema } from 'effect'
 import {
   InitializeTextareaDefault,

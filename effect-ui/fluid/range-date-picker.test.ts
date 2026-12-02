@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { HtmlServer } from '@effect/ui/html'
+import { HtmlServer } from 'effect/ui/html'
 import { DateTime, Effect } from 'effect'
 import { RangeDatePicker } from './range-date-picker.js'
 

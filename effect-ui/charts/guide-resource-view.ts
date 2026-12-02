@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 export interface GuideSvgNode {
   readonly tag: 'linearGradient' | 'stop' | 'pattern' | 'path' | 'mask' | 'rect' | 'g' | 'clipPath'
   readonly attributes: Readonly<Record<string, string | number>>

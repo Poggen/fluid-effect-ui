@@ -1,6 +1,6 @@
 /* @license Adapted from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { Combobox } from '@effect-ui-visuals/fluid/combobox'
 import { Schema } from 'effect'
@@ -56,8 +56,8 @@ const preset = makePlaygroundPreset({
   family: 'combobox',
   schema: Controls,
   defaults,
-  source: (config, appearance) => `import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+  source: (config, appearance) => `import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { Combobox } from '@effect-ui-visuals/fluid/combobox'

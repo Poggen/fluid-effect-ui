@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import type { Html } from '@effect/ui/html'
-import type { View } from '@effect/ui'
+import type { Html } from 'effect/ui/html'
+import type { View } from 'effect/ui'
 import { fontWeights } from './lib/font-weight.js'
 import { sizeMap, type SizeVariant } from './lib/size.js'
 import { shapeMap, type ShapeVariant } from './lib/shape.js'
@@ -48,14 +48,11 @@ export function BreadcrumbList<Msg, R = never>(
   h: Html.H<Msg>,
   props: BreadcrumbPartProps<Msg, R> = {},
 ) {
+  const size = sizeMap[props.size ?? 'default']
   return h.ol
     .attr('data-slot', 'breadcrumb-list')
     .class(
-      cn(
-        'flex min-w-0 flex-nowrap items-center text-muted-foreground',
-        sizeMap[props.size ?? 'default'].text,
-        props.className,
-      ),
+      cn('flex min-w-0 flex-nowrap items-center text-muted-foreground', size.text, props.className),
     )
     .children(props.children)
 }

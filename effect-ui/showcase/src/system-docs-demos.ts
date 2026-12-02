@@ -1,5 +1,5 @@
 /* @license Adapted from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { FluidHoverSpecimen } from './system-fluid-hover-demos'
 import { ScrollbarSpecimen } from './system-scrollbar-demos'
 import { RevealSpecimen } from './system-reveal-demo'

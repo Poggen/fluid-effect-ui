@@ -1,7 +1,7 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import { Html } from '@effect/ui/html'
-import { View } from '@effect/ui'
-import { Dialog } from '@effect/ui-kit'
+import { Html } from 'effect/ui/html'
+import { View } from 'effect/ui'
+import { Dialog } from 'effect/ui/kit'
 import {
   SidebarShellProps,
   SidebarShellModel,
@@ -88,7 +88,7 @@ export const SidebarOwner = Html.component({
         .attrs({
           type: 'button',
           'aria-label': 'Toggle sidebar',
-          'aria-expanded': String(m.mobile ? m.mobileOpen : m.open),
+          'aria-expanded': (m.mobile ? m.mobileOpen : m.open) ? 'true' : 'false',
           'aria-controls': m.mobile ? `${props.id}-mobile` : `${props.id}-desktop`,
           'data-sidebar': 'trigger',
           'data-sidebar-owner': props.id,
@@ -144,7 +144,7 @@ export const SidebarOwner = Html.component({
         .attrs({
           type: 'button',
           'aria-label': 'Peek sidebar',
-          'aria-expanded': String(m.peeking),
+          'aria-expanded': m.peeking ? 'true' : 'false',
           'aria-controls': `${props.id}-desktop`,
           'data-sidebar-peek-strip': '',
         })

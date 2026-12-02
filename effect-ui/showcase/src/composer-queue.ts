@@ -1,6 +1,6 @@
 /* @license Showcase composition adapted from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import type { Html } from '@effect/ui/html'
-import { Component, Mount } from '@effect/ui'
+import type { Html } from 'effect/ui/html'
+import { Component, Mount } from 'effect/ui'
 import type { MessageFile, QueuedMessage } from '@effect-ui-visuals/fluid/input-message'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import { nestedRadius, shapeMap } from '../../fluid/lib/shape'
@@ -150,7 +150,7 @@ export function floatingComposerQueue<Msg>(
         .attrs({
           type: 'button',
           'aria-controls': props.id,
-          'aria-expanded': String(props.expanded),
+          'aria-expanded': props.expanded ? 'true' : 'false',
           'aria-label': props.expanded ? 'Collapse queued messages' : 'Expand queued messages',
         })
         .class(

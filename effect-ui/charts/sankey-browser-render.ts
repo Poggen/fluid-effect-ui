@@ -1,4 +1,4 @@
-import { HtmlServer } from '@effect/ui/html'
+import { HtmlServer } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { SankeyBrowserApp } from './sankey-browser-app'
 const { html, state } = await Effect.runPromise(HtmlServer.renderToHtml(SankeyBrowserApp, {}))

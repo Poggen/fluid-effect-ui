@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html, BrowserHost } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html, BrowserHost } from 'effect/ui/html'
 import { Effect, Schema } from 'effect'
 import { CommandMenuFooter } from './command-menu-parts.js'
 import { CommandMenuDialog } from './command-menu-dialog.js'

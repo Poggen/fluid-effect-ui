@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { Html, HtmlServer } from '@effect/ui/html'
+import { Html, HtmlServer } from 'effect/ui/html'
 import { Effect, Schema } from 'effect'
 import { Window } from 'happy-dom'
 import { LegendBrowserApp } from './legend-browser-app'

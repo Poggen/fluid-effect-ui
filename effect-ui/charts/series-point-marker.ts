@@ -1,5 +1,5 @@
-import { Component, Mount } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { Component, Mount } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { Effect, Schema, Stream } from 'effect'
 
 export const SeriesPointMarkerProps = Schema.Struct({

@@ -1,5 +1,6 @@
 /* @license Ramka Effect UI port. MIT. Copyright (c) 2026 Artur Bień. */
 import { Option } from 'effect'
+import type { Html } from 'effect/ui/html'
 import type { Model } from './protocol.js'
 import { minZoom, maxZoom } from './state.js'
 import { resolveViewTransitionTiming } from '../morph/vt-timing.js'
@@ -68,7 +69,10 @@ export function galleryParts(
       role: 'dialog',
       ...direction,
       ...flag(model.open ? 'data-open' : 'data-closed', true),
-      ...(hidden ? { 'aria-hidden': 'true', inert: '' } : { 'aria-modal': 'true', tabindex: '-1' }),
+      'aria-hidden': hidden ? 'true' : undefined,
+      'aria-modal': hidden ? undefined : 'true',
+      inert: hidden ? '' : undefined,
+      tabindex: hidden ? undefined : '-1',
       'aria-label': labels.label,
       ...flag('data-pulling', pulling),
       ...flag('data-pull-snapping', pullSnapping),
@@ -76,7 +80,7 @@ export function galleryParts(
       ...flag('data-zooming', model.gestureZooming),
       ...flag('data-zoomed', zoomed),
       style: `--lightbox-pull-progress:${pullSnapping ? 0 : model.pullProgress};${zoomed ? `--lightbox-zoom-progress:${zoomProgress};` : ''}${Option.isSome(model.pullAnimation) ? `--lightbox-pull-snap-duration:${model.pullAnimation.value.duration}ms;--lightbox-pull-snap-easing:${model.pullAnimation.value.easing};` : ''}${hidden ? 'visibility:hidden;pointer-events:none;' : ''}`,
-    },
+    } satisfies Html.Attributes,
     backdrop: {
       'data-ramka-backdrop': '',
       'aria-hidden': 'true',
@@ -86,7 +90,7 @@ export function galleryParts(
       ...flag('data-pull-snapping', pullSnapping),
       ...action('close'),
       ...(hidden ? { style: 'visibility:hidden;pointer-events:none;' } : {}),
-    },
+    } satisfies Html.Attributes,
     close: control('data-ramka-close', 'close', false, labels.closeLabel ?? 'Close'),
     previous: control(
       'data-ramka-previous',
@@ -128,29 +132,34 @@ export function galleryParts(
       role: 'group',
       'aria-label': labels.carouselLabel,
       'aria-roledescription': 'carousel',
-    },
-    counter: { 'data-ramka-counter': '', 'aria-live': 'polite', 'aria-atomic': 'true' },
+    } satisfies Html.Attributes,
+    counter: {
+      'data-ramka-counter': '',
+      'aria-live': 'polite',
+      'aria-atomic': 'true',
+    } satisfies Html.Attributes,
     caption: {
       'data-ramka-caption': '',
       'aria-live': 'polite',
       'aria-atomic': 'true',
       ...flag('data-has-caption', model.items[model.index]?.caption !== undefined),
-    },
+    } satisfies Html.Attributes,
     thumbnailStrip: {
       'data-ramka-thumbnail-strip': '',
       ...flag('data-scrubbing', model.thumbnailScrubbing),
       ...flag('data-positioned', model.thumbnailPositioned),
     },
-    thumbnailGroup: (id = `${model.id}-thumbnail-group-0`, strip = false) => ({
-      'data-ramka-thumbnail-group': '',
-      'data-ramka-group-id': id,
-      ...flag('data-ramka-thumbnail-strip-track', strip),
-      ...flag('data-focus-within', model.focusedThumbnailGroup === id),
-      role: 'tablist',
-      'aria-orientation': 'horizontal',
-      ...direction,
-      'aria-label': labels.thumbnailsLabel ?? labels.carouselLabel,
-    }),
+    thumbnailGroup: (id = `${model.id}-thumbnail-group-0`, strip = false) =>
+      ({
+        'data-ramka-thumbnail-group': '',
+        'data-ramka-group-id': id,
+        ...flag('data-ramka-thumbnail-strip-track', strip),
+        ...flag('data-focus-within', model.focusedThumbnailGroup === id),
+        role: 'tablist',
+        'aria-orientation': 'horizontal',
+        ...direction,
+        'aria-label': labels.thumbnailsLabel ?? labels.carouselLabel,
+      }) satisfies Html.Attributes,
     trigger: (
       index: number,
       id = `${model.id}-trigger-${index}`,
@@ -171,7 +180,7 @@ export function galleryParts(
         'data-ramka-trigger': '',
         'data-index': String(index),
         'aria-haspopup': 'dialog',
-        'aria-expanded': String(model.open && id === model.triggerId),
+        'aria-expanded': model.open && id === model.triggerId ? 'true' : 'false',
         ...(model.open ? { 'aria-controls': `${model.id}-content` } : {}),
         ...flag('data-popup-open', model.open),
         ...flag('data-active', active),
@@ -193,22 +202,22 @@ export function galleryParts(
         ...action('open'),
         'data-ramka-index': String(index),
         'data-ramka-trigger-id': id,
-      }
+      } satisfies Html.Attributes
     },
     slide: (index: number) => ({ 'data-ramka-slide': '', 'data-index': String(index) }),
-    item: (index: number, label = `${index + 1} / ${model.items.length}`) => ({
-      id: `${model.id}-panel-${index}`,
-      'data-ramka-item': '',
-      'data-index': String(index),
-      ...flag('data-active', index === model.index),
-      ...flag('data-ssr-active', index === model.index && model.initialPaint),
-      ...(model.hasThumbnails
-        ? { role: 'tabpanel', 'aria-labelledby': `${model.id}-tab-${index}` }
-        : { role: 'group' }),
-      'aria-label': label,
-      'aria-hidden': String(index !== model.index),
-      inert: index !== model.index ? '' : undefined,
-    }),
+    item: (index: number, label = `${index + 1} / ${model.items.length}`) =>
+      ({
+        id: `${model.id}-panel-${index}`,
+        'data-ramka-item': '',
+        'data-index': String(index),
+        ...flag('data-active', index === model.index),
+        ...flag('data-ssr-active', index === model.index && model.initialPaint),
+        role: model.hasThumbnails ? 'tabpanel' : 'group',
+        'aria-labelledby': model.hasThumbnails ? `${model.id}-tab-${index}` : undefined,
+        'aria-label': label,
+        'aria-hidden': index !== model.index ? 'true' : 'false',
+        inert: index !== model.index ? '' : undefined,
+      }) satisfies Html.Attributes,
     itemVisible: (
       index: number,
       preload = model.options.preload === 'all' ? Infinity : (model.options.preload ?? 1),
@@ -255,20 +264,21 @@ export function galleryParts(
       'data-lightbox-transform': '',
       style: `transform:scale(${index === model.index ? model.zoom : Math.max(0.1, model.items[index]?.zoom?.minZoom ?? model.options.minZoom ?? 1)}) translate(${index === model.index ? model.x : 0}px, ${index === model.index ? model.y : 0}px);will-change:${index === model.index ? 'transform' : 'auto'};`,
     }),
-    thumbnail: (index: number, label = `${index + 1} / ${model.items.length}`) => ({
-      type: 'button',
-      role: 'tab',
-      id: `${model.id}-tab-${index}`,
-      'data-ramka-thumbnail': '',
-      'data-index': String(index),
-      ...flag('data-active', index === model.index),
-      'aria-controls': `${model.id}-panel-${index}`,
-      'aria-selected': String(index === model.index),
-      tabindex: String(index === model.index ? 0 : -1),
-      'aria-label': label,
-      ...action('navigate'),
-      'data-ramka-index': String(index),
-      'data-ramka-source': 'thumbnail',
-    }),
+    thumbnail: (index: number, label = `${index + 1} / ${model.items.length}`) =>
+      ({
+        type: 'button',
+        role: 'tab',
+        id: `${model.id}-tab-${index}`,
+        'data-ramka-thumbnail': '',
+        'data-index': String(index),
+        ...flag('data-active', index === model.index),
+        'aria-controls': `${model.id}-panel-${index}`,
+        'aria-selected': index === model.index ? 'true' : 'false',
+        tabindex: String(index === model.index ? 0 : -1),
+        'aria-label': label,
+        ...action('navigate'),
+        'data-ramka-index': String(index),
+        'data-ramka-source': 'thumbnail',
+      }) satisfies Html.Attributes,
   }
 }

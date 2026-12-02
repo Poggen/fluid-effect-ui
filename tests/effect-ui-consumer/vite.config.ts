@@ -12,5 +12,5 @@ export default defineConfig({
       },
     },
   ],
-  resolve: { dedupe: ['effect', '@effect/ui'] },
+  resolve: { dedupe: ['effect'] },
 })

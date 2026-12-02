@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Subscription, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { BrushRange, ChartBrush } from '@effect-ui-visuals/charts/brush'
 import { LiveLineChart, LiveLinePoint } from '@effect-ui-visuals/charts/live-line'
 import { SunburstChart } from '@effect-ui-visuals/charts/sunburst'

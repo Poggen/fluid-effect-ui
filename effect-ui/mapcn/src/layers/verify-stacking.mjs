@@ -11,8 +11,8 @@ const output = resolve(process.argv[2] ?? join(packageRoot, '.verification/layer
 await mkdir(output, { recursive: true })
 
 const fixture = `
-import { Component, Mount, UiSchema } from '@effect/ui'
-import { Html, BrowserHost } from '@effect/ui/html'
+import { Component, Mount, UiSchema } from 'effect/ui'
+import { Html, BrowserHost } from 'effect/ui/html'
 import { Effect, Layer, Schema } from 'effect'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { Map, provideMap } from '/src/map.ts'

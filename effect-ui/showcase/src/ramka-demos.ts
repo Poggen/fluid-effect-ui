@@ -1,5 +1,5 @@
-import { Command, Component, Router, Subscription, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, Component, Router, Subscription, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { CodeBlock } from './highlighted-code'
 import { Tabs } from '@effect-ui-visuals/fluid/tabs'
 import { Effect, Schema, Stream } from 'effect'

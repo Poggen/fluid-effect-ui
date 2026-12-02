@@ -1,6 +1,6 @@
 export { Band, BandStroke, Weekends, Deadline, TrendLine, GuidePattern } from './guide-props'
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import { mountTimeSeries } from './engine.js'
 import { TimeSeriesProps, TimeSeriesFact, TimeSeriesSelection } from './time-series-props'

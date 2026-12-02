@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
+import { observePopupPageErrors } from './popup-page-errors.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
 const { chromium, webkit, expect } = require('@playwright/test')
@@ -11,24 +12,39 @@ for (const [name, launch, options] of [
 ]) {
   const browser = await launch.launch(options)
   try {
-    const page = await browser.newPage({
+    const context = await browser.newContext({
       reducedMotion: 'reduce',
       viewport: { width: 1440, height: 1000 },
     })
+    const page = await context.newPage()
     const errors = []
-    page.on('pageerror', (error) => errors.push([page.url(), error.message]))
-    page.on('console', (message) => {
-      if (message.type() === 'error' && !message.text().includes('favicon'))
-        errors.push([page.url(), message.text()])
-    })
+    const observeConsoleErrors = (target) => {
+      target.on('console', (message) => {
+        if (message.type() === 'error' && !message.text().includes('favicon'))
+          errors.push([target.url(), message.text()])
+      })
+    }
+    const observeErrors = (target) => {
+      target.on('pageerror', (error) => errors.push([target.url(), error.message]))
+      observeConsoleErrors(target)
+    }
+    observeErrors(page)
     await page.goto(new URL('/components/switch', origin).href)
     await page.locator('#app[data-adopted]').waitFor()
-    const surfaces = await page
-      .getByRole('complementary', { name: 'Documentation navigation' })
+    const navigation = page.getByRole('complementary', { name: 'Documentation navigation' })
+    const start = navigation.getByRole('navigation', { name: 'Start', exact: true })
+    const mapcn = navigation.getByRole('navigation', { name: 'Mapcn', exact: true })
+    await expect(start.getByRole('link')).toHaveCount(4)
+    await expect(mapcn.getByRole('link')).toHaveCount(11)
+    const mapLink = mapcn.getByRole('link', { name: 'Map', exact: true })
+    await expect(mapLink).toHaveAttribute('href', '/mapcn/map')
+    const surfaces = await navigation
       .getByRole('navigation')
       .getByRole('link')
       .evaluateAll((links) =>
-        links.map((link) => ({ href: link.getAttribute('href'), name: link.innerText })),
+        links
+          .filter((link) => !link.relList.contains('external'))
+          .map((link) => ({ href: link.getAttribute('href'), name: link.innerText })),
       )
     for (const { href, name } of surfaces) {
       const response = await fetch(new URL(href, origin))
@@ -102,7 +118,7 @@ for (const [name, launch, options] of [
     await trigger.click()
     await page
       .getByRole('dialog', { name: 'Create teamspace' })
-      .locator('[data-fluid-dialog-panel]')
+      .and(page.locator('[data-fluid-dialog-panel]'))
       .waitFor()
     await page.keyboard.press('Escape')
     await page.locator('[data-fluid-dialog-panel]').waitFor({ state: 'hidden' })
@@ -126,31 +142,60 @@ for (const [name, launch, options] of [
     const hydrated = []
     const retained = []
     const apiReferences = []
+    let resizeObserverWarnings = 0
     for (const { href, name } of surfaces) {
       const url = new URL(href, origin)
-      await page.goto(url.href)
-      await page.locator('#app[data-adopted]').waitFor()
-      if (url.pathname.startsWith('/components/') || url.pathname.startsWith('/charts/')) {
+      // WebKit can report glyph requests canceled by a later hard navigation as page errors.
+      const isMap = url.pathname.startsWith('/mapcn/')
+      const isGallery = url.pathname === '/'
+      const routePage = isMap || isGallery ? await context.newPage() : page
+      const checkGalleryErrors = isGallery ? await observePopupPageErrors(routePage) : undefined
+      if (isMap) observeErrors(routePage)
+      if (isGallery) observeConsoleErrors(routePage)
+      await routePage.goto(url.href)
+      await routePage.locator('#app[data-adopted]').waitFor()
+      if (/^\/(components|charts|mapcn)\//u.test(url.pathname)) {
         assert.equal(
-          (await page.locator('main section[aria-labelledby^="specimen-"]').count()) > 0,
+          (await routePage.locator('main section[aria-labelledby^="specimen-"]').count()) > 0,
           true,
           url.pathname + ' keeps documentation visible through adoption',
         )
       }
-      if (/^\/(components|charts|ramka)\//u.test(url.pathname)) {
-        const reference = page.getByRole('region', { name: 'API Reference', exact: true })
+      if (/^\/(components|charts|ramka|mapcn)\//u.test(url.pathname)) {
+        const reference = routePage.getByRole('region', { name: 'API Reference', exact: true })
         const table = reference.getByRole('table').first()
         await expect(table.getByRole('columnheader', { name: 'Type', exact: true })).toBeVisible()
         await expect(
           table.getByRole('columnheader', { name: 'Default', exact: true }),
         ).toBeVisible()
         await expect(table.getByRole('rowheader').first()).toBeVisible()
+        if (/^\/mapcn\/(?!map$)/u.test(url.pathname)) {
+          await expect(
+            table.getByRole('rowheader', { name: 'props.theme', exact: true }),
+          ).toBeVisible()
+          await expect(
+            table.getByRole('rowheader', { name: 'props.workerUrl', exact: true }),
+          ).toBeVisible()
+        }
         apiReferences.push(url.pathname)
       }
-      await page.waitForFunction((title) => document.title === title, name + ' · Effect UI Visuals')
-      if (url.pathname !== '/') await page.locator('main h1').first().waitFor()
+      await routePage.waitForFunction(
+        (title) => document.title === title,
+        name + ' · Effect UI Visuals',
+      )
+      if (url.pathname !== '/') await routePage.locator('main h1').first().waitFor()
       hydrated.push(url.pathname)
+      if (isMap) {
+        await routePage.close()
+        continue
+      }
       if (url.pathname === '/installation') {
+        const setup = page.getByRole('link', { name: 'Example package.json' })
+        const setupHref = await setup.getAttribute('href')
+        assert.ok(setupHref)
+        const setupResponse = await fetch(setupHref)
+        assert.equal(setupResponse.status, 200)
+        assert.equal((await setupResponse.json()).dependencies.effect, '4.2.0')
         const command = await page.locator('#install-effect-ui code').textContent()
         const items = command.match(/https?:\/\/[^\s]+\.json/gu) ?? []
         assert.equal(items.length, 3, 'Installation exposes all three source registry items')
@@ -162,8 +207,8 @@ for (const [name, launch, options] of [
           assert.equal(new URL(item).pathname.split('/').at(-2), registry.meta.cohort)
         }
       }
-      if (url.pathname === '/') {
-        const gallery = page.getByRole('region', { name: 'Interactive component gallery' })
+      if (checkGalleryErrors) {
+        const gallery = routePage.getByRole('region', { name: 'Interactive component gallery' })
         const notifications = gallery.getByRole('switch', { name: 'Notifications' })
         const componentPaths = surfaces
           .map(({ href }) => new URL(href, origin).pathname)
@@ -201,11 +246,14 @@ for (const [name, launch, options] of [
         await lightbox.scrollIntoViewIfNeeded()
         const photo = lightbox.getByRole('button', { name: 'Photo 1' })
         await photo.click()
-        const viewer = page.getByRole('dialog', { name: 'Showcase photos' })
+        const viewer = routePage.getByRole('dialog', { name: 'Showcase photos' })
         await expect(viewer).toBeVisible()
-        await page.keyboard.press('Escape')
+        await routePage.keyboard.press('Escape')
         await expect(viewer).toBeHidden()
         await expect(photo).toBeFocused()
+        resizeObserverWarnings = await checkGalleryErrors()
+        await routePage.close()
+        continue
       }
       if (url.pathname === '/surfaces') {
         const specimen = page.locator('[data-surface-specimen="elevated"]')
@@ -253,6 +301,20 @@ for (const [name, launch, options] of [
       await before.dispose()
       retained.push(url.pathname)
     }
+    await page.goto(new URL('/components/badge?shape=pill&size=compact', origin).href)
+    await page.locator('#app[data-adopted]').waitFor()
+    await page.evaluate(() => (window.__showcaseRouterProbe = 'same root'))
+    await mapLink.click()
+    await expect(page).toHaveURL(/\/mapcn\/map\?.*shape=pill/u)
+    await expect(page.getByRole('heading', { name: 'Map', exact: true })).toBeVisible()
+    assert.equal(await page.evaluate(() => window.__showcaseRouterProbe), 'same root')
+    await expect(mapLink).toHaveAttribute('aria-current', 'page')
+    const specimen = page.getByRole('region', { name: 'Basic', exact: true })
+    await expect(specimen.locator('[data-mapcn-root]')).toBeVisible()
+    await specimen.getByRole('tab', { name: 'Code', exact: true }).click()
+    await expect(specimen.getByRole('tabpanel', { name: 'Code', exact: true })).toContainText(
+      'provideMap',
+    )
     assert.deepEqual(errors, [])
     console.log(
       JSON.stringify({
@@ -266,6 +328,8 @@ for (const [name, launch, options] of [
         controlledInput: true,
         switch: true,
         nativeDialog: true,
+        mapcnNavigation: true,
+        resizeObserverWarnings,
         errors,
       }),
     )

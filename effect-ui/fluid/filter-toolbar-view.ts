@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism f8014098. MIT. See NOTICE. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { Select } from './select.js'
 import { Dropdown } from './dropdown.js'
@@ -62,7 +62,7 @@ export function filterControls(h: Html.H<Message>, props: ToolbarProps, model: M
       disabled: props.disabled === true,
       onPress: Message.Toggled(),
       children: [icons ? toolbarIcon(h, 'filters') : `Filters (${filters.length})`],
-    }).attr('aria-expanded', String(!model.hidden))
+    }).attr('aria-expanded', !model.hidden ? 'true' : 'false')
     return h.div.class('flex items-center gap-2').children(
       icons
         ? TriggerTooltip(h, {

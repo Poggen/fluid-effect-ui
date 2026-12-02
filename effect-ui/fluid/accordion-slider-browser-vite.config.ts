@@ -3,6 +3,6 @@ import tailwindcss from '@tailwindcss/postcss'
 export default defineConfig({
   root: import.meta.dirname,
   css: { postcss: { plugins: [tailwindcss()] } },
-  resolve: { dedupe: ['effect', '@effect/ui'] },
+  resolve: { dedupe: ['effect'] },
   server: { host: '127.0.0.1', port: 5417, strictPort: true, fs: { allow: ['../..'] } },
 })

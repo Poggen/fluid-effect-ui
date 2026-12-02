@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { cn, hasLegendMaximum, legendProgressState } from './legend-engine.js'
 import type { LegendItemContextValue } from './legend-engine.js'
 
@@ -185,7 +185,11 @@ export function LegendItemComponent<M, R = never>(
       'data-bkm-legend-index': String(context.index),
       'data-hovered': context.isHovered ? '' : undefined,
     })
-    .on('mouseenter', messages.pointer(context.index))
-    .on('mouseleave', messages.pointer(null))
+    .on('pointerenter', ({ pointerType }) =>
+      pointerType === 'touch' ? undefined : messages.pointer(context.index),
+    )
+    .on('pointerleave', ({ pointerType }) =>
+      pointerType === 'touch' ? undefined : messages.pointer(null),
+    )
     .children(props.children)
 }

@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import { Component, Mount } from '@effect/ui'
+import { Component, Mount } from 'effect/ui'
 import { Effect, Schema, Stream } from 'effect'
 
 /** Hover is presentation only. Pointer geometry reads happen on demand after scrolling/resizing. */

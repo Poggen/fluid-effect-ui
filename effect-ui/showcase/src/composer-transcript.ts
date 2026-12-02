@@ -1,5 +1,5 @@
 /* @license Showcase fixtures adapted from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { Mount } from '@effect/ui'
+import { Mount } from 'effect/ui'
 import { MessageFile, type QueuedMessage } from '@effect-ui-visuals/fluid/input-message'
 import { Effect, Queue, Schema, Stream } from 'effect'
 

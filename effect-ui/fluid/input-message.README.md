@@ -1,6 +1,6 @@
 # InputMessage: verified native subset
 
-Effect UI / UI Kit commit `22128c6`, Effect `4.1.6`. This cohort supplies the textarea/send composer and explicit owner boundaries. It does **not** claim complete checked Foldkit or upstream parity.
+Use Effect 4.2.0. This cohort supplies the textarea/send composer and explicit owner boundaries. It does **not** claim complete checked Foldkit or upstream parity.
 
 ```ts
 import { InputMessage } from './input-message.js'

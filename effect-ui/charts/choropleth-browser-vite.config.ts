@@ -9,7 +9,7 @@ export default defineConfig({
     },
   },
   css: { postcss: { plugins: [tailwindcss()] } },
-  resolve: { dedupe: ['effect', '@effect/ui'] },
+  resolve: { dedupe: ['effect'] },
   server: {
     host: '127.0.0.1',
     port: 5437,

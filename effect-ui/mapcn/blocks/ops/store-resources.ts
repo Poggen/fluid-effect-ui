@@ -1,5 +1,5 @@
 /* @license Mapcn Effect UI port. MIT. See ../../LICENSE. */
-import { Component, Mount } from '@effect/ui'
+import { Component, Mount } from 'effect/ui'
 import { Effect, Schema, Stream } from 'effect'
 
 /** Selection owns only DOM presentation; the parent owns the selected store. */

@@ -1,6 +1,6 @@
 import { guideResourceView } from './guide-resource-view'
 import { plotStyle, squarePatternId } from './plot-viewport'
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 import { cartesianFrame, cartesianSquareGradients } from './bar-composed-engine.js'
 import { serverScene } from './server-scene'
 import { Schema } from 'effect'

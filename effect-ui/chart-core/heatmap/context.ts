@@ -189,7 +189,7 @@ export function HeatmapProvider({
   children,
 }: {
   readonly value: HeatmapContextValue
-  readonly children: (value: HeatmapContextValue) => import('@effect/ui').View.Node<never>
+  readonly children: (value: HeatmapContextValue) => import('effect/ui').View.Node<never>
 }) {
   return children(value)
 }

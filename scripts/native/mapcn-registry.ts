@@ -15,27 +15,17 @@ import {
   adapterFile,
   adapterCoreIntegrity,
   adapterSha256,
+  effectIntegrity,
   effectVersion,
   installDirectory,
-  kitIntegrity,
-  kitPatch,
-  kitPatchSha256,
-  kitSnapshot,
-  uiSnapshot,
+  registryPath,
 } from './registry'
 
 const project = fileURLToPath(new URL('../..', import.meta.url))
 const source = join(project, 'effect-ui/mapcn')
 const targetRoot = join(installDirectory, 'mapcn')
 const title = 'Mapcn for Effect UI'
-const fluidRegistry = 'https://fluid-effect-ui.vercel.app/r/effect-ui/0.1.0-effect-ui-preview.52/'
-const external = new Set([
-  'effect',
-  '@effect/ui',
-  '@effect/ui-kit',
-  '@ui-sdk/core',
-  '@ui-sdk/effect',
-])
+const external = new Set(['effect', '@ui-sdk/core', '@ui-sdk/effect'])
 const JsonManifest = Schema.Struct({
   exports: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
@@ -48,11 +38,7 @@ const packageName = (value: string) =>
   value.startsWith('@') ? value.split('/').slice(0, 2).join('/') : (value.split('/')[0] ?? value)
 const sdkContract = {
   effect: effectVersion,
-  uiSnapshot,
-  kitSnapshot,
-  kitIntegrity,
-  kitPatch,
-  kitPatchSha256,
+  effectIntegrity,
   adapterFile,
   adapterSha256,
   adapterCoreIntegrity,
@@ -64,7 +50,11 @@ const familyPath = (family: 'fluid' | 'charts', entry: string) => {
   return join(installDirectory, family, file.endsWith('.ts') ? file.slice(0, -3) + '.js' : file)
 }
 
-const packageFiles = (roots: ReadonlyArray<string>, core: ReadonlySet<string>) => {
+const packageFiles = (
+  roots: ReadonlyArray<string>,
+  core: ReadonlySet<string>,
+  fluidRegistry: URL,
+) => {
   const files = new Map<string, string>()
   const registryDependencies = new Set<string>()
   const dependencies = new Set<string>()
@@ -90,7 +80,7 @@ const packageFiles = (roots: ReadonlyArray<string>, core: ReadonlySet<string>) =
         const family = ref.value.startsWith('@effect-ui-visuals/fluid/') ? 'fluid' : 'charts'
         const entry = './' + ref.value.slice(('@effect-ui-visuals/' + family + '/').length)
         const installed = relative(dirname(installedTarget), familyPath(family, entry))
-        registryDependencies.add(fluidRegistry + family + '.json')
+        registryDependencies.add(new URL(family + '.json', fluidRegistry).href)
         if (file.endsWith('.css'))
           throw new Error('Import host Fluid or chart styles in the app entry')
         content = content.slice(0, ref.start) + installed + content.slice(ref.end)
@@ -123,18 +113,24 @@ const packageFiles = (roots: ReadonlyArray<string>, core: ReadonlySet<string>) =
   }
 }
 
-export function buildMapcnRegistry(output: string) {
+export function buildMapcnRegistry(
+  output: string,
+  origin = process.env.VITE_REGISTRY_ORIGIN ?? 'http://127.0.0.1:5399',
+) {
   const destination = join(output, mapcnRegistryPath)
+  const fluidRegistry = new URL(registryPath + '/', origin)
   mkdirSync(destination, { recursive: true })
   const write = (name: string, value: unknown) => {
     const bytes = JSON.stringify(value, null, 2) + '\n'
     writeFileSync(join(destination, name + '.json'), bytes)
     return createHash('sha256').update(bytes).digest('hex')
   }
-  const core = packageFiles(['src/index.ts', 'src/styles.css', 'LICENSE'], new Set())
+  const core = packageFiles(['src/index.ts', 'src/styles.css', 'LICENSE'], new Set(), fluidRegistry)
   const items = mapcnEntries.map((entry) => {
     const { sourceFiles, ...itemFiles } =
-      entry.id === 'map' ? core : packageFiles(['blocks/' + entry.id + '.ts'], core.sourceFiles)
+      entry.id === 'map'
+        ? core
+        : packageFiles(['blocks/' + entry.id + '.ts'], core.sourceFiles, fluidRegistry)
     if (entry.id !== 'map' && !itemFiles.registryDependencies.includes(mapcnNamespace + '/map')) {
       throw new Error('Mapcn block must depend on its core item: ' + entry.id)
     }

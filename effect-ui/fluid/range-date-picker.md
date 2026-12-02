@@ -1,6 +1,6 @@
 # Native range date picker
 
-Native `@effect/ui` + `@effect/ui-kit` `22128c656d2aa86ced33a2d28abe1e226de52bad`, Effect `4.1.6`.
+Use Effect 4.2.0.
 
 ```ts
 RangeDatePicker(h, {

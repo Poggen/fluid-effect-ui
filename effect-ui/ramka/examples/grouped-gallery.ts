@@ -1,6 +1,6 @@
 /* @license Ramka example gallery chrome, adapted to Effect UI. MIT. Copyright (c) 2026 Artur Bień. */
-import { Command, Component, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, Component, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Schema } from 'effect'
 import { Lightbox, LightboxEvent, LightboxItem, environmentLayer } from '../src/gallery/index.js'
 import { lightboxChromeButton } from './chrome-classes.js'
@@ -35,7 +35,7 @@ export function groupedTrigger(
           'data-crossfade': 'both',
           'data-ramka-overflow-item-ids': overflowIds.map((id) => JSON.stringify(id)).join('\n'),
         }),
-  }
+  } satisfies Html.Attributes
 }
 
 function albumGallery(id: string) {

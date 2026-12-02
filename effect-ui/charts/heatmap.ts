@@ -1,5 +1,5 @@
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import { HeatmapChartProps, HeatmapLevel } from './heatmap-props'
 import { mountHeatmap, heatmapScene } from './heatmap-engine.js'
@@ -112,8 +112,12 @@ export function HeatmapLegend<Msg>(h: Html.H<Msg>, options: LegendOptions<Msg>) 
               options.highlightedLevel === level ? 'scale-125' : '',
             )
             .style({ backgroundColor: `var(--chart-scale-0${level + 1})` })
-            .on('mouseenter', options.onHighlight(level))
-            .on('mouseleave', options.onHighlight(null))
+            .on('pointerenter', ({ pointerType }) =>
+              pointerType === 'touch' ? undefined : options.onHighlight(level),
+            )
+            .on('pointerleave', ({ pointerType }) =>
+              pointerType === 'touch' ? undefined : options.onHighlight(null),
+            )
             .on('focus', options.onHighlight(level))
             .on('blur', options.onHighlight(null)),
         ),

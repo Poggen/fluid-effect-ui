@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import type { Html } from '@effect/ui/html'
-import type { View } from '@effect/ui'
+import type { Html } from 'effect/ui/html'
+import type { View } from 'effect/ui'
 import { fontWeights } from './lib/font-weight.js'
 import { sizeMap } from './lib/size.js'
 import { cn } from './lib/utils.js'
@@ -18,12 +18,13 @@ export interface TableRowProps<Msg, R = never> extends TablePartProps<Msg, R> {
   readonly keepRule?: boolean
 }
 export function Table<Msg, R = never>(h: Html.H<Msg>, props: TablePartProps<Msg, R>) {
+  const size = sizeMap[props.size ?? 'default']
   return h.table
     .class(
       cn(
         'w-full border-separate border-spacing-0',
         props.size === 'compact' ? '[--table-cell-py:5px]' : '[--table-cell-py:--spacing(2)]',
-        sizeMap[props.size ?? 'default'].text,
+        size.text,
         props.className,
       ),
     )
@@ -51,7 +52,10 @@ export function TableRow<Msg, R = never>(h: Html.H<Msg>, props: TableRowProps<Ms
       ),
     )
     .style({ fontVariationSettings: body ? fontWeights.normal : fontWeights.semibold })
-    .attr('aria-selected', props.selected === undefined ? undefined : String(props.selected))
+    .attr(
+      'aria-selected',
+      props.selected === undefined ? undefined : props.selected ? 'true' : 'false',
+    )
     .children(props.children)
 }
 export function TableHead<Msg, R = never>(

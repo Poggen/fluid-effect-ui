@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { Component, Mount } from '@effect/ui'
+import { Component, Mount } from 'effect/ui'
 import { Effect, Schema } from 'effect'
 import type { ShapeVariant } from './lib/shape.js'
 import type { SizeVariant } from './lib/size.js'

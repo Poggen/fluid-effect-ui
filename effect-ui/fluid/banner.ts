@@ -1,7 +1,7 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import { Mount, UiSchema } from '@effect/ui'
-import type { View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import type { View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { AnimateBanner } from './banner-motion.js'
 import { resolvePresentation, type Presentation } from './card-presentation.js'
@@ -66,7 +66,7 @@ export type BannerOptions<Msg, R = never> = View.Child.Options<
     readonly icon?: View.Content<Msg, R>
     readonly dismissible?: boolean
     readonly dismissLabel?: string
-    readonly role?: string
+    readonly role?: Html.AriaRole
     readonly labelledBy?: string
     readonly describedBy?: string
     readonly className?: string

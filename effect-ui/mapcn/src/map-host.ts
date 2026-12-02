@@ -1,4 +1,4 @@
-import { Mount, UiSchema } from '@effect/ui'
+import { Mount, UiSchema } from 'effect/ui'
 import { Effect, Queue, Schema, Stream, SubscriptionRef } from 'effect'
 import type * as MapLibre from 'maplibre-gl'
 import {

@@ -1,6 +1,6 @@
 /* @license Derived from mapcn. MIT. See ../LICENSE. */
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { Card, CardContent, CardHeader, CardTitle } from '@effect-ui-visuals/fluid/card'
 import { Map, MapPresentation, provideMap } from '../src/map.js'

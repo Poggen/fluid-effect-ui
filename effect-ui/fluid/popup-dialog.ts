@@ -1,17 +1,15 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { Dialog as NativeDialog } from '@effect/ui-kit'
-import type { DialogProps as NativeDialogProps, DialogEvents } from '@effect/ui-kit/Dialog'
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { Dialog as NativeDialog } from 'effect/ui/kit'
+import type { DialogProps as NativeDialogProps, DialogEvents } from 'effect/ui/kit/Dialog'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { shapeMap, type ShapeVariant } from './lib/shape.js'
 import { cn } from './lib/utils.js'
 import { typeClass, type TypeScaleVariant } from './lib/type-scale.js'
 import { fontWeights } from './lib/font-weight.js'
 import { Button, type ButtonProps } from './button.js'
-import { MakeModalBackgroundInert } from './modal-background.js'
 
-export { DialogEvents } from '@effect/ui-kit/Dialog'
-export { MakeModalBackgroundInert } from './modal-background.js'
+export { DialogEvents } from 'effect/ui/kit/Dialog'
 export type DialogParts = Parameters<Parameters<typeof NativeDialog>[1]['view']>[0]
 export interface DialogPresentation {
   readonly size?: 'sm' | 'lg' | 'xl'
@@ -56,7 +54,6 @@ export function Dialog<Msg, R = never>(h: Html.H<Msg>, options: DialogOptions<Ms
   const compact = options.density === 'compact'
   const position = options.position ?? 'center'
   const size = options.size ?? 'sm'
-  const modal = options.props.topLayer !== false && (options.props.modal ?? true) === true
   const motion =
     options.reducedMotion === 'always'
       ? 'transition-none'
@@ -90,7 +87,7 @@ export function Dialog<Msg, R = never>(h: Html.H<Msg>, options: DialogOptions<Ms
             }),
           ),
         parts
-          .portal(modal && parts.open ? h.dialog.onMount(MakeModalBackgroundInert({})) : h.dialog)
+          .portal(h.div)
           ?.attr('data-fluid-dialog', '')
           .children(
             parts

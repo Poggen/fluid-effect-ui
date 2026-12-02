@@ -1,5 +1,5 @@
-import { Component, Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Component, Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import { Doc } from './example-catalog'
 import { Appearance } from './preferences'

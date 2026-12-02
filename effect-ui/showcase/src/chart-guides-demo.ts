@@ -1,6 +1,6 @@
 /* @license Bklit chart guide demos, MIT. Sources in effect-ui/charts/NOTICE. */
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import {
   BarChart,
   ComposedChart,

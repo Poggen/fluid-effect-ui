@@ -1,4 +1,4 @@
-import { HtmlHydrate } from '@effect/ui/html'
+import { HtmlHydrate } from 'effect/ui/html'
 import { createInputCopyLayer } from '@effect-ui-visuals/fluid/input-copy'
 import { Effect, Schema } from 'effect'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'

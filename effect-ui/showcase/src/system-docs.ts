@@ -1,5 +1,5 @@
 /* @license Adapted from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. */
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { Appearance } from './preferences'
 import { narrative } from './system-docs-narrative'

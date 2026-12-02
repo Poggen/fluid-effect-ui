@@ -1,4 +1,4 @@
-import { Component, Mount } from '@effect/ui'
+import { Component, Mount } from 'effect/ui'
 import { Effect, Schema, Stream } from 'effect'
 import { animateSingleValue, animateTarget, HTMLVisualElement, motionValue } from 'motion-dom'
 import type { AnimationPlaybackControlsWithThen, MotionNodeOptions } from 'motion-dom'

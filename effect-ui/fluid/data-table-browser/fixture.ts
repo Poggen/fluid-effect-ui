@@ -1,6 +1,6 @@
 import { GestureLifetime } from './gesture-fixture.js'
-import { Route, UiSchema } from '@effect/ui'
-import { BrowserHost, BrowserRouter, Html } from '@effect/ui/html'
+import { Route, UiSchema } from 'effect/ui'
+import { BrowserHost, BrowserRouter, Html } from 'effect/ui/html'
 import { Effect, Layer, Schema } from 'effect'
 import { DataTable, Filters, Sorting } from '../data-table.js'
 import { createInputCopyLayer } from '../input-copy.js'

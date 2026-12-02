@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import type { Html } from '@effect/ui/html'
-import type { View } from '@effect/ui'
+import type { Html } from 'effect/ui/html'
+import type { View } from 'effect/ui'
 import { generateLinearEasing, spring } from 'motion-dom'
 import { SidebarOwner, SidebarShellProps } from './sidebar-owner.js'
 import { cn } from './lib/utils.js'
@@ -141,7 +141,7 @@ export function SidebarShell<Msg, R = never>(h: Html.H<Msg>, p: SidebarShellOpti
               ),
             )
             .children(p.inset(parts)),
-          parts.dialog.portal(h.dialog)?.children(
+          parts.dialog.portal(h.div)?.children(
             parts.dialog
               .backdrop(h.div)
               ?.class(

@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism f8014098. MIT. See NOTICE. */
-import { Subscription } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Subscription } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Stream } from 'effect'
 import {
   FilterToolbarEvents,

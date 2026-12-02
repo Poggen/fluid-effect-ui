@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { pagination } from '@ui-sdk/core/pagination'
 import { createParts } from '@ui-sdk/effect/primitive'
 import { Button } from './button.js'

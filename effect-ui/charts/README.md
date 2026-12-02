@@ -1,6 +1,6 @@
 # Effect UI chart cohort
 
-Use Effect `4.1.6` and the Effect UI source snapshot `22128c656d2aa86ced33a2d28abe1e226de52bad`. Import `styles.css` and `renderer.css` through Tailwind. In the workspace, `index.ts` and the individual package exports provide native chart components. The installable source includes the corresponding generated renderer and declaration files.
+Use Effect `4.2.0`, which includes Effect UI. Import `styles.css` and `renderer.css` through Tailwind. In the workspace, `index.ts` and the individual package exports provide native chart components. The installable source includes the corresponding generated renderer and declaration files.
 
 Keep a stable component key and chart ID across data, size and Ramka maximization changes. Each renderer lives in a scoped Effect UI mount. Components that emit selection, hover or gesture facts map those events at the caller. ChartStatFlow follows the same lifetime, with scoped NumberFlow elements and native reduced motion.
 

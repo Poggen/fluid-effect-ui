@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism f8014098. MIT. See NOTICE. */
-import type { View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { DataTableEvents, type DataTableProps as Props } from './data-table-state.js'
 import { DataTableComponent } from './data-table-component.js'
 export { DataTableComponent } from './data-table-component.js'

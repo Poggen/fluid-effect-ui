@@ -1,6 +1,6 @@
 # Native Sidebar / NavMenu
 
-UI/ui-kit pin `22128c656d2aa86ced33a2d28abe1e226de52bad`, Effect4.1.6. No application Layer. Source reference: checked OSS base `dbb577cd43f4bf5771e309bed2ab5a0777485748`; protected Agent Stats shell/report-panel at `d8499024e1c56814d8a061652a6351d7a5ed6d99` was read only.
+Use Effect 4.2.0. No application Layer. Source reference: checked OSS base `dbb577cd43f4bf5771e309bed2ab5a0777485748`; protected Agent Stats shell/report-panel at `d8499024e1c56814d8a061652a6351d7a5ed6d99` was read only.
 
 ## Agent Stats owned shell
 

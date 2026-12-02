@@ -1,5 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { UiSchema } from '@effect/ui'
+import { UiSchema } from 'effect/ui'
+import { FileDropRejectReason } from 'effect/ui/kit/FileDrop'
 import { Schema } from 'effect'
 
 /** Serializable attachment identity. Browser File capability belongs to the application. */
@@ -27,7 +28,7 @@ const BrowserFile = Schema.declare(
 export const InputMessageEvents = UiSchema.TaggedEnum({
   ValueChanged: { value: Schema.String },
   FilesPicked: { files: Schema.Array(BrowserFile) },
-  FilesRejected: { reason: Schema.Literals(['too-many-files', 'invalid-type']) },
+  FilesRejected: { reason: FileDropRejectReason },
   RemoveFileRequested: { id: Schema.String },
   Sent: {
     text: Schema.String,

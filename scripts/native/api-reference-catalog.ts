@@ -1,7 +1,24 @@
+import { mapcnEntries } from '../../effect-ui/mapcn/catalog'
+import { mapcnComponentNames } from '../../effect-ui/mapcn/demo/examples'
+
 type Target = readonly [module: string, name: string, highlight?: string]
 type Pages = Readonly<Record<string, readonly Target[]>>
 
-export const referencePages: Readonly<Record<'fluid' | 'charts', Pages>> = {
+export const referencePages: Readonly<Record<'fluid' | 'charts' | 'mapcn', Pages>> = {
+  mapcn: Object.fromEntries(
+    mapcnEntries.map(({ id }) => {
+      const targets: readonly Target[] =
+        id === 'map'
+          ? [
+              ['.', 'Map'],
+              ['.', 'MapControls'],
+              ['.', 'MapMarker'],
+              ['.', 'MapRoute'],
+            ]
+          : [['blocks/' + id, mapcnComponentNames[id]]]
+      return [id, targets]
+    }),
+  ),
   fluid: {
     accordion: [['accordion', 'Accordion']],
     'ask-user-questions': [['ask-user-questions', 'AskUserQuestions']],

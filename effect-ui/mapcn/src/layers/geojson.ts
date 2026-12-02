@@ -1,5 +1,5 @@
-import type { Component } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { Component } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import type { GeoJSON } from 'geojson'
 import type {
   CircleLayerSpecification,

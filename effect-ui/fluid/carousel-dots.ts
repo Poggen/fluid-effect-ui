@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { pagination } from '@ui-sdk/core/pagination'
 import { createParts } from '@ui-sdk/effect/primitive'
 import { Effect, Queue, Schema, Stream } from 'effect'

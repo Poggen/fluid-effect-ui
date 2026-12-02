@@ -1,6 +1,6 @@
 /* @license Adapted from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { UiSchema, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { Dialog } from '@effect-ui-visuals/fluid/dialog'
 import { InputField, InputGroup } from '@effect-ui-visuals/fluid/input-group'

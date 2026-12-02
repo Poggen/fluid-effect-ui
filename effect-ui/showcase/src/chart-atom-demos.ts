@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { BarLoadingSkeleton } from '@effect-ui-visuals/charts/bar-skeleton'
 import { ChartLegend } from '@effect-ui-visuals/charts/legend'
 import { SeriesPointMarker } from '@effect-ui-visuals/charts/series-point-marker'

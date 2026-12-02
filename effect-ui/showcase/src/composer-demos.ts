@@ -1,6 +1,6 @@
 /* @license Showcase fixtures adapted from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { Mount, Subscription, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, Subscription, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { ChatMessage } from '@effect-ui-visuals/fluid/chat-message'
 import { ThinkingIndicator } from '@effect-ui-visuals/fluid/thinking-indicator'
 import { Button } from '@effect-ui-visuals/fluid/button'

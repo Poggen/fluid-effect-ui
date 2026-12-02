@@ -12,6 +12,6 @@ export default defineConfig({
     },
   },
   css: { postcss: { plugins: [tailwindcss()] } },
-  resolve: { dedupe: ['effect', '@effect/ui', '@effect/ui-kit'] },
+  resolve: { dedupe: ['effect', 'effect/ui', 'effect/ui/kit'] },
   preview: { host: '127.0.0.1', port: 5486, strictPort: true },
 })

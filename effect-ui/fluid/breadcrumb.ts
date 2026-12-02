@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { ObserveBreadcrumb } from './breadcrumb-observer.js'
 import {
@@ -152,7 +152,7 @@ export const Breadcrumb = Html.component({
                     label: `Show ${hiddenCount} hidden steps`,
                     onPress: Message.Toggled(),
                     children: [BreadcrumbEllipsis(h)],
-                  }).attr('aria-expanded', String(props.expanded)),
+                  }).attr('aria-expanded', props.expanded ? 'true' : 'false'),
                 ],
               }),
             ]

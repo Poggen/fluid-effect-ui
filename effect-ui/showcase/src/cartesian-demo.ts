@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { BarChart, ComposedChart } from '@effect-ui-visuals/charts/bar-composed'
 import { BarLoadingSkeleton } from '@effect-ui-visuals/charts/bar-skeleton'
 import { CandlestickChart } from '@effect-ui-visuals/charts/candlestick'

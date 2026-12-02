@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import { Appearance } from './preferences'
 import './sidebar-rail-comparison.css'
@@ -201,7 +201,7 @@ export const SidebarRailComparison = Html.component({
                       .children(icon(h, 'panel-left')),
                   ),
                 h.div
-                  .attrs({ 'data-rail-peek': '', 'aria-hidden': String(!engaged) })
+                  .attrs({ 'data-rail-peek': '', 'aria-hidden': !engaged ? 'true' : 'false' })
                   .class(
                     `absolute inset-y-2 left-2 z-10 flex w-44 flex-col gap-0.5 overflow-hidden bg-surface-2 p-2 shadow-surface-3 ${container}`,
                   )

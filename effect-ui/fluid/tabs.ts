@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import type { Html } from '@effect/ui/html'
-import type { View } from '@effect/ui'
+import type { Html } from 'effect/ui/html'
+import type { View } from 'effect/ui'
 import { tabs } from '@ui-sdk/core/tabs'
 import { createParts } from '@ui-sdk/effect/primitive'
 import { generateLinearEasing, spring } from 'motion-dom'
@@ -10,7 +10,7 @@ import { sizeMap, type SizeVariant } from './lib/size.js'
 import { shapeMap, type ShapeVariant } from './lib/shape.js'
 import { cn } from './lib/utils.js'
 
-export { Tabs as TabsHeadless, makeTabs } from '@effect/ui-kit'
+export { Tabs as TabsHeadless, makeTabs } from 'effect/ui/kit'
 
 const SdkTabs = createParts(
   tabs,
@@ -164,8 +164,8 @@ export function Tabs<Msg, R = never>(h: Html.H<Msg>, props: TabsProps<Msg, R>) {
                     h.span
                       .class(
                         cn(
-                          'fluid-tabs-label inline-grid overflow-hidden',
-                          collapsed && 'fluid-tabs-collapsed',
+                          'fluid-tabs-label inline-grid',
+                          collapsed && 'fluid-tabs-collapsed overflow-x-clip',
                         ),
                       )
                       .style(
@@ -181,9 +181,7 @@ export function Tabs<Msg, R = never>(h: Html.H<Msg>, props: TabsProps<Msg, R>) {
                       )
                       .children(
                         h.span
-                          .class(
-                            cn('min-w-0 overflow-hidden inline-grid whitespace-nowrap', size.text),
-                          )
+                          .class(cn('min-w-0 inline-grid whitespace-nowrap', size.text))
                           .children(
                             h.span
                               .attr('aria-hidden', 'true')

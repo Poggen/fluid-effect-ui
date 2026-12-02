@@ -1,8 +1,8 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import type { View } from '@effect/ui'
+import type { View } from 'effect/ui'
 import { inputGroup } from '@ui-sdk/core/input'
 import { createParts } from '@ui-sdk/effect/primitive'
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { Input } from './input.js'
 import type { InputProps } from './input.js'
 import { resolvePresentation, type Presentation } from './card-presentation.js'

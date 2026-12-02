@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { HtmlServer } from '@effect/ui/html'
-import { Locator, Scene } from '@effect/ui/testing'
+import { HtmlServer } from 'effect/ui/html'
+import { Locator, Scene } from 'effect/ui/testing'
 import { Effect } from 'effect'
 import { Breadcrumb, BreadcrumbEvents } from './breadcrumb.js'
 import { BreadcrumbObservation, ObserveBreadcrumb } from './breadcrumb-observer.js'

@@ -7,11 +7,9 @@
     "build": "vite build && bun render.ts"
   },
   "dependencies": {
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@22128c6",
-    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@22128c6",
     "@ui-sdk/core": "0.1.0-beta.20",
-    "@ui-sdk/effect": "file:./sdk/ui-sdk-effect-3c13229.tgz",
-    "effect": "4.1.6"
+    "@ui-sdk/effect": "file:./sdk/ui-sdk-effect-3c13229-effect-4.2.0.tgz",
+    "effect": "4.2.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.1.18",
@@ -21,11 +19,5 @@
     "tsrs": "0.20.1-ts7.1.0-beta",
     "vite": "8.3.5"
   },
-  "overrides": {
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@22128c6"
-  },
-  "packageManager": "bun@1.4.2",
-  "patchedDependencies": {
-    "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@22128c6": "patches/ui-kit-22128c6-dialog-keyboard.patch"
-  }
+  "packageManager": "bun@1.4.2"
 }

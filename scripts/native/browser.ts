@@ -31,6 +31,7 @@ try {
     'verify-fluid-interactions.mjs',
     'verify-code-motion.mjs',
     'verify-ramka-routes.mjs',
+    'verify-style-noops.mjs',
   ]) {
     const child = Bun.spawn(['node', `scripts/native/${script}`, origin], {
       stdin: 'ignore',

@@ -1,6 +1,6 @@
 /* @license Adapted from Fluid Functionalism 1f716642. MIT, copyright 2026 Micka Touillaud. See ../../fluid/NOTICE. */
-import { Command, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { CodeBlock } from './highlighted-code'
 import type { InputCopyWrite } from '@effect-ui-visuals/fluid/input-copy'
@@ -242,7 +242,11 @@ const code = {
 function motionModal<Msg>(h: Html.H<Msg>, open: boolean, side: typeof Side.Type) {
   const motion = 'duration-(--motion-duration) ease-(--motion-ease)'
   return h.div
-    .attrs({ 'aria-hidden': 'true', 'data-motion-modal': side, 'data-open': String(open) })
+    .attrs({
+      'aria-hidden': 'true',
+      'data-motion-modal': side,
+      'data-open': open ? 'true' : 'false',
+    })
     .class(
       'relative flex h-[200px] w-full items-center justify-center overflow-hidden rounded-xl border border-border bg-background',
     )

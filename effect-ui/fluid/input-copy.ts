@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { Command, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Schema } from 'effect'
 import { Tooltip } from './tooltip.js'
 import { resolvePresentation } from './card-presentation.js'
@@ -249,8 +249,12 @@ export const InputCopy = Html.component({
       .class(
         cn('flex flex-col gap-0.5', p.disabled && 'opacity-50 pointer-events-none', p.className),
       )
-      .on('mouseenter', Message.Entered())
-      .on('mouseleave', Message.Left())
+      .on('pointerenter', ({ pointerType }) =>
+        pointerType === 'touch' ? undefined : Message.Entered(),
+      )
+      .on('pointerleave', ({ pointerType }) =>
+        pointerType === 'touch' ? undefined : Message.Left(),
+      )
       .children(
         p.label &&
           h.span

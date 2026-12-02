@@ -41,3 +41,12 @@ assert.equal(
 console.log(
   `Native source and package boundaries: ${checked} files; no legacy framework imports or dependencies`,
 )
+
+for (const script of ['ui-purity-verify.ts', 'ui-purity-check.ts', 'style-verify.ts']) {
+  const child = Bun.spawn(['bun', '--no-env-file', new URL(script, import.meta.url).pathname], {
+    stdin: 'ignore',
+    stdout: 'inherit',
+    stderr: 'inherit',
+  })
+  assert.equal(await child.exited, 0, script)
+}

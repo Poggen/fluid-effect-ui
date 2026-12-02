@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { Button } from './vendor/effect-ui/fluid/button'
 import { FilterToolbar, Filters, type FilterField } from './vendor/effect-ui/fluid/filter-toolbar'
@@ -56,7 +56,7 @@ export const InlineFilters = Html.component({
       Button(h, { onPress: Message.Applied(), children: ['Apply inline filters'] }),
       Button(h, { onPress: Message.HoldToggled(), children: ['Hold filter edits'] }).attr(
         'aria-pressed',
-        String(model.hold),
+        model.hold ? 'true' : 'false',
       ),
       h.output.attr('aria-label', 'Applied inline filters').children(JSON.stringify(model.applied)),
     ),

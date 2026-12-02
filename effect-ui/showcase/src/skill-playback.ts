@@ -1,5 +1,5 @@
 /* @license Adapted from Fluid Functionalism 1f716642. MIT, copyright 2026 Micka Touillaud. */
-import { Mount } from '@effect/ui'
+import { Mount } from 'effect/ui'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 export const SkillSide = Schema.Literals(['generic', 'skill'])

@@ -1,7 +1,7 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { Component, Mount } from '@effect/ui'
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { Component, Mount } from 'effect/ui'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { animateSingleValue, motionValue } from 'motion-dom'
 import { spring } from './banner-springs.js'

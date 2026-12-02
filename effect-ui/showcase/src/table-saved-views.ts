@@ -1,7 +1,7 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT, copyright 2026 Micka Touillaud. */
-import { Mount } from '@effect/ui'
+import { Mount } from 'effect/ui'
 import { ObserveSavedViewDrag } from './table-view-gestures'
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { Filters, Sorting } from '@effect-ui-visuals/fluid/data-table'
 import { Input } from '@effect-ui-visuals/fluid/input'

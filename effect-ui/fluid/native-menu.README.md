@@ -1,6 +1,6 @@
 # Native Select and Dropdown cohort
 
-Pinned against `@effect/ui` and `@effect/ui-kit` `22128c656d2aa86ced33a2d28abe1e226de52bad`, Effect `4.1.6`. Original Foldkit implementation remains unchanged.
+Use Effect 4.2.0. Original Foldkit implementation remains unchanged.
 
 `Select(h, { key, props, onEmit, ariaLabel, ...presentation })` consumes native `SelectProps`. Parent stores `props.open` and `props.value`; handle `RequestedOpen`, `RequestedClose`, `Picked` and optionally `Settled`. `Picked.value` is `string | readonly string[] | null`; it is the entire requested selection. Ignoring it refuses the value change. A close request is independent of accepting a pick. Keep a stable key per instance and stable unique item values. Native props include disabled, readOnly, multiple, required, name, form, autoComplete and positioning. `ariaLabel` is required; `invalid` and `error` add invalid/error semantics. Leading and per-item icon content is native Effect UI content.
 

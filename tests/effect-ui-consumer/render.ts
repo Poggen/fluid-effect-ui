@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import { Router } from '@effect/ui'
-import { HtmlServer } from '@effect/ui/html'
+import { Router } from 'effect/ui'
+import { HtmlServer } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { App, Routes } from './src/app'
 

@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { Command, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Banner, BannerDescription, BannerTitle } from '@effect-ui-visuals/fluid/banner'
 import { Card, CardHeader, CardTitle, CardDescription } from '@effect-ui-visuals/fluid/card'
 import { Effect, Schema } from 'effect'
@@ -52,8 +52,12 @@ export const SidebarCallouts = Html.component({
       .class('group/callouts mx-1 grid min-w-0 gap-1 py-2')
       .attr('data-sidebar-callouts', variant)
       .attr('data-fanned', model.fan ? '' : undefined)
-      .on('mouseenter', Message.Fan({ open: true }))
-      .on('mouseleave', Message.Fan({ open: false }))
+      .on('pointerenter', ({ pointerType }) =>
+        pointerType === 'touch' ? undefined : Message.Fan({ open: true }),
+      )
+      .on('pointerleave', ({ pointerType }) =>
+        pointerType === 'touch' ? undefined : Message.Fan({ open: false }),
+      )
       .children(
         callouts
           .filter(({ id }) => model.callouts.includes(id))
@@ -96,7 +100,7 @@ export const SidebarCallouts = Html.component({
                       dismissOnHover: false,
                       dismissLabel: 'Dismiss ' + title,
                       onDismiss: Message.RemoveCallout({ id }),
-                      className: 'border border-info/30 bg-surface-2',
+                      className: 'border bg-surface-2',
                       children: (context) => [
                         CardHeader(h, {
                           ...context,

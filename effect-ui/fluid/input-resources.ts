@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { Component, Mount } from '@effect/ui'
+import { Component, Mount } from 'effect/ui'
 import { Effect } from 'effect'
 
 export const BindInputStepper = Mount.make('FluidInput/Stepper', {}, (wrapper: HTMLSpanElement) =>

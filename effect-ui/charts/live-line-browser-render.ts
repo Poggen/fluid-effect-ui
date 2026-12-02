@@ -1,4 +1,4 @@
-import { HtmlServer } from '@effect/ui/html'
+import { HtmlServer } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { LiveLineBrowserApp } from './live-line-browser-app'
 const { html, state } = await Effect.runPromise(HtmlServer.renderToHtml(LiveLineBrowserApp, {}))

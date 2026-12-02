@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Tabs } from '@effect-ui-visuals/fluid/tabs'
 import { Schema } from 'effect'
 import { Appearance } from './preferences'

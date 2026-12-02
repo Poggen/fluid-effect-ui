@@ -1,7 +1,7 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import type { Component, View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
-import type { Calendar } from '@effect/ui-kit'
+import type { Component, View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
+import type { Calendar } from 'effect/ui/kit'
 import { DateTime } from 'effect'
 import { fontWeights } from './lib/font-weight.js'
 import { shapeMap } from './lib/shape.js'

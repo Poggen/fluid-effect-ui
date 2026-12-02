@@ -1,12 +1,14 @@
 /* @license Adapted from Fluid Functionalism. MIT, copyright Micka Touillaud. See NOTICE. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
+import type { View } from 'effect/ui'
 import { LinkButton } from '@effect-ui-visuals/fluid/button'
+import { Tabs } from '@effect-ui-visuals/fluid/tabs'
 import { fontWeights } from '../../fluid/lib/font-weight'
 import { shapeMap } from '../../fluid/lib/shape'
 import { sizeMap } from '../../fluid/lib/size'
 import { InstallPromptButton } from './install-prompt-button'
 import type { Appearance } from './preferences'
-import { pages, Routes } from './routes'
+import { pages, Routes, type MapcnItem } from './routes'
 
 export interface DocExample {
   readonly id: string
@@ -90,6 +92,7 @@ const docPages = (prefix: string) =>
 const pagesBySection = {
   components: docPages('/components/'),
   ramka: docPages('/ramka/'),
+  mapcn: pages.filter(({ route }) => route._tag === 'MapcnExample'),
 }
 
 export function componentDocHeader<Msg>(
@@ -98,6 +101,7 @@ export function componentDocHeader<Msg>(
   slug: string,
   appearance: typeof Appearance.Type,
   section: keyof typeof pagesBySection = 'components',
+  description = componentDescriptions[slug],
 ) {
   const componentPages = pagesBySection[section]
   const current = componentPages.findIndex(
@@ -143,16 +147,49 @@ export function componentDocHeader<Msg>(
           }),
         ),
     ),
-    h.p.class('mt-2 text-site-body text-muted-foreground').children(componentDescriptions[slug]),
+    h.p.class('mt-2 text-site-body text-muted-foreground').children(description),
   )
+}
+
+type PreviewTab = 'Preview' | 'Code'
+
+export function componentDocTabs<Msg, R>(
+  h: Html.H<Msg>,
+  options: {
+    readonly key: string
+    readonly appearance: typeof Appearance.Type
+    readonly ariaLabel?: string
+    readonly active: PreviewTab
+    readonly onSelected: (tab: PreviewTab) => NoInfer<Msg>
+    readonly preview: View.Content<Msg, R>
+    readonly code: View.Content<Msg, R>
+  },
+) {
+  return Tabs(h, {
+    key: options.key,
+    ariaLabel: options.ariaLabel ?? 'Preview mode',
+    value: options.active,
+    keepMounted: true,
+    activateOnFocus: true,
+    shape: options.appearance.shape,
+    size: options.appearance.size,
+    className: 'mx-0 my-0 border-b border-border/60 px-3 py-3',
+    onSelected: (value) => options.onSelected(value === 'Code' ? 'Code' : 'Preview'),
+    items: [
+      { value: 'Preview', label: 'Preview', panel: options.preview },
+      { value: 'Code', label: 'Code', panel: options.code },
+    ],
+  })
 }
 
 export function componentDocInstall<Msg>(
   h: Html.H<Msg>,
   label: string,
   appearance: typeof Appearance.Type,
-  family: 'fluid' | 'ramka' = 'fluid',
+  family: 'fluid' | 'ramka' | { readonly mapcnItem: typeof MapcnItem.Type } = 'fluid',
 ) {
+  const registry = typeof family === 'string' ? 'Fluid Effect UI' : 'Mapcn'
+  const installTarget = typeof family === 'string' ? { family } : family
   return h.section.class('flex items-center justify-between gap-4').children(
     h.div
       .class('flex min-w-0 flex-col gap-2')
@@ -163,11 +200,11 @@ export function componentDocInstall<Msg>(
           .children('Installation'),
         h.p
           .class('text-site-body text-muted-foreground')
-          .children('Install ' + label + ' from the Fluid Effect UI registry.'),
+          .children('Install ' + label + ' from the ' + registry + ' registry.'),
       ),
     InstallPromptButton(h, {
       key: 'component-install',
-      props: { search: appearance, componentName: label, family, className: 'shrink-0' },
+      props: { search: appearance, componentName: label, ...installTarget, className: 'shrink-0' },
     }),
   )
 }

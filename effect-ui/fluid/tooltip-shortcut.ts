@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism f8014098. MIT. See NOTICE. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { cn } from './lib/utils.js'
 export interface TooltipShortcutProps {
   readonly children: string | ReadonlyArray<string>

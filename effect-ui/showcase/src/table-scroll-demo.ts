@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 import { ScrollArea } from '@effect-ui-visuals/fluid/scroll-area'
 import { Schema } from 'effect'
 import { Appearance } from './preferences'

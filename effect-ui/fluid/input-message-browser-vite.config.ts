@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   css: { postcss: { plugins: [tailwind()] } },
-  resolve: { dedupe: ['effect', '@effect/ui'] },
+  resolve: { dedupe: ['effect'] },
   build: {
     outDir: 'input-message-browser-dist',
     emptyOutDir: true,

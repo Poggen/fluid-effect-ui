@@ -1,6 +1,6 @@
 /* @license Ramka Effect UI port. MIT. Copyright (c) 2026 Artur Bień. */
 import { Schema } from 'effect'
-import { UiSchema } from '@effect/ui'
+import { UiSchema } from 'effect/ui'
 
 export const NavigationSource = Schema.Literals([
   'trigger',

@@ -23,7 +23,6 @@
     "three": "0.185.1"
   },
   "peerDependencies": {
-    "@effect/ui": "0.0.0",
-    "effect": "4.1.6"
+    "effect": "4.2.0"
   }
 }

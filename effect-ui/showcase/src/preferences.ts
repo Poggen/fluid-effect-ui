@@ -1,5 +1,5 @@
-import { Html } from '@effect/ui/html'
-import { Component, Mount, UiSchema, type View } from '@effect/ui'
+import { Html } from 'effect/ui/html'
+import { Component, Mount, UiSchema, type View } from 'effect/ui'
 import { Schema, Stream } from 'effect'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { ColorPickerFormat } from '@effect-ui-visuals/fluid/color-picker'
@@ -190,7 +190,7 @@ const AccentPicker = Html.component({
                     .key(entry.value)
                     .attrs({
                       'aria-label': entry.label,
-                      'aria-pressed': String(entry.value === appearance.accent),
+                      'aria-pressed': entry.value === appearance.accent ? 'true' : 'false',
                       type: 'button',
                     })
                     .class(

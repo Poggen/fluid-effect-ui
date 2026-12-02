@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Dialog } from '@effect-ui-visuals/fluid/dialog'
 import { Input } from '@effect-ui-visuals/fluid/input'
 import { ScrollArea } from '@effect-ui-visuals/fluid/scroll-area'

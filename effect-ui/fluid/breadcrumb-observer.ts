@@ -1,4 +1,4 @@
-import { Mount, UiSchema } from '@effect/ui'
+import { Mount, UiSchema } from 'effect/ui'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 export const BreadcrumbObservation = UiSchema.TaggedEnum({

@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
 import { bindDrag } from '@ui-sdk/core'
-import { Mount } from '@effect/ui'
+import { Mount } from 'effect/ui'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import { SidebarShellMessage as Message, sidebarMobileQuery } from './sidebar-state.js'
 const providers = new WeakMap<Document, Set<HTMLElement>>()

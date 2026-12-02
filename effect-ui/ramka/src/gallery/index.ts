@@ -1,6 +1,6 @@
 /* @license Ramka Effect UI port. MIT. Copyright (c) 2026 Artur Bień. */
-import { Mount } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Option, Queue, Schema, Stream } from 'effect'
 import { Config, Event, Message, Model } from './protocol.js'
 import { Environment } from './environment.js'

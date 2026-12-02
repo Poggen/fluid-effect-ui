@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { InputCopy } from '@effect-ui-visuals/fluid/input-copy'
 import { InputField, InputGroup } from '@effect-ui-visuals/fluid/input-group'
 import { Schema } from 'effect'

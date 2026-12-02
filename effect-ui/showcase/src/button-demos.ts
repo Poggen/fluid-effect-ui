@@ -1,5 +1,5 @@
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Button, type ButtonProps } from '@effect-ui-visuals/fluid/button'
 import { Input } from '@effect-ui-visuals/fluid/input'
 import { Select } from '@effect-ui-visuals/fluid/select'

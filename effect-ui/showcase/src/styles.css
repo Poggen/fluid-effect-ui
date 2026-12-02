@@ -7,6 +7,9 @@
 @import '@effect-ui-visuals/ramka/gallery.css';
 @import '../../ramka/examples/skin/index.css';
 @source '../../ramka/examples';
+@source '../../mapcn/src';
+@source '../../mapcn/blocks';
+@source '../../mapcn/demo/map-example.ts';
 
 @font-face {
   font-family: 'Inter Variable';

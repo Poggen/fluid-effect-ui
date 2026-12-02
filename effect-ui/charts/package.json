@@ -52,7 +52,6 @@
     "@types/d3-shape": "3.1.8"
   },
   "peerDependencies": {
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@22128c6",
-    "effect": "4.1.6"
+    "effect": "4.2.0"
   }
 }

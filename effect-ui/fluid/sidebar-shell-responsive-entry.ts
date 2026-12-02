@@ -1,4 +1,4 @@
-import { HtmlHydrate } from '@effect/ui/html'
+import { HtmlHydrate } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { ResponsiveSidebarFixture } from './sidebar-shell-responsive.fixture.js'
 import './native-menu-browser.css'

@@ -1,5 +1,5 @@
 /* @license Adapted from Fluid Functionalism 1f716642. MIT, copyright 2026 Micka Touillaud. */
-import { Component, Mount } from '@effect/ui'
+import { Component, Mount } from 'effect/ui'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 const observeGeometry = (

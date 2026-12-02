@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { CodeBlock } from './highlighted-code'
 import type { Appearance } from './preferences'
 

@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Combobox } from '@effect-ui-visuals/fluid/combobox'
 import { ContextMenu } from '@effect-ui-visuals/fluid/context-menu'
 import { Schema } from 'effect'

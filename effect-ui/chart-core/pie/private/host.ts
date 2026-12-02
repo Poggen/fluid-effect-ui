@@ -24,7 +24,7 @@ export const mountPolar: <Row, Mark>(
   initialData: ReadonlyArray<Row>,
   initialFocus: number | null,
   observe: (index: number | null) => void,
-  clock: () => number,
+  _clock: () => number,
   initial: PolarFrame<Row, Mark>,
   observeSize: (size: number) => void,
 ) {

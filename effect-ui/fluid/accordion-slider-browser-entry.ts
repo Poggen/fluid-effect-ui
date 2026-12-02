@@ -1,4 +1,4 @@
-import { HtmlHydrate } from '@effect/ui/html'
+import { HtmlHydrate } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { Consumer } from './accordion-slider-browser-app.js'
 import './accordion-slider-browser.css'

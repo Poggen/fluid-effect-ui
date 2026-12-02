@@ -1,4 +1,4 @@
-import { HtmlServer } from '@effect/ui/html'
+import { HtmlServer } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { CandlestickBrowserApp } from './candlestick-browser-app'
 const { html, state } = await Effect.runPromise(HtmlServer.renderToHtml(CandlestickBrowserApp, {}))

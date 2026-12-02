@@ -1,7 +1,8 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import { Combobox } from '@effect/ui-kit'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+import { Combobox } from 'effect/ui/kit'
+import { allowDialogEscape } from './combobox-input.js'
 import { Schema } from 'effect'
 import { cn } from './lib/utils.js'
 import { sizeMap } from './lib/size.js'
@@ -144,7 +145,6 @@ export const DatePickerTimeSlot = Html.component({
         disabled: props.disabled,
         modal: false,
         openOnInputClick: true,
-        clearOnEscape: false,
         highlightItemOnHover: false,
         sideOffset: 6,
       },
@@ -156,8 +156,9 @@ export const DatePickerTimeSlot = Html.component({
         Picked: ({ value }) => (typeof value === 'string' ? Message.Picked({ value }) : undefined),
         Settled: () => undefined,
       },
-      view: (parts) =>
-        h.div
+      view: (parts) => {
+        const input = parts.input(h.input)
+        return h.div
           .attrs({ 'data-slot': 'date-picker-time', 'data-fluid-hover-index': props.label })
           .class('relative z-[1] min-w-0')
           .children(
@@ -202,8 +203,7 @@ export const DatePickerTimeSlot = Html.component({
                       .class('invisible col-start-1 row-start-1 whitespace-pre')
                       .children(label),
                   ),
-                  parts
-                    .input(h.input)
+                  (parts.open ? input : allowDialogEscape(input))
                     .attrs({ 'aria-label': props.label, placeholder: props.placeholder, size: '1' })
                     .class(
                       'col-start-1 row-start-1 w-full min-w-0 rounded-none bg-transparent p-0 text-foreground outline-none placeholder:text-muted-foreground',
@@ -266,7 +266,8 @@ export const DatePickerTimeSlot = Html.component({
                       ),
                   ),
               ),
-          ),
+          )
+      },
     })
   },
 })

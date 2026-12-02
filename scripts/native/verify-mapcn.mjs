@@ -21,6 +21,11 @@ const entries = [
 const cases = selected.length === 0 ? entries : entries.filter(([id]) => selected.includes(id))
 assert.ok(cases.length > 0)
 const records = []
+const observeErrors = (page) => {
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  return errors
+}
 const assertMapReady = async (page) => {
   const map = page.locator('[data-mapcn-root]')
   await expect(map).toHaveAttribute('data-mapcn-state', 'ready', { timeout: 20_000 })
@@ -101,18 +106,23 @@ for (const [engine, launcher, options] of [
       [1440, 980],
       [390, 844],
     ]) {
-      const page = await browser.newPage({
+      const context = await browser.newContext({
         viewport: { width, height },
         reducedMotion: width === 390 ? 'reduce' : 'no-preference',
       })
-      const errors = []
-      page.on('pageerror', (error) => errors.push(error.message))
       try {
-        await page.goto(new URL('/mapcn', origin).href)
-        await page.locator('#app[data-adopted]').waitFor()
-        await expect(page.getByRole('heading', { name: 'Maps for Effect UI' })).toBeVisible()
-        await expect(page.locator('canvas')).toHaveCount(0)
+        const overview = await context.newPage()
+        const overviewErrors = observeErrors(overview)
+        await overview.goto(new URL('/mapcn', origin).href)
+        await overview.locator('#app[data-adopted]').waitFor()
+        await expect(overview.getByRole('heading', { name: 'Maps for Effect UI' })).toBeVisible()
+        await expect(overview.locator('canvas')).toHaveCount(0)
+        assert.deepEqual(overviewErrors, [], `${engine} overview ${width}px`)
+        await overview.close()
         for (const [id, title] of cases) {
+          // A new document prevents WebKit from attributing departing glyph requests to this case.
+          const page = await context.newPage()
+          const errors = observeErrors(page)
           const url = new URL('/mapcn/' + id, origin).href
           if (id === 'map') await captureServerMarker(page, url)
           else await page.goto(url)
@@ -200,9 +210,10 @@ for (const [engine, launcher, options] of [
           assert.deepEqual(errors, [], `${engine} ${id} ${width}px`)
           records.push({ engine, width, id, canvas: true, adopted: true })
           console.log(JSON.stringify(records.at(-1)))
+          await page.close()
         }
       } finally {
-        await page.close()
+        await context.close()
       }
     }
   } finally {

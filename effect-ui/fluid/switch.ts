@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import type { Feature } from '@ui-sdk/core'
 import { toggle, type ToggleApi } from '@ui-sdk/core/toggle'
 import { createParts } from '@ui-sdk/effect/primitive'
@@ -195,8 +195,12 @@ export const Switch = Html.component({
                     ? 'color-mix(in oklab, var(--accent), rgb(var(--overlay)) 10%)'
                     : 'var(--accent)',
               })
-              .on('mouseenter', Message.Hovered({ hovered: true }))
-              .on('mouseleave', Message.Hovered({ hovered: false }))
+              .on('pointerenter', ({ pointerType }) =>
+                pointerType === 'touch' ? undefined : Message.Hovered({ hovered: true }),
+              )
+              .on('pointerleave', ({ pointerType }) =>
+                pointerType === 'touch' ? undefined : Message.Hovered({ hovered: false }),
+              )
               .on(
                 'pointerdown',
                 ({ pointerId, x, button }) =>

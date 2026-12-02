@@ -1,4 +1,4 @@
-import { HtmlHydrate } from '@effect/ui/html'
+import { HtmlHydrate } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { ChoroplethBrowserApp } from './choropleth-browser-app'
 import './choropleth-browser-styles.css'

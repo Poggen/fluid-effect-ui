@@ -1,5 +1,5 @@
-import { Component } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { Component } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import type { Feature, FeatureCollection, GeoJsonProperties, Point } from 'geojson'
 import type { CircleLayerSpecification, SymbolLayerSpecification } from 'maplibre-gl'
 import type { LngLat } from '../runtime.js'

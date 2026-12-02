@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism f8014098. MIT. See NOTICE. */
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import type { FilterToolbarProps } from './filter-schema.js'
 import type { FilterToolbarEvents } from './filter-toolbar-state.js'
 import { FilterToolbarComponent } from './filter-toolbar-component.js'

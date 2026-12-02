@@ -1,4 +1,4 @@
-import { HtmlHydrate } from '@effect/ui/html'
+import { HtmlHydrate } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { TimeSeriesBrowserApp } from './time-series-browser-app'
 import './time-series-browser-styles.css'

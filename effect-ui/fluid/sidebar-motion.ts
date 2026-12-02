@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import { Component, Mount } from '@effect/ui'
+import { Component, Mount } from 'effect/ui'
 import { Effect, Schema, Stream } from 'effect'
 import { animateSingleValue, motionValue, type MotionNodeOptions } from 'motion-dom'
 const Args = Schema.Struct({

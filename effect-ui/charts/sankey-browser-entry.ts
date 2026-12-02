@@ -1,4 +1,4 @@
-import { HtmlHydrate } from '@effect/ui/html'
+import { HtmlHydrate } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { SankeyBrowserApp } from './sankey-browser-app'
 import './sankey-browser-styles.css'

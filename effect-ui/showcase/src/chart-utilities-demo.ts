@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { BarChart, type BarChartProps } from '@effect-ui-visuals/charts/bar-composed'
 import { ChartLegend } from '@effect-ui-visuals/charts/legend'
 import {

@@ -1,5 +1,5 @@
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { DateTime, Effect, Queue, Stream } from 'effect'
 import { mountLiveLine } from './live-line-engine.js'
 import { LiveLineFact, LiveLineProps } from './live-line-props'

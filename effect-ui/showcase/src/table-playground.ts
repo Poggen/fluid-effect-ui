@@ -104,7 +104,7 @@ export const tablePlaygroundPreset = makePlaygroundPreset({
       pageSizes: [5, 10, 20],
       ...(showRowActions ? { rowActions: [{ value: 'delete', label: 'Delete' }] } : {}),
     }
-    return `import { Html } from '@effect/ui/html'
+    return `import { Html } from 'effect/ui/html'
 import { DataTable, DataTableEvents, TableRows, TableColumns, Filters, Sorting } from '@effect-ui-visuals/fluid/data-table'
 import { Schema } from 'effect'
 

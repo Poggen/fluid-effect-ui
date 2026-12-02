@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { Locator, Scene } from '@effect/ui/testing'
+import { Locator, Scene } from 'effect/ui/testing'
 import { Effect } from 'effect'
 import { Switch, SwitchEvents } from './switch.js'
 import { AnimateThumb } from './switch-motion.js'

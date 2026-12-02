@@ -1,5 +1,5 @@
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Calendar, RangeCalendar } from '@effect-ui-visuals/fluid/calendar'
 import { DateTime, Option, Schema } from 'effect'
 import { Examples } from './examples'

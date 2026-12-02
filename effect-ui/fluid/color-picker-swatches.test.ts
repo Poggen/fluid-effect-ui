@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test'
-import { HtmlServer } from '@effect/ui/html'
+import { HtmlServer } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { Window } from 'happy-dom'
 import { ColorPicker } from './color-picker.js'

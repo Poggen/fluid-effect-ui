@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import { UiSchema } from '@effect/ui'
+import { UiSchema } from 'effect/ui'
 import { Schema } from 'effect'
 
 export const sidebarDefaultBreakpoint = 768

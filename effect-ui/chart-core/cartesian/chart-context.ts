@@ -1,5 +1,5 @@
 import { Predicate } from 'effect'
-import type { View } from '@effect/ui'
+import type { View } from 'effect/ui'
 type Html = View.Node<never>
 import type { ScaleBand, ScaleLinear, ScaleTime } from 'd3-scale'
 import type { ChartPhase, ChartStatus } from '../kit/motion/phase'

@@ -1,4 +1,4 @@
-import { HtmlHydrate } from '@effect/ui/html'
+import { HtmlHydrate } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { LegendBrowserApp } from './legend-browser-app'
 import './legend-browser-styles.css'

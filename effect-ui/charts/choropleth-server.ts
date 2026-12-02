@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import type { ChoroplethSvgResource } from './choropleth-props'
 /** The same source SVG pattern id scoping, represented as native hydration nodes. */
 export const choroplethResource: <M>(

@@ -6,6 +6,6 @@ export default defineConfig({
     rollupOptions: { input: new URL('./bar-composed-browser.html', import.meta.url).pathname },
   },
   css: { postcss: { plugins: [tailwindcss()] } },
-  resolve: { dedupe: ['effect', '@effect/ui'] },
+  resolve: { dedupe: ['effect'] },
   server: { host: '127.0.0.1', port: 5437, strictPort: true, fs: { allow: ['../..'] } },
 })

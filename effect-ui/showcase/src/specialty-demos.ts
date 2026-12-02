@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { FunnelChart } from '@effect-ui-visuals/charts/funnel'
 import { HeatmapChart, HeatmapLegend } from '@effect-ui-visuals/charts/heatmap'
 import {

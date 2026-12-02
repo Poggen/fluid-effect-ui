@@ -1,5 +1,5 @@
 /* @license Ramka examples, MIT. Copyright (c) 2026 Artur Bień. */
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { Lightbox } from '../src/gallery/index.js'
 import { triggerFocusClass } from './chrome-classes.js'

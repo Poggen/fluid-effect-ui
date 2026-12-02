@@ -1,5 +1,5 @@
-import { Html } from '@effect/ui/html'
-import type { View } from '@effect/ui'
+import { Html } from 'effect/ui/html'
+import type { View } from 'effect/ui'
 import type { ChartGradient, ChartScene, SceneNode } from '@tanstack/charts'
 import { Hash } from 'effect'
 
@@ -62,7 +62,7 @@ const sceneNode: <M>(
   const attributes = {
     'data-ts-key': node.key,
     ...(node.className === undefined ? {} : { class: node.className }),
-    ...(node.ariaHidden === undefined ? {} : { 'aria-hidden': String(node.ariaHidden) }),
+    'aria-hidden': node.ariaHidden === undefined ? undefined : node.ariaHidden ? 'true' : 'false',
     ...(style?.fill === undefined ? {} : { fill: paint(style.fill) }),
     ...(style?.stroke === undefined ? {} : { stroke: paint(style.stroke) }),
     ...(style?.fillOpacity === undefined ? {} : { 'fill-opacity': number(style.fillOpacity) }),
@@ -74,7 +74,7 @@ const sceneNode: <M>(
     ...(style?.lineCap === undefined ? {} : { 'stroke-linecap': style.lineCap }),
     ...(style?.lineJoin === undefined ? {} : { 'stroke-linejoin': style.lineJoin }),
     ...(style?.strokeDasharray === undefined ? {} : { 'stroke-dasharray': style.strokeDasharray }),
-  }
+  } satisfies Html.Attributes
   switch (node.kind) {
     case 'group': {
       const clipId = `${uid}-clip-${Hash.string(node.key).toString(36)}`

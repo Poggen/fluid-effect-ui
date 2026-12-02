@@ -1,6 +1,6 @@
 /* @license Ramka Effect UI port. MIT. Copyright (c) 2026 Artur Bień. */
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import { attachMaximize } from './maximize-host.js'
 import type { MaximizeFact } from './maximize-host.js'
@@ -153,7 +153,7 @@ export const Maximize = Html.component({
             type: 'button',
             'aria-label': props.openLabel ?? `Maximize ${props.label}`,
             'aria-haspopup': 'dialog',
-            'aria-expanded': String(open),
+            'aria-expanded': open ? 'true' : 'false',
             'aria-controls': `${props.id}-dialog`,
             'data-ramka-maximize-trigger': '',
           })

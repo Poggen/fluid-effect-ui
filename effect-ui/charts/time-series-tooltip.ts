@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 import type { TimeSeriesProps } from './time-series-props'
 import { timeSeriesTooltipRows, timeSeriesTooltipTitle } from './time-series-format'
 

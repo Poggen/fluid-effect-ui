@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { Combobox } from './vendor/effect-ui/fluid/combobox'
 import { Dialog } from './vendor/effect-ui/fluid/popup-dialog'
@@ -25,12 +25,13 @@ const Teams = Html.component({
   props: Schema.Struct({
     label: Schema.String,
     clearOnEscape: Schema.optionalKey(Schema.Boolean),
+    initialQuery: Schema.optionalKey(Schema.String),
   }),
   model: Schema.Struct({ values: TeamsValue, open: Schema.Boolean, input: Schema.String }),
   message: TeamsMessage,
   events: TeamsEvent,
 }).make({
-  init: () => ({ values: [], open: false, input: '' }),
+  init: ({ props }) => ({ values: [], open: false, input: props.initialQuery ?? '' }),
   update: {
     Open: ($, { open }) => $.evolve({ open }),
     Typed: ($, { input }) => $.evolve({ input }),
@@ -129,6 +130,11 @@ export const ReportFilters = Html.component({
       Teams(h, {
         key: 'standalone',
         props: { label: 'Standalone teams' },
+        onEmit: { Picked: () => undefined },
+      }),
+      Teams(h, {
+        key: 'closed-query',
+        props: { label: 'Retained team query', clearOnEscape: false, initialQuery: 'Plat' },
         onEmit: { Picked: () => undefined },
       }),
     ),

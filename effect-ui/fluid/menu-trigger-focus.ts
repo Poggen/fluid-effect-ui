@@ -1,4 +1,4 @@
-import { Component, Mount } from '@effect/ui'
+import { Component, Mount } from 'effect/ui'
 import { Effect } from 'effect'
 
 /** Native Menu focuses its popup on mousedown. Safari's default action can otherwise

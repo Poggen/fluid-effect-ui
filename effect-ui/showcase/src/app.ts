@@ -1,5 +1,5 @@
-import { Command, Component, Head, Mount, Router, UiSchema } from '@effect/ui'
-import { Html, HtmlHead } from '@effect/ui/html'
+import { Command, Component, Head, Mount, Router, UiSchema } from 'effect/ui'
+import { Html, HtmlHead } from 'effect/ui/html'
 import { SidebarShell, SidebarTrigger } from '@effect-ui-visuals/fluid/sidebar'
 import type { InputCopyWrite } from '@effect-ui-visuals/fluid/input-copy'
 import { Effect, Queue, Schema, Stream } from 'effect'
@@ -19,7 +19,7 @@ import {
   cyclePreference,
 } from './preferences'
 import { composition, home, installation, introduction } from './site-docs'
-import { pages, Routes } from './routes'
+import { pages, pageKey, Routes } from './routes'
 import type { RouteValue } from './routes'
 import { siteNavigation } from './site-navigation'
 import { InstallPromptButton } from './install-prompt-button'
@@ -80,6 +80,14 @@ const RamkaDemos = Component.lazy('Showcase.RamkaDemos', () =>
   import('./ramka-demos').then(({ RamkaDemos }) => RamkaDemos),
 )
 
+const loadMapcnDocs = () => import('./mapcn-documentation')
+const MapcnOverview = Component.lazy('Showcase.MapcnOverview', () =>
+  loadMapcnDocs().then(({ MapcnOverview }) => MapcnOverview),
+)
+const MapcnDocumentation = Component.lazy('Showcase.MapcnDocumentation', () =>
+  loadMapcnDocs().then(({ MapcnDocumentation }) => MapcnDocumentation),
+)
+
 const HeadingFontBrowser = Component.lazy('Showcase.HeadingFontBrowser', () =>
   loadHeadingFonts().then(({ HeadingFontBrowser }) => HeadingFontBrowser),
 )
@@ -94,6 +102,13 @@ export function preloadDocumentation(pathname: string) {
     return Promise.all([SystemDocs.preload(), TypographyHeadingControl.preload()])
   if (section !== undefined && systemSlugs.has(section)) return SystemDocs.preload()
   if (section === 'ramka' && slug === 'lightbox') return RamkaDemos.preload()
+  if (section === 'mapcn')
+    return !slug
+      ? MapcnOverview.preload()
+      : Promise.all([
+          MapcnDocumentation.preload(),
+          loadMapcnDocs().then(({ preloadMapcnExample }) => preloadMapcnExample(slug)),
+        ])
   const isExample =
     section === 'components' || section === 'charts' || (section === 'ramka' && slug === 'maximize')
   if (!isExample || slug === undefined) return
@@ -192,7 +207,7 @@ const Model = Schema.Struct({
   accentDraft: Schema.NullOr(Accent),
 })
 const title = (route: RouteValue) =>
-  (pages.find((page) => page.route._tag === route._tag)?.name ?? 'Page unavailable') +
+  (pages.find((page) => pageKey(page.route) === pageKey(route))?.name ?? 'Page unavailable') +
   ' · Effect UI Visuals'
 
 export const App = Html.component({
@@ -210,7 +225,7 @@ export const App = Html.component({
   }),
   update: {
     Navigated: ($, { route }) => {
-      const samePage = route._tag === $.model.route._tag
+      const samePage = pageKey(route) === pageKey($.model.route)
       const accentDraft =
         samePage && route.search.accent !== $.model.accentDraft ? $.model.accentDraft : null
       const step = $.evolve({ route, pendingTheme: false, accentDraft })
@@ -294,7 +309,7 @@ export const App = Html.component({
     const themeClass = appearance.theme === 'system' ? '' : appearance.theme
     const customFamily = appearance.font === 'custom' ? appearance.family : undefined
     const navigation = (placement: 'desktop' | 'mobile') =>
-      siteNavigation(h, { appearance, search, current: route._tag, placement })
+      siteNavigation(h, { appearance, search, current: pageKey(route), placement })
     const preferences = (placement: 'desktop' | 'mobile') =>
       h.div.children(
         AppearanceMenu(h, {
@@ -360,7 +375,7 @@ export const App = Html.component({
           )
           .children(
             SidebarShell<typeof Message.Type, Router.Push | Scope.Scope | InputCopyWrite>(h, {
-              key: 'pages-' + route._tag,
+              key: 'pages-' + pageKey(route),
               props: { id: 'site-pages', mobileBreakpoint: 1280, persist: false, shortcut: null },
               className: 'w-auto overflow-visible',
               title: 'Pages and customization',
@@ -692,6 +707,9 @@ export const App = Html.component({
                   Maximize: () =>
                     Examples(h, { key: 'maximize', props: { doc: 'maximize', appearance } }),
                   Gallery: (route) => RamkaDemos(h, { props: { route, appearance } }),
+                  Mapcn: () => MapcnOverview(h, { key: 'mapcn', props: { appearance } }),
+                  MapcnExample: ({ params: { id } }) =>
+                    MapcnDocumentation(h, { key: id, props: { id, appearance } }),
                   NotFound: () => h.h1.children('Page unavailable in this preview'),
                 }),
               ),

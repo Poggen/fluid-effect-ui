@@ -1,6 +1,6 @@
 /* @license Derived from mapcn fd8ce8f. MIT. See ../LICENSE. */
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { Badge } from '@effect-ui-visuals/fluid/badge'
 import { FilterToolbar, Filters, type FilterField } from '@effect-ui-visuals/fluid/filter-toolbar'

@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism f8014098. MIT. See NOTICE. */
-import { Component, Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, Component, Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { DateTime, Effect, Option, Schema } from 'effect'
 import { Select } from './select.js'
 import { Combobox } from './combobox.js'
@@ -54,7 +54,12 @@ const Message = UiSchema.TaggedEnum({
   Pick: { value: DataTableValue, close: Schema.Boolean },
   Open: { open: Schema.Boolean },
   Month: { month: Schema.String },
+  Today: { today: Schema.String },
 })
+const ReadDataTableToday = Command.make('FluidDataTable/ReadToday', { args: {} }, () =>
+  DateTime.now.pipe(Effect.map((now) => Message.Today({ today: DateTime.formatIsoDateUtc(now) }))),
+)
+
 const isoDate = (value: string) => DateTime.make(value.slice(0, 10) + 'T00:00:00Z')
 const asNumber = (value: string) => {
   const input = value.trim().replace(',', '.')
@@ -76,24 +81,26 @@ export const DataTableCellEditor = Html.component({
   model: Schema.Struct({
     draft: Schema.String,
     open: Schema.Boolean,
-    today: Schema.String,
-    month: Schema.String,
+    today: Schema.NullOr(Schema.String),
+    month: Schema.NullOr(Schema.String),
   }),
   message: Message,
   events: Events,
   restore: false,
 }).make({
-  init: ({ props }) => {
-    const today = DateTime.formatIsoDateUtc(DateTime.nowUnsafe())
+  init: ($) => {
+    const { props } = $
     const selected = isoDate(text(props.value))
-    return {
+    const model = {
       draft: props.editor.type === 'tags' ? '' : text(props.value),
       open: true,
-      today,
-      month: Option.match(selected, { onNone: () => today, onSome: DateTime.formatIsoDateUtc }),
+      today: null,
+      month: Option.match(selected, { onNone: () => null, onSome: DateTime.formatIsoDateUtc }),
     }
+    return $.set(model).run(ReadDataTableToday.make({}))
   },
   update: {
+    Today: ($, { today }) => $.evolve({ today, month: $.model.month ?? today }),
     Draft: ($, { value }) => $.evolve({ draft: value }),
     Finish: ($, { restore }) => {
       const { editor } = $.props
@@ -140,6 +147,7 @@ export const DataTableCellEditor = Html.component({
       })
     }
     if (editor.type === 'date') {
+      if (model.today === null || model.month === null) return h.span.attr('aria-busy', 'true')
       const day = (value: string) => DateTime.makeUnsafe(value + 'T00:00:00Z')
       return DatePicker(h, {
         key: 'date',

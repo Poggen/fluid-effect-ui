@@ -1,5 +1,5 @@
-import { Router } from '@effect/ui'
-import { BrowserRouter, HtmlHydrate } from '@effect/ui/html'
+import { Router } from 'effect/ui'
+import { BrowserRouter, HtmlHydrate } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { App, Routes } from './app'
 import './styles.css'

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { Html, HtmlServer } from '@effect/ui/html'
+import { Html, HtmlServer } from 'effect/ui/html'
 import { Effect, Schema } from 'effect'
 import { NavMenu } from './nav-menu.js'
 import { ScrollArea } from './scroll-area.js'

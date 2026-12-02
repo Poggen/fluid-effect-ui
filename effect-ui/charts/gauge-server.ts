@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { createChartRuntime } from '@tanstack/charts/runtime'
 import { resolveChartAdapterLayout } from '@tanstack/charts/adapter'
 import type { SceneNode } from '@tanstack/charts'
@@ -44,8 +44,8 @@ const notch: <M>(
     ...(style?.fillOpacity === undefined ? {} : { 'fill-opacity': number(style.fillOpacity) }),
     ...(style?.stroke === undefined ? {} : { stroke: style.stroke }),
     ...(style?.opacity === undefined ? {} : { opacity: number(style.opacity) }),
-    ...(node.ariaHidden ? { 'aria-hidden': 'true' } : {}),
-  }
+    'aria-hidden': node.ariaHidden ? 'true' : undefined,
+  } satisfies Html.Attributes
   if (node.kind === 'group')
     return h.g
       .attrs({

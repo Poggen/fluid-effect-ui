@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import type { Html } from '@effect/ui/html'
-import type { View } from '@effect/ui'
+import type { Html } from 'effect/ui/html'
+import type { View } from 'effect/ui'
 import { cn } from './lib/utils.js'
 import { resolvePresentation, type Presentation } from './card-presentation.js'
 import { fluidHoverClasses, ObserveFluidHover } from './fluid-hover-motion.js'
@@ -88,7 +88,8 @@ export function Card<Msg, R = never>(h: Html.H<Msg>, props: CardProps<Msg, R>) {
             .attrs({
               type: 'button',
               'aria-label': props.label,
-              'aria-pressed': props.selected === undefined ? undefined : String(props.selected),
+              'aria-pressed':
+                props.selected === undefined ? undefined : props.selected ? 'true' : 'false',
             })
             .on('click', () => props.onPress)
   const layout = inline

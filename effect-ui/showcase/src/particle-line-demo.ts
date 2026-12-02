@@ -1,6 +1,6 @@
 /* @license Derived from Bklit UI 76299da. MIT. See charts NOTICE. */
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import {
   PARTICLE_LINE_GOLD,
   ParticleLineChart,

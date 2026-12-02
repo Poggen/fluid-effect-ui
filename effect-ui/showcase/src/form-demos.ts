@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Checkbox } from '@effect-ui-visuals/fluid/checkbox'
 import { RadioGroup } from '@effect-ui-visuals/fluid/radio-group'
 import { Badge, badgeColors, type BadgeColor } from '@effect-ui-visuals/fluid/badge'

@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { CheckboxReset } from './checkbox-native-reset.js'
 import { fontWeights } from './lib/font-weight.js'
@@ -60,6 +60,7 @@ export const Checkbox = Html.component({
     const mixed = p.indeterminate === true
     const marked = mixed || p.checked
     const compact = p.size === 'compact'
+    const size = sizeMap[p.size ?? 'default']
     const state = {
       'data-checked': p.checked && !mixed ? '' : undefined,
       'data-indeterminate': mixed ? '' : undefined,
@@ -95,7 +96,7 @@ export const Checkbox = Html.component({
                 form: p.form,
                 required: p.required ? '' : undefined,
                 'aria-label': p.label,
-                'aria-checked': mixed ? 'mixed' : String(p.checked),
+                'aria-checked': mixed ? 'mixed' : p.checked ? 'true' : 'false',
                 'aria-readonly': p.readOnly ? 'true' : undefined,
                 'aria-invalid': p.invalid ? 'true' : undefined,
                 'aria-describedby': p.describedBy,
@@ -160,9 +161,7 @@ export const Checkbox = Html.component({
           ),
         !p.externalLabel &&
           h.span
-            .class(
-              cn('inline-grid min-w-0 [overflow-wrap:anywhere]', sizeMap[p.size ?? 'default'].text),
-            )
+            .class(cn('inline-grid min-w-0 [overflow-wrap:anywhere]', size.text))
             .children(
               h.span
                 .attr('aria-hidden', 'true')

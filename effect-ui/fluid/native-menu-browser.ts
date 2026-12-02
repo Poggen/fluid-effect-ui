@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { BrowserHost, Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { BrowserHost, Html } from 'effect/ui/html'
 import { Effect, Schema } from 'effect'
 import { Select } from './select.js'
 import { Dropdown } from './dropdown.js'

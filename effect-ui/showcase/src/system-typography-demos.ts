@@ -1,7 +1,7 @@
 /* @license Adapted from Fluid Functionalism 1f716642. MIT, copyright 2026 Micka Touillaud. */
-import { Component, Mount, UiSchema } from '@effect/ui'
-import type { View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Component, Mount, UiSchema } from 'effect/ui'
+import type { View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { Tabs } from '@effect-ui-visuals/fluid/tabs'
 import { ChartStatFlow } from '@effect-ui-visuals/charts/stat-flow'
@@ -175,7 +175,7 @@ const WeightComparison = Html.component({
                     h.button
                       .attrs({
                         type: 'button',
-                        'aria-pressed': String(selected),
+                        'aria-pressed': selected ? 'true' : 'false',
                         'aria-label': name + ': ' + label,
                       })
                       .class(

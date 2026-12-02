@@ -1,7 +1,7 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { UiSchema, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import { FileDrop } from '@effect/ui-kit'
+import { UiSchema, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+import { FileDrop } from 'effect/ui/kit'
 import { Schema } from 'effect'
 import { MessageSuggestions } from './input-message-suggestions.js'
 import { Button } from './button.js'
@@ -241,7 +241,7 @@ export const InputMessage = Html.component({
                 h.div
                   .id(suggestionListId)
                   .attrs({ role: 'listbox', 'aria-label': 'Suggested prompts' })
-                  .class('-mx-2 -mt-1 mt-2 flex flex-col border-t border-border/60 px-1.5 pt-1.5')
+                  .class('-mx-2 mt-2 flex flex-col border-t border-border/60 px-1.5 pt-1.5')
                   .children(
                     suggestions.map((suggestion, index) =>
                       parts

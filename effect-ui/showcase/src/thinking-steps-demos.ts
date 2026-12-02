@@ -1,6 +1,6 @@
 /* @license Documentation examples from Fluid Functionalism 1f716642. MIT. See ../../../fluid/NOTICE. */
-import { Subscription, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Subscription, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import {
   ThinkingStep,
   ThinkingSteps,

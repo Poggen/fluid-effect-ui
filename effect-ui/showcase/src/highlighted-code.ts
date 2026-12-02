@@ -1,5 +1,5 @@
-import { Mount, Subscription, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, Subscription, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import {
   CodeBlock as PlainCodeBlock,
   type CodeBlockProps,

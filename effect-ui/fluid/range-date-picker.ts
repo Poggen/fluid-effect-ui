@@ -1,8 +1,8 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
 /* @license Calendar SVG data from Lucide 0.564.0. See NOTICE. */
-import { type Component, Subscription, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import { PopoverDismissReason, RangeCalendar as NativeRangeCalendar } from '@effect/ui-kit'
+import { type Component, Subscription, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+import { PopoverDismissReason, RangeCalendar as NativeRangeCalendar } from 'effect/ui/kit'
 import { SdkPopover, fluidPopoverReason } from './popover-behavior.js'
 import { DateTime, Schema, Stream } from 'effect'
 import { calendarContent } from './calendar-parts.js'

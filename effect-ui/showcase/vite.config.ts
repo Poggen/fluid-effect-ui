@@ -52,5 +52,5 @@ export default defineConfig({
     },
   ],
   css: { postcss: { plugins: [tailwind()] } },
-  resolve: { dedupe: ['effect', '@effect/ui'] },
+  resolve: { dedupe: ['effect'] },
 })

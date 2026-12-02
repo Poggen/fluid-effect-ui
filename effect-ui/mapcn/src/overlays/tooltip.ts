@@ -1,6 +1,6 @@
 /* @license Fluid/mapcn tooltip presentation. MIT. See ../../LICENSE. */
-import { Subscription, UiSchema, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Subscription, UiSchema, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { tooltip } from '@ui-sdk/core/tooltip'
 import { createParts } from '@ui-sdk/effect/primitive'
 import { Schema, Stream } from 'effect'

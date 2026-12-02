@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Clock, Effect, Schema } from 'effect'
 import { LiveLineChart } from './live-line'
 const fixtureEpoch = Effect.runSync(Clock.currentTimeMillis)

@@ -1,11 +1,11 @@
 /* @license Calendar SVG data from Lucide 0.564.0. See NOTICE. */
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import { DatePicker as NativeDatePicker } from '@effect/ui-kit'
+import { DatePicker as NativeDatePicker } from 'effect/ui/kit'
 import type {
   DatePickerProps as NativeDatePickerProps,
   DatePickerChangeReason,
-} from '@effect/ui-kit'
-import type { Html } from '@effect/ui/html'
+} from 'effect/ui/kit'
+import type { Html } from 'effect/ui/html'
 import { DateTime } from 'effect'
 import { calendarContent, type CalendarAppearance } from './calendar-parts.js'
 import {
@@ -21,7 +21,7 @@ import { TypedDatePicker } from './date-picker-typed.js'
 import { popupShape, shapeMap } from './lib/shape.js'
 import { sizeMap } from './lib/size.js'
 import { cn } from './lib/utils.js'
-export { DatePicker as DatePickerHeadless } from '@effect/ui-kit'
+export { DatePicker as DatePickerHeadless } from 'effect/ui/kit'
 export { ClockTime, TimeRange } from './date-picker-time.js'
 export interface DatePickerProps<Msg> extends NativeDatePickerProps, CalendarAppearance<Msg> {
   readonly key: string
@@ -303,7 +303,7 @@ export function DatePicker<Msg>(h: Html.H<Msg>, props: DatePickerProps<Msg>) {
                 .disabled(props.disabled === true)
                 .value(formValue(props)),
             parts.popover
-              .portal(h.dialog.attr('inert', props.open && !props.disabled ? undefined : ''))
+              .portal(h.div.attr('inert', props.open && !props.disabled ? undefined : ''))
               ?.children(
                 parts.popover.positioner(h.div.class('z-50 max-w-[calc(100vw-16px)]')).children(
                   parts.popover

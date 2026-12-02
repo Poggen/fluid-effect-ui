@@ -1,5 +1,5 @@
-import { Component, Mount } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Component, Mount } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Schema, Stream } from 'effect'
 import { mountGauge } from './gauge-engine.js'
 import { GaugeProps } from './gauge-props'

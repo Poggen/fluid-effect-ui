@@ -265,7 +265,7 @@ function createPolarCenter() {
 }
 
 // effect-ui/chart-core/pie/private/host.ts
-var mountPolar = function(element, initialData, initialFocus, observe, clock, initial, observeSize) {
+var mountPolar = function(element, initialData, initialFocus, observe, _clock, initial, observeSize) {
   let root = document.createElement("div"), surface = document.createElement("div"), overlay = document.createElement("div"), motionPreference = element.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)");
   root.dataset.bkmChart = initial.family, root.dataset.slot = "chart", surface.className = "ts-chart-host relative w-full h-full", overlay.className = "items-center flex inset-0 justify-center pointer-events-none absolute", root.append(surface, overlay), element.append(root);
   let frame = initial, data = initialData, focused = initialFocus, size = 0, chart, interaction, previous = null, destroyed = !1, resizeFrame = 0, measured = !1, centers = [], reading = () => {

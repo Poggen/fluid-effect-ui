@@ -1,7 +1,7 @@
 import { it } from '@effect/vitest'
 import { expect, test } from 'vitest'
 import { Effect, Option, Schema } from 'effect'
-import { Html, HtmlServer } from '@effect/ui/html'
+import { Html, HtmlServer } from 'effect/ui/html'
 import { Event, Message } from '../protocol.js'
 import { initialModel, reduce } from '../reducer.js'
 import { Lightbox } from '../index.js'

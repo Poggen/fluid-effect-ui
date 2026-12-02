@@ -8,6 +8,6 @@ export default defineConfig({
     rollupOptions: { input: new URL('./radar-browser.html', import.meta.url).pathname },
   },
   css: { postcss: { plugins: [tailwindcss()] } },
-  resolve: { dedupe: ['effect', '@effect/ui'] },
+  resolve: { dedupe: ['effect'] },
   server: { host: '127.0.0.1', port: 5417, strictPort: true, fs: { allow: ['../..'] } },
 })

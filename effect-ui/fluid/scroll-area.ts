@@ -2,9 +2,9 @@
 import { scrollArea } from '@ui-sdk/core/scroll-area'
 import { createParts } from '@ui-sdk/effect/primitive'
 import { ObserveScrollEdges } from './scroll-area-edges.js'
-import type { ScrollAreaProps as NativeScrollAreaProps } from '@effect/ui-kit/ScrollArea'
-import type { Html } from '@effect/ui/html'
-import type { View } from '@effect/ui'
+import type { ScrollAreaProps as NativeScrollAreaProps } from 'effect/ui/kit/ScrollArea'
+import type { Html } from 'effect/ui/html'
+import type { View } from 'effect/ui'
 import { cn } from './lib/utils.js'
 import { shapeMap, type ShapeVariant } from './lib/shape.js'
 
@@ -165,4 +165,4 @@ export function ScrollArea<Msg, R = never>(h: Html.H<Msg>, p: ScrollAreaProps<Ms
     },
   })
 }
-export { ScrollArea as ScrollAreaHeadless } from '@effect/ui-kit'
+export { ScrollArea as ScrollAreaHeadless } from 'effect/ui/kit'

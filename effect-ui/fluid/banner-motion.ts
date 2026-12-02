@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. */
 import { Effect, FiberSet, Queue, Schema, Stream } from 'effect'
-import { Mount } from '@effect/ui'
+import { Mount } from 'effect/ui'
 import {
   animateSingleValue,
   GroupAnimationWithThen,

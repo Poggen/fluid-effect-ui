@@ -1,4 +1,4 @@
-import { HtmlHydrate } from '@effect/ui/html'
+import { HtmlHydrate } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { FunnelBrowserApp } from './funnel-browser-app'
 import './funnel-browser-styles.css'

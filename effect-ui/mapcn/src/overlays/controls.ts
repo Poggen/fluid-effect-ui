@@ -1,6 +1,6 @@
 /* @license Derived from mapcn fd8ce8f. MIT. See ../../LICENSE. */
-import { Command, Component, Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, Component, Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Schema } from 'effect'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { TriggerTooltip } from '@effect-ui-visuals/fluid/trigger-tooltip'

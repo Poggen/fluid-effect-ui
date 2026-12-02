@@ -1,5 +1,5 @@
 import { Predicate } from 'effect'
-import type { View } from '@effect/ui'
+import type { View } from 'effect/ui'
 type Html = View.Node<never>
 import type { ChartViewContext } from '../cartesian/chart-context'
 import { useChartStable } from '../cartesian/chart-context'

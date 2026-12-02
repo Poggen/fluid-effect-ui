@@ -1,4 +1,4 @@
-import { HtmlHydrate } from '@effect/ui/html'
+import { HtmlHydrate } from 'effect/ui/html'
 import { Effect } from 'effect'
 import { ScatterBrowserApp } from './scatter-browser-app'
 import './scatter-browser-styles.css'

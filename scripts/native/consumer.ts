@@ -2,22 +2,22 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { basename, dirname, join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { Schema } from 'effect'
 import {
   adapterCoreIntegrity,
   adapterFile,
   adapterSha256,
   buildEffectUiRegistry,
-  kitIntegrity,
-  kitPatch,
-  kitPatchSha256,
-  kitSnapshot,
   registryPath,
 } from './registry'
+import { verifyStockEffect } from './stock-effect'
 
 const project = fileURLToPath(new URL('../..', import.meta.url))
-const consumerPatch = join('patches', basename(kitPatch))
+const RegistryFiles = Schema.Struct({
+  files: Schema.Array(Schema.Struct({ target: Schema.String, content: Schema.String })),
+})
 const verification = join(project, '.verification')
 await mkdir(verification, { recursive: true })
 const output = await mkdtemp(join(verification, 'effect-ui-consumer-'))
@@ -50,8 +50,6 @@ const server = Bun.serve({
 
 try {
   await cp(join(project, 'tests/effect-ui-consumer'), consumer, { recursive: true })
-  await mkdir(join(consumer, 'patches'))
-  await cp(join(project, kitPatch), join(consumer, consumerPatch))
   const consumerSdk = join(consumer, 'sdk')
   await mkdir(consumerSdk)
   await cp(join(registry, registryPath, adapterFile), join(consumerSdk, adapterFile))
@@ -64,6 +62,14 @@ try {
     '--yes',
   )
   await run(consumer, 'bun', 'install', '--frozen-lockfile', '--ignore-scripts')
+  for (const { name } of items) {
+    const manifest = Schema.decodeUnknownSync(RegistryFiles)(
+      JSON.parse(await readFile(join(registry, registryPath, name + '.json'), 'utf8')),
+    )
+    for (const { target, content } of manifest.files) {
+      assert.equal(await readFile(join(consumer, target), 'utf8'), content, target)
+    }
+  }
   await run(consumer, 'bun', 'run', 'check')
   await run(consumer, 'bun', 'run', 'build')
   const pins = await readFile(join(consumer, 'package.json'), 'utf8')
@@ -81,23 +87,7 @@ try {
       'consumer UI SDK adapter differs from the workspace at ' + file,
     )
   }
-  assert.ok(
-    lock.includes(kitSnapshot) && lock.includes(kitIntegrity) && lock.includes(consumerPatch),
-    'installed UI Kit pin, integrity, and patch',
-  )
-  for (const file of ['dist/Dialog.js', 'dist/internal/combobox.js']) {
-    const path = join('node_modules/@effect/ui-kit', file)
-    assert.deepEqual(
-      await readFile(join(consumer, path)),
-      await readFile(join(project, path)),
-      'consumer UI Kit differs from the workspace at ' + file,
-    )
-  }
-  const patchSha256 = createHash('sha256')
-    .update(await readFile(join(consumer, consumerPatch)))
-    .digest('hex')
-  assert.equal(patchSha256, kitPatchSha256, 'installed UI Kit patch bytes')
-  const sdk = { url: kitSnapshot, integrity: kitIntegrity, patchSha256 }
+  const sdk = await verifyStockEffect(consumer)
   const adapter = { file: adapterFile, sha256: adapterSha256, coreIntegrity: adapterCoreIntegrity }
   const receipt = { output, consumer, items, registry: resolve(registry), sdk, adapter }
   await writeFile(join(output, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n')

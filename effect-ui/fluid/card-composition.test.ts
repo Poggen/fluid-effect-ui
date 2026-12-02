@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { UiSchema } from '@effect/ui'
-import { Html, HtmlServer } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html, HtmlServer } from 'effect/ui/html'
 import { Effect, Schema } from 'effect'
 import { Card, CardButton, CardGroup, CardHeader, CardImage, CardTitle } from './card.js'
 import { Field, FieldLabel, FieldDescription, FieldError } from './field.js'

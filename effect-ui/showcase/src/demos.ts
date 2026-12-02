@@ -1,5 +1,5 @@
-import { Command, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { Switch } from '@effect-ui-visuals/fluid/switch'
 import { Effect, Schema } from 'effect'

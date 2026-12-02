@@ -1,5 +1,5 @@
 /* @license Derived from mapcn. MIT. See ../../LICENSE. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { Card, CardContent, CardHeader, CardTitle } from '@effect-ui-visuals/fluid/card'
 import { deviceCategoryData, usersPerDay, type BreakdownRow } from './analytics-data.js'
 

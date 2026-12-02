@@ -1,6 +1,6 @@
 /* @license Ramka editorial examples, adapted to Effect UI. MIT. Copyright (c) 2026 Artur Bień. */
-import { Component, Mount } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Component, Mount } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Schema, Stream } from 'effect'
 import { Lightbox } from '../src/gallery/index.js'
 import { attachments, films } from './upstream/editorial-media.js'

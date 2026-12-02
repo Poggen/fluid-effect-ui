@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 import { DateTime } from 'effect'
 import { polarToCartesian, radialArcPath, radialTimeOf, radialValueTicks } from './radial-geometry'
 import type { RadialLayer } from './radial-props'

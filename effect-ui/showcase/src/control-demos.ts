@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { AccordionDemos } from './display-accordion-demos'
 import { CheckboxGroup } from '@effect-ui-visuals/fluid/checkbox-group'
 import { DropdownInline } from '@effect-ui-visuals/fluid/dropdown'

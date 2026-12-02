@@ -1,5 +1,5 @@
 /* @license Adapted from Fluid Functionalism 1f716642. MIT, copyright 2026 Micka Touillaud. */
-import { Component, Mount } from '@effect/ui'
+import { Component, Mount } from 'effect/ui'
 import { Effect, Schema, Stream } from 'effect'
 import { fluidHoverPickEvent } from '../../fluid/fluid-hover-motion'
 

@@ -1,6 +1,6 @@
 import { plotStyle } from './plot-viewport'
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { DateTime, Effect, Queue, Schema, Stream } from 'effect'
 import { ScatterProps } from './scatter-props'
 import { scatterScene, mountScatter } from './scatter-engine.js'

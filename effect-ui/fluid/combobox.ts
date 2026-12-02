@@ -1,9 +1,10 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { Combobox as NativeCombobox } from '@effect/ui-kit'
-import type { ComboboxProps, ComboboxEvents } from '@effect/ui-kit/Combobox'
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { Combobox as NativeCombobox } from 'effect/ui/kit'
+import type { ComboboxProps, ComboboxEvents } from 'effect/ui/kit/Combobox'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { ComboboxChipFocus } from './combobox-focus.js'
+import { allowDialogEscape } from './combobox-input.js'
 import { ScrollArea } from './scroll-area.js'
 import { sizeMap } from './lib/size.js'
 import { shapeMap } from './lib/shape.js'
@@ -18,8 +19,8 @@ import {
   type MenuPresentation,
 } from './native-menu.js'
 
-export { Combobox as ComboboxHeadless } from '@effect/ui-kit'
-export { ComboboxProps, ComboboxEvents } from '@effect/ui-kit/Combobox'
+export { Combobox as ComboboxHeadless } from 'effect/ui/kit'
+export { ComboboxProps, ComboboxEvents } from 'effect/ui/kit/Combobox'
 /** This presentation is the field variant; other native anatomies use ComboboxHeadless. */
 export type ComboboxFieldProps = Omit<
   ComboboxProps,
@@ -29,6 +30,8 @@ export type ComboboxFieldProps = Omit<
   readonly inline?: false
   readonly grid?: false
   readonly virtualized?: false
+  /** Let a closed field leave Escape to its enclosing dialog and retain the value and query. */
+  readonly clearOnEscape?: boolean | undefined
 }
 export type ComboboxOptions<Msg, R = never> = View.Child.Options<
   ComboboxFieldProps,
@@ -75,13 +78,16 @@ export function Combobox<Msg, R = never>(h: Html.H<Msg>, options: ComboboxOption
         ? 'rounded-full'
         : 'rounded-md',
   )
+  const { clearOnEscape, ...props } = options.props
   return NativeCombobox(h, {
     ...options,
-    props: { modal: false, sideOffset: 4, highlightItemOnHover: false, ...options.props },
+    props: { modal: false, sideOffset: 4, highlightItemOnHover: false, ...props },
     view: (parts) => {
       const selected = new Set(parts.selectedItems.map(({ value }) => value))
-      const input = parts
-        .input(h.input)
+      const inputPart = parts.input(h.input)
+      const input = (
+        clearOnEscape === false && !parts.open ? allowDialogEscape(inputPart) : inputPart
+      )
         .attrs({
           'aria-label': options.ariaLabel,
           'aria-invalid': invalid ? 'true' : undefined,

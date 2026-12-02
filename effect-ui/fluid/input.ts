@@ -1,7 +1,7 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { Input as NativeInput } from '@effect/ui-kit'
-import type { InputElement } from '@effect/ui-kit/Input'
-import type { Html } from '@effect/ui/html'
+import { Input as NativeInput } from 'effect/ui/kit'
+import type { InputElement } from 'effect/ui/kit/Input'
+import type { Html } from 'effect/ui/html'
 import { nestedRadius, shapeMap } from './lib/shape.js'
 import { sizeMap } from './lib/size.js'
 import { fontWeights } from './lib/font-weight.js'

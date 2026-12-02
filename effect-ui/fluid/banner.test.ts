@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { UiSchema } from '@effect/ui'
-import { Html, HtmlServer } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html, HtmlServer } from 'effect/ui/html'
 import { Effect, Schema } from 'effect'
 import { Banner, BannerProps, BannerTitle, BannerDescription } from './banner.js'
 

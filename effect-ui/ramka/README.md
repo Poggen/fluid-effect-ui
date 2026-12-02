@@ -2,7 +2,7 @@
 
 The local Effect UI Ramka registry includes **Maximize** for one chart and **Lightbox** for multi-item galleries. See the [native gallery contract](src/gallery/README.md) and [eight examples](../showcase/src/ramka-demos.ts).
 
-Runtime cohort: Effect 4.1.6; `@effect/ui` source snapshot `22128c656d2aa86ced33a2d28abe1e226de52bad` (package metadata version 0.0.0). Resolve the root's exact snapshot dependency; do not install an unpinned package merely because its metadata matches 0.0.0. Import the source index and `src/styles.css` from this private workspace or its generated registry entry.
+Use Effect 4.2.0. Import the source index and `src/styles.css` from this private workspace or its generated registry entry.
 
 ```ts
 import { Maximize } from './ramka/index.js'

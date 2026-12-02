@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { ColorPicker, ColorPickerFormat } from '@effect-ui-visuals/fluid/color-picker'
 import { ColorPickerPopover } from '@effect-ui-visuals/fluid/color-picker-popover'
 import { Schema } from 'effect'

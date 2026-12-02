@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { ChoroplethChart, ChoroplethData } from './choropleth'
 import world from '../showcase/src/assets/world.json' with { type: 'json' }

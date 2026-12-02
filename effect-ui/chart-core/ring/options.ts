@@ -1,5 +1,5 @@
 import { Schema } from 'effect'
-import type { View } from '@effect/ui'
+import type { View } from 'effect/ui'
 type Html = View.Node<never>
 import type { EnterTransition } from '../kit/motion/phase'
 import type { CenterOptions } from '../pie/private/center'

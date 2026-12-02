@@ -1,8 +1,8 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { Menu } from '@effect/ui-kit'
-import type { MenuProps, MenuEvents } from '@effect/ui-kit/Menu'
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { Menu } from 'effect/ui/kit'
+import type { MenuProps, MenuEvents } from 'effect/ui/kit/Menu'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { Button } from './button.js'
 import { cn } from './lib/utils.js'
 import { PreserveMenuTriggerFocus } from './menu-trigger-focus.js'
@@ -21,8 +21,8 @@ import {
 
 export { PreserveMenuTriggerFocus } from './menu-trigger-focus.js'
 export { DropdownInline } from './dropdown-inline.js'
-export { Menu as DropdownHeadless } from '@effect/ui-kit'
-export { MenuEvents as DropdownEvents, MenuProps as DropdownProps } from '@effect/ui-kit/Menu'
+export { Menu as DropdownHeadless } from 'effect/ui/kit'
+export { MenuEvents as DropdownEvents, MenuProps as DropdownProps } from 'effect/ui/kit/Menu'
 export type DropdownParts = NativeMenuParts
 
 interface DropdownSearchOptions {

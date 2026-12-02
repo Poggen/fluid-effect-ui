@@ -1,8 +1,8 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
 import { toolbar } from '@ui-sdk/core/toolbar'
 import { createParts } from '@ui-sdk/effect/primitive'
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { cn } from './lib/utils.js'
 import { sizeMap } from './lib/size.js'
 import { popupShape } from './lib/shape.js'
@@ -101,7 +101,8 @@ export function DropdownInline<Msg, R = never>(
                     focusableWhenDisabled: false,
                   })
                   .attrs({
-                    'aria-pressed': item.checked === undefined ? undefined : String(item.checked),
+                    'aria-pressed':
+                      item.checked === undefined ? undefined : item.checked ? 'true' : 'false',
                     'data-checked': item.checked === true ? '' : undefined,
                     'data-fluid-hover-index': hover ? item.value : undefined,
                   })

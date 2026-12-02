@@ -1,5 +1,5 @@
-import { Component, Mount } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Component, Mount } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import {
   latest,
   validate,

@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Accordion } from '@effect-ui-visuals/fluid/accordion'
 import { Select } from '@effect-ui-visuals/fluid/select'
 import { Switch } from '@effect-ui-visuals/fluid/switch'

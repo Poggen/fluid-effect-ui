@@ -1,6 +1,6 @@
 /* @license Adapted from Fluid Functionalism 1f716642. MIT. See ../../fluid/NOTICE. */
-import { Mount } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { Mount } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import { sizeMap, type SizeVariant } from '../../fluid/lib/size'
 import { typeStyles } from '../../fluid/lib/type-scale'

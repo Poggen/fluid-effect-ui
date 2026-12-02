@@ -16,9 +16,13 @@ const canonical = (_key: string, value: unknown): unknown =>
       )
     : value
 
+const EnvelopeJson = Schema.fromJsonString(Envelope, { replacer: canonical })
+
 /** Native codes are self-contained; React preset codes use a separate format. */
 export function encodePlaygroundPreset(family: string, config: unknown): string | undefined {
-  const bytes = new TextEncoder().encode(JSON.stringify({ version: 1, family, config }, canonical))
+  const bytes = new TextEncoder().encode(
+    Schema.encodeSync(EnvelopeJson)({ version: 1, family, config }),
+  )
   if (bytes.byteLength > (maximumEncodedLength - prefix.length) * 0.75) return undefined
   return (
     prefix +
@@ -40,13 +44,12 @@ export function decodePlaygroundPreset<A>(
       atob(code.slice(prefix.length).replaceAll('-', '+').replaceAll('_', '/')),
       (character) => character.charCodeAt(0),
     )
-    const parsed: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
-    if (
-      !Schema.is(Envelope)(parsed) ||
-      parsed.family !== family ||
-      !Schema.is(schema)(parsed.config)
+    const decodedEnvelope = Schema.decodeUnknownOption(EnvelopeJson)(
+      new TextDecoder('utf-8', { fatal: true }).decode(bytes),
     )
-      return undefined
+    if (Option.isNone(decodedEnvelope)) return undefined
+    const parsed = decodedEnvelope.value
+    if (parsed.family !== family || !Schema.is(schema)(parsed.config)) return undefined
     const decoded = Schema.decodeUnknownOption(schema)(parsed.config)
     return Option.isSome(decoded) ? decoded.value : undefined
   } catch {

@@ -1,6 +1,6 @@
 /* @license Derived from mapcn fd8ce8f. MIT. See ../LICENSE. */
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { Badge, type BadgeColor } from '@effect-ui-visuals/fluid/badge'
 import { Card, CardContent } from '@effect-ui-visuals/fluid/card'

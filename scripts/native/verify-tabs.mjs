@@ -73,7 +73,41 @@ async function observeIndicatorChange(list) {
   })
 }
 
+async function verifyPreviewLabel(browser, origin) {
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 800 },
+    deviceScaleFactor: 3,
+    colorScheme: 'dark',
+    reducedMotion: 'reduce',
+  })
+  try {
+    await page.goto(new URL('/components/badge?accent=lime&shape=pill&size=compact', origin).href)
+    await page.locator('#app[data-adopted]').waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    const preview = tab(region(page, 'Dot'), 'Preview')
+    const clip = await preview.evaluate((element) => {
+      element.scrollIntoView({ block: 'center' })
+      const { x, y, width, height } = element.getBoundingClientRect()
+      return { x, y, width, height }
+    })
+    const screenshot = () => page.screenshot({ clip, animations: 'disabled' })
+    const rendered = await screenshot()
+    const style = await page.addStyleTag({
+      content: '[role=tab] * { overflow: visible !important; }',
+    })
+    try {
+      const unclipped = await screenshot()
+      assert.ok(rendered.equals(unclipped), 'The Preview label paints its full glyphs')
+    } finally {
+      await style.evaluate((node) => node.remove())
+    }
+  } finally {
+    await page.close()
+  }
+}
+
 export async function verifyShowcaseTabs(browser, origin, evidence) {
+  await verifyPreviewLabel(browser, origin)
   const results = []
   for (const reducedMotion of ['no-preference', 'reduce']) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion })

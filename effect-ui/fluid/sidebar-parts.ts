@@ -1,8 +1,8 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
 import { collapsible } from '@ui-sdk/core/collapsible'
 import { createParts } from '@ui-sdk/effect/primitive'
-import type { Html } from '@effect/ui/html'
-import type { View } from '@effect/ui'
+import type { Html } from 'effect/ui/html'
+import type { View } from 'effect/ui'
 import { ObserveNavMotion } from './nav-menu-motion.js'
 import { cn } from './lib/utils.js'
 import { fontWeights } from './lib/font-weight.js'

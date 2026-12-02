@@ -1,5 +1,5 @@
-import { Command, Mount, UiSchema, type Router, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, Mount, UiSchema, type Router, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import {
   DataTable,
   DataTableValue,

@@ -1,4 +1,4 @@
-import type { PopoverDismissReason } from '@effect/ui-kit/Popover'
+import type { PopoverDismissReason } from 'effect/ui/kit/Popover'
 import { popover, type PopoverOpenChangeReason } from '@ui-sdk/core/popover'
 import { createParts } from '@ui-sdk/effect/primitive'
 

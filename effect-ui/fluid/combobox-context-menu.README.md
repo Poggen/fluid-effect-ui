@@ -1,12 +1,12 @@
 # Native Combobox and ContextMenu cohort
 
-Built with Effect `4.1.6` and the [Preview 10 SDK pins](../../docs/effect-ui-migration.md#runtime-pins).
+Use Effect 4.2.0 and the [registry runtime pins](../../docs/effect-ui-migration.md#runtime-pins).
 
 Import `Combobox` from `@effect-ui-visuals/fluid/combobox`, `ContextMenu` from `@effect-ui-visuals/fluid/context-menu` once package exports are assembled. Both return native Effect UI children. Give siblings unique `key`s. No Foldkit block, message constructor, composition binding, effects Layer, or global document observer remains.
 
 Combobox parent owns native `props.open`, `props.value` (`string | readonly string[] | null`), and `props.inputValue`; supply all `props.items` as `{value,label,disabled?,group?}`. Map `RequestedOpen` / `RequestedClose` to open state, `Picked({value,reason})` to the entire selection, and `RequestedInputValue({inputValue,reason})` to query text. Forward or explicitly ignore `Highlighted` and `Settled`. Rejecting `Picked` preserves consumer selection. Native parts own filtering, active descendant, focus, keyboard selection, chips, dismissal, positioning and hidden form fields. The small `ComboboxChipFocus` scoped mount preserves Fluid's Delete/Backspace-on-chip return to the input and releases its key listener on unmount. Input Backspace remains native. `ComboboxHeadless` exposes alternate native anatomies; the styled field deliberately disallows `inputInPopup`, `inline`, `grid`, and `virtualized` at its prop boundary.
 
-Set `props.clearOnEscape: false` when a closed picker should leave its value
+On the styled Combobox, set `props.clearOnEscape: false` when a closed picker should leave its value
 and query intact and allow an ancestor Dialog to handle Escape. Escape still
 closes the open list first and returns focus to the input. The default standalone
 behavior clears the value and query when Escape reaches the closed picker.

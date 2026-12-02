@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { QuestionChoices, ObserveQuestionNavigation } from './ask-user-questions-navigation.js'
 import { Button } from './button.js'
@@ -316,7 +316,7 @@ export const AskUserQuestions = Html.component({
                           .attrs({
                             type: 'button',
                             role: multi ? 'checkbox' : 'radio',
-                            'aria-checked': String(selected),
+                            'aria-checked': selected ? 'true' : 'false',
                             'aria-label':
                               option.description === undefined
                                 ? option.title

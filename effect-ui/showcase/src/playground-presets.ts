@@ -1,5 +1,5 @@
-import { Mount, Router, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, Router, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { CodeBlock } from './highlighted-code'
 import { InputCopy } from '@effect-ui-visuals/fluid/input-copy'
 import { Effect, Queue, Schema, Stream } from 'effect'

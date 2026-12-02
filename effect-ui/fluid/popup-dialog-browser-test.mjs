@@ -26,9 +26,9 @@ for (const [name, type, options] of [
       const ambient = page.locator('#ambient-report')
       const launcher = page.getByRole('button', { name: 'Filter reports' })
       const modal = page.getByRole('dialog', { name: 'Report filters' })
-      const panel = modal.locator('[data-fluid-dialog-panel]').first()
+      const panel = modal.and(page.locator('[data-fluid-dialog-panel]'))
       const inner = page.getByRole('dialog', { name: 'Details' })
-      const innerPanel = inner.locator('[data-fluid-dialog-panel]')
+      const innerPanel = inner.and(page.locator('[data-fluid-dialog-panel]'))
       const nestedLauncher = modal.getByRole('button', { name: 'Open details' })
       const trigger = modal.getByRole('combobox', { name: 'Bucket' })
       const spacing = await launcher.evaluate((button) => {

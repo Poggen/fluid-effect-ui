@@ -34,7 +34,7 @@ for (const [engine, launcher] of Object.entries({ chromium, webkit })) {
 
       const trigger = page.getByRole('button', { name: 'Toggle sidebar' })
       const drawer = page.getByRole('dialog', { name: 'Pages and customization' })
-      const panel = drawer.locator('[data-sidebar-mobile-panel]')
+      const panel = drawer.and(page.locator('[data-sidebar-mobile-panel]'))
       if (width === 390) await trigger.press('Enter')
       else await trigger.click()
       await expect(panel).toBeVisible()

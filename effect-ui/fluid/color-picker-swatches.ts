@@ -1,5 +1,5 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import type { ColorPickerProps, ColorSwatchItem } from './color-picker-props.js'
 import { parseColor, rgbToHexStr } from './color-picker-math.js'
 import { CHECKER_BG } from './color-picker-engine.js'
@@ -63,7 +63,7 @@ export function colorPickerSwatches<M>(
               .attrs({
                 type: 'button',
                 'aria-label': label ?? `Select color ${color}`,
-                'aria-pressed': String(index === selected),
+                'aria-pressed': index === selected ? 'true' : 'false',
                 'data-color-swatch': String(index),
                 'data-fluid-hover-index': String(index),
               })

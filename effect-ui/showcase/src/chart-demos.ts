@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { ChartStatFlow } from '@effect-ui-visuals/charts/stat-flow'
 import { Gauge } from '@effect-ui-visuals/charts/gauge'
 import { TimeSeriesChart } from '@effect-ui-visuals/charts/time-series'

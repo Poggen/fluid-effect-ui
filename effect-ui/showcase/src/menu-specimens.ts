@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Select } from '@effect-ui-visuals/fluid/select'
 import { DropdownInline, DropdownSubmenu } from '@effect-ui-visuals/fluid/dropdown'
 import { ContextMenu } from '@effect-ui-visuals/fluid/context-menu'
@@ -250,7 +250,9 @@ export const ContextUsageSpecimen = Html.component({
           ? 'flex w-full max-w-sm flex-col gap-2'
           : 'flex w-full max-w-sm flex-col gap-2 pb-10',
       )
-      .on('mouseenter', UsageMessage.Engaged())
+      .on('pointerenter', ({ pointerType }) =>
+        pointerType === 'touch' ? undefined : UsageMessage.Engaged(),
+      )
       .children(
         h.div.class('relative').children(
           ContextMenu(h, {

@@ -1,5 +1,5 @@
 /* @license Mapcn Effect UI port. MIT. See ../../LICENSE. */
-import { Mount } from '@effect/ui'
+import { Mount } from 'effect/ui'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import { MapSession } from '../runtime.js'
 

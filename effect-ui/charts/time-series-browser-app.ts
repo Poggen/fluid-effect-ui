@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { TimeSeriesChart, TimeSeriesPhase } from './time-series'
 import type { TimeSeriesProps } from './time-series'

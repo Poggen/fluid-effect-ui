@@ -1,6 +1,6 @@
 import { plotStyle } from './plot-viewport'
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import { brushFrame, mountBrush } from './brush-engine.js'
 import { guideResourceView } from './guide-resource-view'

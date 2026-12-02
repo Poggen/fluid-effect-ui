@@ -1,6 +1,6 @@
 /* @license Ramka routing examples, adapted to Effect UI. MIT. Copyright (c) 2026 Artur Bień. */
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema, Stream } from 'effect'
 import { Lightbox, LightboxEvent } from '../src/gallery/index.js'
 import { routePhotos, interceptedPhotos } from './routing-media.js'

@@ -1,4 +1,4 @@
-import { BrowserHost, Html } from '@effect/ui/html'
+import { BrowserHost, Html } from 'effect/ui/html'
 import { Effect, Layer, Schema } from 'effect'
 import { Maximize } from '../../src/index.js'
 import '../../src/styles.css'

@@ -9,5 +9,5 @@ export default defineConfig({
     manifest: true,
     emptyOutDir: true,
   },
-  resolve: { dedupe: ['effect', '@effect/ui'] },
+  resolve: { dedupe: ['effect'] },
 })

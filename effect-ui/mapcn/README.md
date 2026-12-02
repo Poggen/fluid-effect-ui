@@ -1,16 +1,16 @@
 # Mapcn for Effect UI
 
-MapLibre components styled with Fluid Functionalism. The [showcase](https://fluid-effect-ui.vercel.app/mapcn) has one preview per item, a code example and install commands.
+MapLibre components styled with Fluid Functionalism. The [Mapcn section of the showcase](https://fluid-effect-ui.vercel.app/mapcn) has an interactive preview, code, installation and a generated API reference for every item.
 
 ## Install
 
-1. Set up the [pinned Effect UI runtime and UI SDK adapter](https://fluid-effect-ui.vercel.app/installation).
+1. Set up [Effect 4.2 and its pinned UI SDK adapter](../../docs/effect-ui-migration.md). Use the same showcase origin for Mapcn and Fluid.
 2. Add this namespace to your `components.json`.
 
    ```json
    {
      "registries": {
-       "@mapcn-effect": "https://fluid-effect-ui.vercel.app/r/mapcn/0.1.0/{name}.json"
+       "@mapcn-effect": "https://fluid-effect-ui.vercel.app/r/mapcn/0.2.1/{name}.json"
      }
    }
    ```
@@ -22,7 +22,7 @@ MapLibre components styled with Fluid Functionalism. The [showcase](https://flui
    bunx shadcn@4.23.0 add @mapcn-effect/store-locator
    ```
 
-   The [registry index](https://fluid-effect-ui.vercel.app/r/mapcn/0.1.0/registry.json) lists all items. Files are copied under `src/vendor/effect-ui/mapcn`.
+   The [registry index](https://fluid-effect-ui.vercel.app/r/mapcn/0.2.1/registry.json) lists all items. Files are copied under `src/vendor/effect-ui/mapcn`.
 
 4. Import Tailwind, the installed Fluid styles and `src/vendor/effect-ui/mapcn/src/styles.css`. In Vite, bundle the worker with `maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url` and pass the URL to each map or block. Use the same worker URL throughout a browser app.
 

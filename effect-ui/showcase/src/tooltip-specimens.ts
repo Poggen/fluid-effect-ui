@@ -1,6 +1,6 @@
 /* @license Adapted from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Tooltip, TooltipGroup } from '@effect-ui-visuals/fluid/tooltip'
 import { Button } from '@effect-ui-visuals/fluid/button'
 import { Schema } from 'effect'
