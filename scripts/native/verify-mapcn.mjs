@@ -30,23 +30,16 @@ const testBasemap = (dark) => ({
   version: 8,
   sources: {
     land: {
-      type: 'geojson',
-      data: {
-        type: 'Feature',
-        properties: {},
-        geometry: {
-          type: 'Polygon',
-          coordinates: [
-            [
-              [17, 58],
-              [18.064, 58],
-              [18.064, 60],
-              [17, 60],
-              [17, 58],
-            ],
-          ],
-        },
-      },
+      type: 'image',
+      url: dark
+        ? 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGNwD/bBihiGlgQAdtI5gYujeswAAAAASUVORK5CYII='
+        : 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGN4+vIuVsQwtCQAuaaqwaHva7gAAAAASUVORK5CYII=',
+      coordinates: [
+        [17.8, 59.55],
+        [18.064, 59.55],
+        [18.064, 59.1],
+        [17.8, 59.1],
+      ],
     },
   },
   layers: [
@@ -55,12 +48,7 @@ const testBasemap = (dark) => ({
       type: 'background',
       paint: { 'background-color': dark ? '#293746' : '#a9c5d9' },
     },
-    {
-      id: 'land',
-      type: 'fill',
-      source: 'land',
-      paint: { 'fill-color': dark ? '#47534c' : '#e5e9dd' },
-    },
+    { id: 'land', type: 'raster', source: 'land', paint: { 'raster-fade-duration': 0 } },
   ],
 })
 const installBasemapFixture = (context) =>
@@ -169,8 +157,26 @@ const painted = async (page, canvas) => {
         .join(',')
       colors.set(color, (colors.get(color) ?? 0) + 1)
     }
-    return [...colors.values()].filter((count) => count >= 100).length
+    return [...colors.entries()].filter(([, count]) => count >= 100)
   }, base64)
+}
+
+const assertPainted = async (page, canvas, mapDiagnostics) => {
+  let colors
+  try {
+    await expect
+      .poll(
+        async () => {
+          colors = await painted(page, canvas)
+          return colors.length
+        },
+        { timeout: 15_000 },
+      )
+      .toBeGreaterThan(1)
+  } catch (error) {
+    console.error(JSON.stringify({ colors, ...(await mapDiagnostics()) }))
+    throw error
+  }
 }
 
 const captureServerMarker = async (page, url) => {
@@ -237,7 +243,7 @@ for (const [engine, launcher, options] of [
           )
           assert.ok(overflow <= 1, `${engine} ${id} at ${width}px overflows by ${overflow}px`)
           if (id === 'map') {
-            await expect.poll(() => painted(page, canvas), { timeout: 15_000 }).toBeGreaterThan(1)
+            await assertPainted(page, canvas, mapDiagnostics)
             await canvas.evaluate((node) => node.setAttribute('data-same-canvas', ''))
             const marker = page.getByRole('button', { name: 'Stockholm City Hall', exact: true })
             assert.ok(await marker.evaluate((node) => node === window.mapcnServerMarker))
@@ -285,7 +291,7 @@ for (const [engine, launcher, options] of [
             await expect(page.getByText('View source', { exact: true })).toBeVisible()
             await page.getByRole('tab', { name: 'Preview', exact: true }).click()
             await expect(page.locator('canvas[data-same-canvas]')).toBeVisible()
-            await expect.poll(() => painted(page, canvas), { timeout: 15_000 }).toBeGreaterThan(1)
+            await assertPainted(page, canvas, mapDiagnostics)
             await page.screenshot({ path: join(output, `${engine}-${width}-Map.png`) })
           }
           if (id === 'store-locator') {
