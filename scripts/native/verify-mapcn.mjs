@@ -64,14 +64,56 @@ const testBasemap = (dark) => ({
   ],
 })
 const installBasemapFixture = (context) =>
-  context.route(
-    /^https:\/\/basemaps\.cartocdn\.com\/gl\/(?:dark-matter|positron)-gl-style\/style\.json$/u,
-    (route) =>
-      route.fulfill({
-        headers: { 'access-control-allow-origin': '*' },
-        json: testBasemap(route.request().url().includes('dark-matter')),
-      }),
+  context.addInitScript(
+    (styles) => {
+      const fixtureUrls = new Map(
+        Object.entries(styles).map(([url, style]) => [
+          url,
+          URL.createObjectURL(new Blob([JSON.stringify(style)], { type: 'application/json' })),
+        ]),
+      )
+      window.mapcnFixtureRequests = []
+      const fixtureUrl = (url) => {
+        const fixture = fixtureUrls.get(url)
+        if (fixture) window.mapcnFixtureRequests.push(url)
+        return fixture
+      }
+      const fetch = window.fetch.bind(window)
+      window.fetch = (input, options) => {
+        const url = fixtureUrl(input instanceof Request ? input.url : String(input))
+        if (!url) return fetch(input, options)
+        return fetch(input instanceof Request ? new Request(url, input) : url, options)
+      }
+      const open = XMLHttpRequest.prototype.open
+      XMLHttpRequest.prototype.open = function (method, url, ...options) {
+        open.call(this, method, fixtureUrl(String(url)) ?? url, ...options)
+      }
+    },
+    {
+      'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json': testBasemap(false),
+      'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json': testBasemap(true),
+    },
   )
+
+const mapStartup = (page) => {
+  const consoleErrors = []
+  const failedRequests = []
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text())
+  })
+  page.on('requestfailed', (request) => {
+    failedRequests.push({ url: request.url(), error: request.failure()?.errorText })
+  })
+  return async () => ({
+    consoleErrors,
+    failedRequests,
+    ...(await page.evaluate(() => ({
+      visibility: document.visibilityState,
+      fixtureRequests: window.mapcnFixtureRequests,
+      canvas: document.querySelectorAll('canvas.maplibregl-canvas').length,
+    }))),
+  })
+}
 
 const assertMapReady = async (page) => {
   const map = page.locator('[data-mapcn-root]')
@@ -171,12 +213,18 @@ for (const [engine, launcher, options] of [
           // A new document prevents WebKit from attributing departing glyph requests to this case.
           const page = await context.newPage()
           const errors = observeErrors(page)
+          const mapDiagnostics = mapStartup(page)
           const url = new URL('/mapcn/' + id, origin).href
           if (id === 'map') await captureServerMarker(page, url)
           else await page.goto(url)
           await page.locator('#app[data-adopted]').waitFor()
           await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
-          const canvas = await assertMapReady(page)
+          const canvas = await assertMapReady(page).catch(async (error) => {
+            console.error(
+              JSON.stringify({ engine, width, id, errors, ...(await mapDiagnostics()) }),
+            )
+            throw error
+          })
           const overflow = await page.evaluate(
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
           )
