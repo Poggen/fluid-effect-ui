@@ -112,5 +112,5 @@ export const AnimateThumb = Mount.make(
         Effect.sync(() => engine.synchronize(resolve(args))),
       )
       return Component.noop
-    }),
+    }).pipe(Effect.scoped),
 )

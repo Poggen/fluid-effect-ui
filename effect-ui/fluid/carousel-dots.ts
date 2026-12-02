@@ -1,11 +1,19 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
 import { Mount, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
+import { pagination } from '@ui-sdk/core/pagination'
+import { createParts } from '@ui-sdk/effect/primitive'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import { fluidHoverClasses, ObserveFluidHover } from './fluid-hover-motion.js'
 import { carouselSlideEasing } from './carousel-slide-motion.js'
 
 export { ObserveCarouselSlide } from './carousel-slide-motion.js'
+
+const DotPages = createParts(
+  pagination,
+  { link: 'button' },
+  { keyBy: { link: ({ page }) => String(page) }, yieldTo: { link: ['aria-current'] } },
+)
 
 const Autoplay = Schema.Struct({
   duration: Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThan(0))),
@@ -163,59 +171,71 @@ export const CarouselDots = Html.component({
     const round = p.shape === 'sharp' ? 'rounded-none' : 'rounded-full'
     const motion =
       p.reducedMotion === true ? 'always' : p.reducedMotion === false ? 'never' : 'user'
-    return h.div
-      .id(p.id)
-      .attrs({
-        role: 'group',
-        'aria-label': p.label ?? 'Slide navigation',
-        'data-carousel-dots': '',
-      })
-      .class(`relative inline-flex items-center ${p.className ?? ''}`)
-      .onMount(ObserveProgress({ configuration: p }))
-      .children(
+    return DotPages(h, {
+      key: 'pages',
+      props: {
+        page: p.value + 1,
+        // An out-of-range controlled value leaves every rendered dot inactive.
+        pageCount: Math.max(p.count, p.value + 1),
+        disabled: p.disabled === true,
+      },
+      onEmit: {
+        PageChange: ({ args: [page] }) => Message.Selected({ index: page - 1 }),
+      },
+      view: (parts) =>
         h.div
-          .attr('data-fluid-hover-root', '')
-          .class('relative inline-flex items-center')
-          .onMount(ObserveFluidHover({ reducedMotion: motion }))
+          .id(p.id)
+          .attrs({
+            role: 'group',
+            'aria-label': p.label ?? 'Slide navigation',
+            'data-carousel-dots': '',
+          })
+          .class(`relative inline-flex items-center ${p.className ?? ''}`)
+          .onMount(ObserveProgress({ configuration: p }))
           .children(
             h.div
-              .attrs({ 'data-slot': 'fluid-hover-highlight', 'aria-hidden': 'true' })
-              .class(`${fluidHoverClasses} ${round}`),
-            Array.from({ length: p.count }, (_, index) => {
-              const active = index === p.value
-              return h.button
-                .key(String(index))
-                .attrs({
-                  type: 'button',
-                  'aria-label': p.labels?.[index] ?? `Go to slide ${index + 1}`,
-                  'aria-current': active ? 'true' : undefined,
-                  'data-fluid-hover-index': String(index),
-                })
-                .class(
-                  `relative z-10 flex items-center ${round} p-1.5 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]`,
-                )
-                .disabled(p.disabled ?? false)
-                .on('click', Message.Selected({ index }))
-                .children(
-                  h.span
+              .attr('data-fluid-hover-root', '')
+              .class('relative inline-flex items-center')
+              .onMount(ObserveFluidHover({ reducedMotion: motion }))
+              .children(
+                h.div
+                  .attrs({ 'data-slot': 'fluid-hover-highlight', 'aria-hidden': 'true' })
+                  .class(`${fluidHoverClasses} ${round}`),
+                Array.from({ length: p.count }, (_, index) => {
+                  const active = index === p.value
+                  return parts
+                    .link(h.button.key(String(index)), { page: index + 1 })
+                    .attrs({
+                      type: 'button',
+                      'aria-label': p.labels?.[index] ?? `Go to slide ${index + 1}`,
+                      'aria-current': active ? 'true' : undefined,
+                      'data-fluid-hover-index': String(index),
+                    })
                     .class(
-                      `relative block overflow-hidden ${round} h-1.5 bg-[color-mix(in_oklab,var(--foreground),transparent_85%)] transition-[width] duration-160 ${motion === 'always' ? 'transition-none' : motion === 'user' ? 'motion-reduce:transition-none' : ''} ${active ? 'w-6' : 'w-1.5'}`,
+                      `relative z-10 flex items-center ${round} p-1.5 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]`,
                     )
-                    .style({ transitionTimingFunction: carouselSlideEasing })
+                    .disabled(p.disabled ?? false)
                     .children(
-                      active &&
-                        h.span
-                          .attrs({ 'aria-hidden': 'true', 'data-carousel-fill': '' })
-                          .class(
-                            `absolute inset-0 ${round} bg-[color-mix(in_oklab,var(--foreground),transparent_60%)]`,
-                          )
-                          .style({
-                            transform: fill(p.progress ?? (canPlay(p) ? 0 : 1)),
-                          }),
-                    ),
-                )
-            }),
+                      h.span
+                        .class(
+                          `relative block overflow-hidden ${round} h-1.5 bg-[color-mix(in_oklab,var(--foreground),transparent_85%)] transition-[width] duration-160 ${motion === 'always' ? 'transition-none' : motion === 'user' ? 'motion-reduce:transition-none' : ''} ${active ? 'w-6' : 'w-1.5'}`,
+                        )
+                        .style({ transitionTimingFunction: carouselSlideEasing })
+                        .children(
+                          active &&
+                            h.span
+                              .attrs({ 'aria-hidden': 'true', 'data-carousel-fill': '' })
+                              .class(
+                                `absolute inset-0 ${round} bg-[color-mix(in_oklab,var(--foreground),transparent_60%)]`,
+                              )
+                              .style({
+                                transform: fill(p.progress ?? (canPlay(p) ? 0 : 1)),
+                              }),
+                        ),
+                    )
+                }),
+              ),
           ),
-      )
+    })
   },
 })

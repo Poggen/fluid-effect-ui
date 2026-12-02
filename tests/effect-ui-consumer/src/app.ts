@@ -6,9 +6,11 @@ import { ChartBrush } from './vendor/effect-ui/charts/brush'
 import { TimeSeriesChart } from './vendor/effect-ui/charts/time-series'
 import { Button, LinkButton } from './vendor/effect-ui/fluid/button'
 import { Input } from './vendor/effect-ui/fluid/input'
+import { ScrollArea } from './vendor/effect-ui/fluid/scroll-area'
 import { Switch } from './vendor/effect-ui/fluid/switch'
 import { Maximize } from './vendor/effect-ui/ramka/src'
 import { ReportFilters } from './report-filters'
+import { SwitchForm } from './switch-form'
 import { InlineFilters } from './inline-filters'
 import { IconToolbar } from './icon-toolbar'
 import { ReportPeriod } from './report-period'
@@ -158,6 +160,23 @@ export const App = Html.component({
       route.search.motion === undefined && ReportPeriod(h, { key: 'report-period' }),
       route.search.motion === undefined && IconToolbar(h, { key: 'icon-toolbar' }),
       route.search.motion === undefined && ControlledTabs(h, { key: 'controlled-tabs' }),
+      route.search.motion === undefined && SwitchForm(h, { key: 'switch-form' }),
+      route.search.motion === undefined &&
+        ScrollArea(h, {
+          key: 'report-viewport',
+          ariaLabel: 'Scrollable report',
+          className: 'h-48 max-w-full',
+          viewportClassName: 'overscroll-contain',
+          children: [
+            h.button.attr('type', 'button').children('Report action'),
+            ...Array.from({ length: 40 }, (_, index) =>
+              h.p
+                .key(String(index))
+                .class('h-8')
+                .children(`Report row ${index + 1}`),
+            ),
+          ],
+        }),
       route.search.motion === 'live' && ChartActionCard(h, { key: 'chart-action-card' }),
       route.search.motion === 'live' &&
         h.div.class('bg-white').children(

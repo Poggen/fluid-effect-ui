@@ -1,7 +1,7 @@
 # Native Effect UI registry
 
 The active source and showcase use Effect UI. Local builds generate
-`0.1.0-effect-ui-preview.50`. Earlier immutable receipts describe the source
+`0.1.0-effect-ui-preview.52`. Earlier immutable receipts describe the source
 and verification of their own releases.
 The Foldkit app, source registries, SDK patch, compatibility views, migration
 converter and legacy build/test/deployment routes have been retired.
@@ -24,6 +24,10 @@ The receipt records its SHA-256 and the core package integrity. The tarball
 includes its source reference and Apache license. Run
 `node scripts/native/pack-ui-sdk-effect.mjs` with the pinned tools to reproduce it.
 
+UI SDK Pagination handles manual CarouselDots choices and DataTable page steps.
+The parent still accepts page and slide changes. Switch uses SDK Toggle press
+behavior on its native form button and keeps the horizontal drag and thumb motion.
+
 ## Build and install
 
 ```sh
@@ -41,10 +45,10 @@ From another project with the same SDK pins and patch:
 
 ```sh
 bun add @ui-sdk/core@0.1.0-beta.20 \
-  http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.50/ui-sdk-effect-3c13229.tgz
-shadcn add http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.50/fluid.json \
-  http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.50/charts.json \
-  http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.50/ramka.json --yes
+  http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.52/ui-sdk-effect-3c13229.tgz
+shadcn add http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.52/fluid.json \
+  http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.52/charts.json \
+  http://127.0.0.1:5399/r/effect-ui/0.1.0-effect-ui-preview.52/ramka.json --yes
 ```
 
 Items install under `src/vendor/effect-ui`. Import each family's styles and scan

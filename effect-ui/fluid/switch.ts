@@ -1,9 +1,29 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
 import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
+import type { Feature } from '@ui-sdk/core'
+import { toggle, type ToggleApi } from '@ui-sdk/core/toggle'
+import { createParts } from '@ui-sdk/effect/primitive'
 import { Schema } from 'effect'
 import { AnimateThumb } from './switch-motion.js'
 import { cn } from './lib/utils.js'
+
+const switchRole = {
+  slots: {
+    root: {
+      attrs: (_state, { api }) => ({ type: 'button', 'aria-checked': String(api.isPressed()) }),
+      press: ({ api }, event) => {
+        api.toggle({ reason: 'press', event })
+      },
+    },
+  },
+} satisfies Feature<ToggleApi>
+
+const SwitchButton = createParts(
+  toggle,
+  { root: 'button' },
+  { name: 'FluidSwitchButton', features: [switchRole], yieldTo: { root: ['data-slot'] } },
+)
 
 export const SwitchProps = Schema.Struct({
   id: Schema.String,
@@ -19,7 +39,7 @@ export const SwitchProps = Schema.Struct({
 export interface SwitchProps extends Schema.Schema.Type<typeof SwitchProps> {}
 export const SwitchEvents = UiSchema.TaggedEnum({ ChangeRequested: { checked: Schema.Boolean } })
 const Message = UiSchema.TaggedEnum({
-  Activated: { pointer: Schema.Boolean },
+  Activated: { checked: Schema.Boolean },
   Hovered: { hovered: Schema.Boolean },
   Pressed: { pointerId: Schema.Number, x: Schema.Number },
   Moved: { pointerId: Schema.Number, x: Schema.Number },
@@ -50,10 +70,10 @@ export const Switch = Html.component({
 }).make({
   init: () => ({ hovered: false, pointer: null, dragging: false, dragX: 2, suppressClick: false }),
   update: {
-    Activated: ($, { pointer }) =>
-      $.props.disabled || (pointer && $.model.suppressClick)
+    Activated: ($, { checked }) =>
+      $.props.disabled || checked === $.props.checked
         ? $.model
-        : $.emit(SwitchEvents.ChangeRequested({ checked: !$.props.checked })),
+        : $.emit(SwitchEvents.ChangeRequested({ checked })),
     Hovered: ($, { hovered }) => $.evolve({ hovered }),
     Pressed: ($, { pointerId, x }) => {
       if ($.props.disabled || $.model.pointer !== null) return $.model
@@ -119,92 +139,108 @@ export const Switch = Html.component({
       'data-checked': props.checked ? '' : undefined,
       'data-disabled': props.disabled ? '' : undefined,
     }
-    return h.label
-      .attr('data-slot', 'switch')
-      .attr('for', props.id)
-      .class(
-        cn(
-          'relative z-10 flex items-center cursor-pointer select-none touch-none',
-          props.size === 'compact' ? 'gap-1 py-1' : 'gap-2 py-2',
-          props.layout === 'settings-row'
-            ? 'flex-row-reverse justify-between px-2 min-h-7'
-            : props.size === 'compact'
-              ? 'px-2.5'
-              : 'px-3',
-          props.disabled && 'opacity-50 pointer-events-none',
-          props.className,
-        ),
-      )
-      .children(
-        h.button
-          .id(props.id)
-          .attrs({
-            type: 'button',
-            role: 'switch',
-            'aria-checked': String(props.checked),
-            'aria-labelledby': `${props.id}-label`,
-            'data-slot': 'switch-track',
-            ...state,
-          })
-          .disabled(props.disabled === true)
-          .class(
-            `relative shrink-0 ${round} outline-none cursor-pointer transition-[background-color,border-radius] [transition-duration:80ms,180ms] ease-in-out motion-reduce:transition-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] focus-visible:ring-offset-2 focus-visible:ring-offset-background`,
-          )
-          .style({
-            width: `${metrics.trackWidth}px`,
-            height: `${metrics.trackHeight}px`,
-            backgroundColor: props.checked
-              ? model.hovered
-                ? 'color-mix(in oklab, var(--fluid-accent, #6B97FF), black 8%)'
-                : 'var(--fluid-accent, #6B97FF)'
-              : model.hovered
-                ? 'color-mix(in oklab, var(--accent), rgb(var(--overlay)) 10%)'
-                : 'var(--accent)',
-          })
-          .on('click', ({ pointerType }) => Message.Activated({ pointer: pointerType !== '' }))
-          .on('mouseenter', Message.Hovered({ hovered: true }))
-          .on('mouseleave', Message.Hovered({ hovered: false }))
-          .on(
-            'pointerdown',
-            ({ pointerId, x, button }) =>
-              button === 0 && !props.disabled ? Message.Pressed({ pointerId, x }) : undefined,
-            { capturePointer: true },
-          )
-          .on('pointermove', ({ pointerId, x }) => Message.Moved({ pointerId, x }))
-          .on('pointerup', ({ pointerId }) => Message.Released({ pointerId, cancelled: false }))
-          .on('pointercancel', ({ pointerId }) => Message.Released({ pointerId, cancelled: true }))
-          .children(
-            h.span
-              .attrs({ 'aria-hidden': 'true', 'data-slot': 'switch-thumb', ...state })
-              .class(`absolute top-0 left-0 block ${round} bg-white shadow-sm`)
-              .style({
-                width: `${width}px`,
-                height: `${height}px`,
-                transform: `translateX(${x}px) translateY(${y}px)`,
-              })
-              .onMount(
-                AnimateThumb({
-                  x,
-                  y,
-                  width,
-                  height,
-                  dragging: model.dragging,
-                  reducedMotion: props.reducedMotion ?? 'user',
-                }),
-              ),
-          ),
-        h.span
-          .id(`${props.id}-label`)
+    return SwitchButton(h, {
+      key: 'activation',
+      props: {
+        pressed: props.checked,
+        disabled: props.disabled === true,
+        onPressedChange(_checked, details) {
+          const event = details.event
+          if (model.suppressClick && event && 'pointerType' in event && event.pointerType !== '')
+            details.cancel()
+        },
+      },
+      onEmit: {
+        PressedChange: ({ args: [checked] }) => Message.Activated({ checked }),
+      },
+      view: (parts) =>
+        h.label
+          .attr('data-slot', 'switch')
+          .attr('for', props.id)
           .class(
             cn(
-              '[text-box:trim-both_cap_alphabetic] transition-[color] duration-80',
-              props.size === 'compact'
-                ? 'text-[length:var(--fs-body-compact,12px)] leading-[var(--lh-body-compact,18px)]'
-                : 'text-[length:var(--fs-body,13px)] leading-[var(--lh-body,20px)]',
-              props.checked ? 'text-foreground' : 'text-muted-foreground',
+              'relative z-10 flex items-center cursor-pointer select-none touch-none',
+              props.size === 'compact' ? 'gap-1 py-1' : 'gap-2 py-2',
+              props.layout === 'settings-row'
+                ? 'flex-row-reverse justify-between px-2 min-h-7'
+                : props.size === 'compact'
+                  ? 'px-2.5'
+                  : 'px-3',
+              props.disabled && 'opacity-50 pointer-events-none',
+              props.className,
             ),
           )
-          .children(props.label),
-      )
+          .children(
+            parts
+              .root(h.button)
+              .id(props.id)
+              .attrs({
+                role: 'switch',
+                'aria-labelledby': `${props.id}-label`,
+                'data-slot': 'switch-track',
+                ...state,
+              })
+              .disabled(props.disabled === true)
+              .class(
+                `relative shrink-0 ${round} outline-none cursor-pointer transition-[background-color,border-radius] [transition-duration:80ms,180ms] ease-in-out motion-reduce:transition-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] focus-visible:ring-offset-2 focus-visible:ring-offset-background`,
+              )
+              .style({
+                width: `${metrics.trackWidth}px`,
+                height: `${metrics.trackHeight}px`,
+                backgroundColor: props.checked
+                  ? model.hovered
+                    ? 'color-mix(in oklab, var(--fluid-accent, #6B97FF), black 8%)'
+                    : 'var(--fluid-accent, #6B97FF)'
+                  : model.hovered
+                    ? 'color-mix(in oklab, var(--accent), rgb(var(--overlay)) 10%)'
+                    : 'var(--accent)',
+              })
+              .on('mouseenter', Message.Hovered({ hovered: true }))
+              .on('mouseleave', Message.Hovered({ hovered: false }))
+              .on(
+                'pointerdown',
+                ({ pointerId, x, button }) =>
+                  button === 0 && !props.disabled ? Message.Pressed({ pointerId, x }) : undefined,
+                { capturePointer: true },
+              )
+              .on('pointermove', ({ pointerId, x }) => Message.Moved({ pointerId, x }))
+              .on('pointerup', ({ pointerId }) => Message.Released({ pointerId, cancelled: false }))
+              .on('pointercancel', ({ pointerId }) =>
+                Message.Released({ pointerId, cancelled: true }),
+              )
+              .children(
+                h.span
+                  .attrs({ 'aria-hidden': 'true', 'data-slot': 'switch-thumb', ...state })
+                  .class(`absolute top-0 left-0 block ${round} bg-white shadow-sm`)
+                  .style({
+                    width: `${width}px`,
+                    height: `${height}px`,
+                    transform: `translateX(${x}px) translateY(${y}px)`,
+                  })
+                  .onMount(
+                    AnimateThumb({
+                      x,
+                      y,
+                      width,
+                      height,
+                      dragging: model.dragging,
+                      reducedMotion: props.reducedMotion ?? 'user',
+                    }),
+                  ),
+              ),
+            h.span
+              .id(`${props.id}-label`)
+              .class(
+                cn(
+                  '[text-box:trim-both_cap_alphabetic] transition-[color] duration-80',
+                  props.size === 'compact'
+                    ? 'text-[length:var(--fs-body-compact,12px)] leading-[var(--lh-body-compact,18px)]'
+                    : 'text-[length:var(--fs-body,13px)] leading-[var(--lh-body,20px)]',
+                  props.checked ? 'text-foreground' : 'text-muted-foreground',
+                ),
+              )
+              .children(props.label),
+          ),
+    })
   },
 })

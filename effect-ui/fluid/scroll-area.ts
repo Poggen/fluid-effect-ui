@@ -31,7 +31,7 @@ const SdkScrollArea = createParts(
   {
     yieldTo: {
       root: ['data-slot'],
-      viewport: ['data-slot'],
+      viewport: ['data-slot', 'tabindex'],
       content: ['data-slot'],
       scrollbar: ['data-slot'],
       thumb: ['data-slot'],
@@ -44,7 +44,7 @@ const fadeY =
 const fadeX =
   'linear-gradient(to right, transparent, black min(24px,var(--scroll-area-overflow-x-start,0px)), black calc(100% - min(24px,var(--scroll-area-overflow-x-end,0px))), transparent)'
 
-// UI SDK owns the real viewport and scrollbar input; Fluid owns edge presentation.
+// UI SDK measures overflow; an authored tab stop preserves native keyboard access with focusable children.
 export function ScrollArea<Msg, R = never>(h: Html.H<Msg>, p: ScrollAreaProps<Msg, R>) {
   const orientation = p.orientation ?? 'vertical'
   const vertical = orientation !== 'horizontal'
@@ -54,11 +54,12 @@ export function ScrollArea<Msg, R = never>(h: Html.H<Msg>, p: ScrollAreaProps<Ms
     key: p.key,
     props: { type: 'hover', scrollHideDelay: 160 },
     view: (parts) => {
+      const viewport = parts.stateOf('viewport')
+      const overflowX = horizontal && viewport.overflowX
+      const overflowY = vertical && viewport.overflowY
       const bar = (axis: 'vertical' | 'horizontal') => {
         const y = axis === 'vertical'
-        const overflow = y
-          ? parts.stateOf('viewport').overflowY
-          : parts.stateOf('viewport').overflowX
+        const overflow = y ? overflowY : overflowX
         const keepMounted = y ? p.keepMountedVertical : p.keepMountedHorizontal
         return parts
           .scrollbar(
@@ -100,7 +101,11 @@ export function ScrollArea<Msg, R = never>(h: Html.H<Msg>, p: ScrollAreaProps<Ms
         .children(
           parts
             .viewport(h.div)
-            .attrs({ 'data-slot': 'scroll-area-viewport', 'aria-label': p.ariaLabel })
+            .attrs({
+              'data-slot': 'scroll-area-viewport',
+              'aria-label': p.ariaLabel,
+              tabindex: overflowX || overflowY ? '0' : '-1',
+            })
             .onMount(ObserveScrollEdges({ threshold: p.props?.overflowEdgeThreshold ?? 0 }))
             .class(
               cn(
@@ -140,10 +145,7 @@ export function ScrollArea<Msg, R = never>(h: Html.H<Msg>, p: ScrollAreaProps<Ms
           vertical &&
             horizontal &&
             parts.corner(h.div).style({
-              visibility:
-                parts.stateOf('viewport').overflowX && parts.stateOf('viewport').overflowY
-                  ? 'visible'
-                  : 'hidden',
+              visibility: overflowX && overflowY ? 'visible' : 'hidden',
             }),
           p.dividers &&
             vertical &&

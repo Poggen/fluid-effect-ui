@@ -30,7 +30,9 @@ test('consumer contract SSR keeps the busy button name and switch accessible sta
       const { html } = yield* HtmlServer.renderToHtml(Form, {})
       expect(html).toMatch(/<button[^>]*aria-busy="true"[^>]*disabled/)
       expect(html).toContain('Save')
-      expect(html).toMatch(/<button[^>]*aria-checked="true"[^>]*aria-labelledby="notify-label"/)
+      const toggle = html.match(/<button[^>]*role="switch"[^>]*>/)?.[0]
+      expect(toggle).toContain('aria-checked="true"')
+      expect(toggle).toContain('aria-labelledby="notify-label"')
       expect(html).toContain('role="switch"')
       expect(html).toContain('for="notify"')
     }),

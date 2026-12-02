@@ -3,7 +3,7 @@ import type { AppearancePatch } from './preferences'
 const registryOrigin: unknown = import.meta.env.VITE_REGISTRY_ORIGIN
 export const installOrigin =
   typeof registryOrigin === 'string' ? registryOrigin : 'http://127.0.0.1:5399'
-export const registry = new URL('/r/effect-ui/0.1.0-effect-ui-preview.50/', installOrigin).href
+export const registry = new URL('/r/effect-ui/0.1.0-effect-ui-preview.52/', installOrigin).href
 const adapterInstallCommand =
   'bun add @ui-sdk/core@0.1.0-beta.20 ' + registry + 'ui-sdk-effect-3c13229.tgz'
 export const fluidInstallCommand =

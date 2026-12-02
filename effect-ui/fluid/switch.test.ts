@@ -21,26 +21,7 @@ const mount = (x = 2, width = 16, height = 16, y = 2, dragging = false) =>
   AnimateThumb({ x, y, width, height, dragging, reducedMotion: 'user' })
 
 describe('Fluid controlled Switch', () => {
-  test('requests a change but waits for the parent to accept checked', () =>
-    Effect.runSync(
-      Effect.scoped(
-        Effect.gen(function* () {
-          const scene = yield* Scene.make(Switch, props)
-          scene
-            .expectMount(mount())
-            .click(root)
-            .emitted(SwitchEvents.ChangeRequested({ checked: true }))
-            .expect(root)
-            .toHaveAttribute('aria-checked', 'false')
-            .props({ ...props, checked: true })
-            .expectMount(mount(16))
-            .expect(root)
-            .toHaveAttribute('aria-checked', 'true')
-        }),
-      ),
-    ))
-
-  test('drag commits once, suppresses the pointer click, and accepts a later keyboard click', () =>
+  test('drag requests exactly one change and waits for the parent', () =>
     Effect.runSync(
       Effect.scoped(
         Effect.gen(function* () {
@@ -54,11 +35,12 @@ describe('Fluid controlled Switch', () => {
             .fire(root, 'pointerup', { ...pointer, x: 30 })
             .expectMount(mount())
             .emitted(SwitchEvents.ChangeRequested({ checked: true }))
-            .fire(root, 'click', pointer)
-          expect(scene.current.emitted).toEqual([])
-          scene
-            .fire(root, 'click', { ...pointer, pointerType: '', pointerId: -1 })
-            .emitted(SwitchEvents.ChangeRequested({ checked: true }))
+            .expect(root)
+            .toHaveAttribute('aria-checked', 'false')
+            .props({ ...props, checked: true })
+            .expectMount(mount(16))
+            .expect(root)
+            .toHaveAttribute('aria-checked', 'true')
         }),
       ),
     ))

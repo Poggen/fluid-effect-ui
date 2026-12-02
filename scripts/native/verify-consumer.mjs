@@ -12,9 +12,10 @@ import { verifyReportPeriod } from './verify-report-period.mjs'
 import { verifyIconToolbar } from './verify-icon-toolbar.mjs'
 import { verifyChartActions } from './verify-chart-actions.mjs'
 import { verifyConsumerTabs } from './verify-tabs.mjs'
+import { verifySwitchForm } from './verify-switch-form.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
-const { chromium, webkit } = require('@playwright/test')
+const { chromium, webkit, expect } = require('@playwright/test')
 
 const receiptPath = process.argv[2]
 if (!receiptPath) throw new Error('Usage: node scripts/native/verify-consumer.mjs RECEIPT')
@@ -57,6 +58,33 @@ const url = 'http://127.0.0.1:' + server.address().port + '/consumer'
 const chart = '[data-effect-chart="traffic-series"]'
 const number = 'fk-bklit-stat-value'
 const results = []
+
+const verifyReportViewport = async (browser, engine) => {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'reduce',
+  })
+  try {
+    await page.goto(url)
+    await page.locator('#app[data-adopted]').waitFor()
+    const viewport = page.getByLabel('Scrollable report', { exact: true })
+    await expect(viewport.getByRole('button', { name: 'Report action' })).toBeVisible()
+    await viewport.hover()
+    await page.mouse.wheel(0, 360)
+    const scrollTop = () => viewport.evaluate((node) => node.scrollTop)
+    await expect.poll(scrollTop).toBeGreaterThan(200)
+    const wheelPosition = await scrollTop()
+    const pagePosition = await page.evaluate(() => window.scrollY)
+    await viewport.focus()
+    await page.keyboard.press('PageDown')
+    await expect.poll(scrollTop).toBeGreaterThan(wheelPosition)
+    await expect(viewport).toBeFocused()
+    assert.equal(await page.evaluate(() => window.scrollY), pagePosition)
+    return { engine, reportViewportKeyboard: true }
+  } finally {
+    await page.close()
+  }
+}
 
 const scenario = async (browser, engine, reducedMotion) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion })
@@ -339,6 +367,17 @@ try {
   ]) {
     const browser = await launcher.launch(options)
     try {
+      for (const reducedMotion of ['no-preference', 'reduce'])
+        console.log(
+          JSON.stringify({
+            engine,
+            reducedMotion,
+            ...(await verifySwitchForm(browser, url, reducedMotion)),
+          }),
+        )
+      const reportViewport = await verifyReportViewport(browser, engine)
+      results.push(reportViewport)
+      console.log(JSON.stringify(reportViewport))
       const tabs = await verifyConsumerTabs(browser, url, evidence)
       results.push(tabs)
       console.log(JSON.stringify(tabs))

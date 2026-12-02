@@ -1,11 +1,15 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
 import type { Html } from '@effect/ui/html'
+import { pagination } from '@ui-sdk/core/pagination'
+import { createParts } from '@ui-sdk/effect/primitive'
 import { Button } from './button.js'
 import { Select } from './select.js'
 import { Message, type DataTableProps } from './data-table-state.js'
 import { tableToolIcon } from './data-table-toolbar.js'
 import { sizeMap } from './lib/size.js'
 import { cn } from './lib/utils.js'
+
+const PageSteps = createParts(pagination, { previous: 'button', next: 'button' })
 
 interface PageInfo {
   readonly count: number
@@ -88,26 +92,36 @@ export function dataTablePagination(
                   },
                 }),
               ),
-            h.span.class('flex items-center gap-1').children(
-              iconToolbar && h.span.children(`Page ${pageIndex + 1} of ${pageCount}`),
-              Button(h, {
-                variant: 'ghost',
-                buttonSize: iconToolbar ? toolSize : 'compact',
-                ariaLabel: 'Previous page',
-                disabled: props.disabled === true || pageIndex === 0,
-                onPress: Message.Paged({ pageIndex: Math.max(0, pageIndex - 1) }),
-                children: [iconToolbar ? tableToolIcon(h, 'previous') : 'Previous'],
-              }),
-              !iconToolbar && h.span.children(`Page ${pageIndex + 1} of ${pageCount}`),
-              Button(h, {
-                variant: 'ghost',
-                buttonSize: iconToolbar ? toolSize : 'compact',
-                ariaLabel: 'Next page',
-                disabled: props.disabled === true || pageIndex + 1 >= pageCount,
-                onPress: Message.Paged({ pageIndex: pageIndex + 1 }),
-                children: [iconToolbar ? tableToolIcon(h, 'next') : 'Next'],
-              }),
-            ),
+            PageSteps(h, {
+              key: 'pagination',
+              props: { page: pageIndex + 1, pageCount, disabled: props.disabled === true },
+              onEmit: {
+                PageChange: ({ args: [page] }) => Message.Paged({ pageIndex: page - 1 }),
+              },
+              view: (parts) =>
+                h.span.class('flex items-center gap-1').children(
+                  iconToolbar && h.span.children(`Page ${pageIndex + 1} of ${pageCount}`),
+                  parts.previous(
+                    Button(h, {
+                      variant: 'ghost',
+                      buttonSize: iconToolbar ? toolSize : 'compact',
+                      ariaLabel: 'Previous page',
+                      disabled: parts.stateOf('previous').disabled,
+                      children: [iconToolbar ? tableToolIcon(h, 'previous') : 'Previous'],
+                    }),
+                  ),
+                  !iconToolbar && h.span.children(`Page ${pageIndex + 1} of ${pageCount}`),
+                  parts.next(
+                    Button(h, {
+                      variant: 'ghost',
+                      buttonSize: iconToolbar ? toolSize : 'compact',
+                      ariaLabel: 'Next page',
+                      disabled: parts.stateOf('next').disabled,
+                      children: [iconToolbar ? tableToolIcon(h, 'next') : 'Next'],
+                    }),
+                  ),
+                ),
+            }),
           ),
     )
 }
