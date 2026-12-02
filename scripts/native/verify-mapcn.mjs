@@ -73,20 +73,35 @@ const installBasemapFixture = (context) =>
         ]),
       )
       window.mapcnFixtureRequests = []
-      const fixtureUrl = (url) => {
+      const trackRequest = (url) => {
         const fixture = fixtureUrls.get(url)
-        if (fixture) window.mapcnFixtureRequests.push(url)
-        return fixture
+        if (!fixture) return
+        const request = { url, status: 'pending' }
+        window.mapcnFixtureRequests.push(request)
+        return { fixture, request }
       }
+      window.mapcnContextLosses = 0
+      document.addEventListener('webglcontextlost', () => window.mapcnContextLosses++, true)
       const fetch = window.fetch.bind(window)
-      window.fetch = (input, options) => {
-        const url = fixtureUrl(input instanceof Request ? input.url : String(input))
-        if (!url) return fetch(input, options)
-        return fetch(input instanceof Request ? new Request(url, input) : url, options)
+      window.fetch = async (input, options) => {
+        const tracked = trackRequest(input instanceof Request ? input.url : String(input))
+        if (!tracked) return fetch(input, options)
+        const { fixture, request } = tracked
+        const response = await fetch(
+          input instanceof Request ? new Request(fixture, input) : fixture,
+          options,
+        )
+        request.status = response.status
+        return response
       }
       const open = XMLHttpRequest.prototype.open
       XMLHttpRequest.prototype.open = function (method, url, ...options) {
-        open.call(this, method, fixtureUrl(String(url)) ?? url, ...options)
+        const tracked = trackRequest(String(url))
+        open.call(this, method, tracked?.fixture ?? url, ...options)
+        if (tracked)
+          this.addEventListener('loadend', () => (tracked.request.status = this.status), {
+            once: true,
+          })
       }
     },
     {
@@ -110,6 +125,7 @@ const mapStartup = (page) => {
     ...(await page.evaluate(() => ({
       visibility: document.visibilityState,
       fixtureRequests: window.mapcnFixtureRequests,
+      contextLosses: window.mapcnContextLosses,
       canvas: document.querySelectorAll('canvas.maplibregl-canvas').length,
     }))),
   })
@@ -158,24 +174,15 @@ const painted = async (page, canvas) => {
 }
 
 const captureServerMarker = async (page, url) => {
-  const entry = '**/mapcn/assets/index-*.js'
-  const { promise, resolve } = Promise.withResolvers()
-  await page.route(entry, async (route) => {
-    await promise
-    await route.continue()
-  })
-  try {
-    await page.goto(url, { waitUntil: 'commit' })
-    const marker = page.locator('button[aria-label="Stockholm City Hall"]')
-    await expect(marker).toBeAttached()
-    await marker.evaluate((node) => {
-      window.mapcnServerMarker = node
+  await page.addInitScript(() => {
+    document.addEventListener('readystatechange', () => {
+      if (document.readyState !== 'interactive' || document.querySelector('#app[data-adopted]'))
+        return
+      window.mapcnServerMarker = document.querySelector('button[aria-label="Stockholm City Hall"]')
     })
-  } finally {
-    resolve()
-  }
+  })
+  await page.goto(url)
   await page.locator('#app[data-adopted]').waitFor()
-  await page.unroute(entry)
 }
 
 for (const [engine, launcher, options] of [

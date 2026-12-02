@@ -8,7 +8,7 @@ import {
   MapViewport,
   resolveStyle,
 } from './map-options'
-import type { MapStyleOption, MapTheme } from './map-options'
+import type { MapTheme } from './map-options'
 import { MapSession } from './runtime'
 
 export const MapEvent = UiSchema.TaggedEnum({
@@ -37,11 +37,7 @@ const readTheme = (
   return scheme?.matches ? 'dark' : 'light'
 }
 
-const optionsFor = (
-  node: HTMLElement,
-  configuration: MapConfiguration,
-  style: MapStyleOption,
-): MapLibre.MapOptions => {
+const optionsFor = (node: HTMLElement, configuration: MapConfiguration): MapLibre.MapOptions => {
   const {
     center,
     zoom,
@@ -68,7 +64,6 @@ const optionsFor = (
   void workerUrl
   return {
     container: node,
-    style,
     renderWorldCopies: false,
     attributionControl:
       attributionControl === false
@@ -146,7 +141,7 @@ export const MountMap = Mount.makeStream(
         let styleKey = JSON.stringify(style)
         const map = yield* Effect.acquireRelease(
           Effect.try({
-            try: () => new libre.Map(optionsFor(node, initial, style)),
+            try: () => new libre.Map(optionsFor(node, initial)),
             catch: causeText,
           }),
           (instance) => Effect.sync(() => instance.remove()),
@@ -195,7 +190,6 @@ export const MountMap = Mount.makeStream(
             })
             scheme?.addEventListener('change', updateStyle)
             labelCanvas()
-            if (map.isStyleLoaded()) onStyle()
             return () => {
               theme.disconnect()
               scheme?.removeEventListener('change', updateStyle)
@@ -206,6 +200,7 @@ export const MountMap = Mount.makeStream(
           }),
           (dispose) => Effect.sync(dispose),
         )
+        yield* Effect.try({ try: () => map.setStyle(style, { diff: false }), catch: causeText })
         const lease = yield* Effect.acquireRelease(
           session.attach({ map, libre, theme }),
           (lease) => lease?.release ?? Effect.void,

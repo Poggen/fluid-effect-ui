@@ -1,7 +1,7 @@
 # Native Effect UI registry
 
 The active source and showcase use Effect UI. Local builds generate
-`0.1.0-effect-ui-preview.57` and Mapcn `0.2.1`. Earlier immutable receipts describe the source
+`0.1.0-effect-ui-preview.57` and Mapcn `0.2.2`. Earlier immutable receipts describe the source
 and verification of their own releases.
 The Foldkit app, source registries, SDK patch, compatibility views, migration
 converter and legacy build/test/deployment routes have been retired.
