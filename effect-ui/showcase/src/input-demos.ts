@@ -3,7 +3,7 @@ import { Html } from '@effect/ui/html'
 import { InputCopy } from '@effect-ui-visuals/fluid/input-copy'
 import { InputField, InputGroup } from '@effect-ui-visuals/fluid/input-group'
 import { Schema } from 'effect'
-import { registry } from './home-install-prompt'
+import { fluidInstallCommand as installCommand } from './home-install-prompt'
 import { Appearance } from './preferences'
 
 const Message = UiSchema.TaggedEnum({
@@ -14,7 +14,6 @@ const Message = UiSchema.TaggedEnum({
 const searchGlyph = 'm21 21-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z'
 const mailGlyph =
   'm2 7 8.165 5.715c.661.463.992.695 1.351.784a2 2 0 0 0 .968 0c.36-.09.69-.32 1.351-.784L22 7M6.8 20h10.4c1.68 0 2.52 0 3.162-.327a3 3 0 0 0 1.311-1.311C22 17.72 22 16.88 22 15.2V8.8c0-1.68 0-2.52-.327-3.162a3 3 0 0 0-1.311-1.311C19.72 4 18.88 4 17.2 4H6.8c-1.68 0-2.52 0-3.162.327a3 3 0 0 0-1.311 1.311C2 6.28 2 7.12 2 8.8v6.4c0 1.68 0 2.52.327 3.162a3 3 0 0 0 1.311 1.311C4.28 20 5.12 20 6.8 20Z'
-const installCommand = 'bunx shadcn@4.23.0 add ' + registry + 'fluid.json --yes'
 export const InputDemos = Html.component({
   name: 'Showcase.InputDemos',
   props: Schema.Struct({

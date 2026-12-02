@@ -5,6 +5,11 @@ Use `DataTable(h, { key, props, onEmit })` under an Effect UI host. Include Flui
 directory in Tailwind's source scan. The table's menus, editors, focus and pointer
 resources share the host scope.
 
+Public UI SDK `bindDrag` owns pointer capture, coalesced moves and release or
+cancellation. `createRovingFocus` owns row and same-column control traversal.
+The native table Mount releases those resources. Range selection, grouped or
+pinned move restrictions and accepted width proposals remain table policy.
+
 ## Controlled state
 
 The parent owns rows, columns, filters, sorting, search, selection, expanded
@@ -83,7 +88,10 @@ source includes labelled sample rows and parent-owned update handlers.
 The production fixture covers Add filter keyboard and outside dismissal, typed
 filters, pinned hover geometry, context menu focus, controlled selection,
 sorting, pagination and cleanup. It also renders the showcase's complete set of
-DataTable specimens for browser verification by variant.
+DataTable specimens for browser verification by variant. Focused gesture cases
+cover live accepted widths, rejected requests, pinned and selected-group moves,
+Escape and pointer cancellation, retained DOM identity and unmounting an active
+drag on 200 compact rows at narrow and wide widths.
 
 ```sh
 bunx --no-install effect-tsrs diagnostics --project effect-ui/fluid/tsconfig.json --strict --type-check

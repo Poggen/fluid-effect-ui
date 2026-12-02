@@ -1,7 +1,13 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
 import type { View } from '@effect/ui'
 import type { Html } from '@effect/ui/html'
-import { Collapsible } from '@effect/ui-kit'
+import { collapsible } from '@ui-sdk/core/collapsible'
+import { createParts } from '@ui-sdk/effect/primitive'
+const Collapsible = createParts(
+  collapsible,
+  { root: 'div', trigger: 'button', panel: 'div' },
+  { yieldTo: { trigger: ['aria-controls'], panel: ['aria-labelledby'] } },
+)
 import { Badge } from './badge.js'
 import type { BadgeProps } from './badge.js'
 import { type Presentation, resolvePresentation } from './card-presentation.js'
@@ -27,21 +33,30 @@ export interface ThinkingStepsProps<Msg, R = never> extends Presentation {
   ) => View.Children<Msg, R>
 }
 
-/** Controlled disclosure. The native kit owns ARIA, panel retention and keyboard activation. */
+/** Controlled disclosure. UI SDK owns ARIA, panel retention and keyboard activation. */
 export function ThinkingSteps<Msg, R = never>(h: Html.H<Msg>, props: ThinkingStepsProps<Msg, R>) {
+  const triggerId = h.id('thinking-trigger', props.key)
+  const panelId = h.id('thinking-panel', props.key)
   const { shape, size } = resolvePresentation(props)
   const compact = size.variant === 'compact'
   const details = props.details !== undefined
-  return Collapsible(h, {
+  return Collapsible<Msg, R>(h, {
     key: props.key,
-    props: { open: props.open, disabled: props.disabled ?? false, keepMounted: true },
-    onEmit: { Toggled: ({ open }) => props.onToggled(open), Settled: () => undefined },
+    props: { open: props.open, disabled: props.disabled ?? false },
+    onEmit: {
+      OpenChangeComplete: () => undefined,
+      OpenChange: ({ args: [open] }) => props.onToggled(open),
+    },
     view: (parts) => {
       const label = props.label ?? (details ? 'Details' : 'Thinking')
       const header = h.div.class('relative w-fit').children(
         parts
-          .trigger(h.button)
-          .attr('type', 'button')
+          .trigger(h.button.id(triggerId))
+          .attrs({
+            type: 'button',
+            disabled: props.disabled ? '' : undefined,
+            'aria-controls': panelId,
+          })
           .class(
             cn(
               'group relative z-10 flex items-center gap-2.5 cursor-pointer outline-none select-none hover:bg-hover',
@@ -99,8 +114,11 @@ export function ThinkingSteps<Msg, R = never>(h: Html.H<Msg>, props: ThinkingSte
           ),
       )
       const panel = parts
-        .panel(h.div)
-        ?.class(
+        .panel(h.div.id(panelId).attrs({ role: 'region', 'aria-labelledby': triggerId }), {
+          keepMounted: true,
+        })
+        .attrs({ role: 'region', 'aria-labelledby': triggerId })
+        .class(
           'overflow-clip h-(--collapsible-panel-height) transition-[height,opacity] duration-200 data-starting-style:h-0 data-starting-style:opacity-0 data-ending-style:h-0 data-ending-style:opacity-0 motion-reduce:transition-none [&[hidden]]:hidden',
         )
         .children(

@@ -1,5 +1,6 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { Toolbar } from '@effect/ui-kit'
+import { toolbar } from '@ui-sdk/core/toolbar'
+import { createParts } from '@ui-sdk/effect/primitive'
 import type { View } from '@effect/ui'
 import type { Html } from '@effect/ui/html'
 import { cn } from './lib/utils.js'
@@ -15,6 +16,12 @@ import {
   rowLabel,
   type MenuPresentation,
 } from './native-menu.js'
+
+const Toolbar = createParts(
+  toolbar,
+  { root: 'div', button: 'button', separator: 'div' },
+  { yieldTo: { root: ['data-slot', 'role'] } },
+)
 
 export interface DropdownInlineItem {
   readonly value: string
@@ -35,24 +42,18 @@ export interface DropdownInlineOptions<Msg, R = never> extends MenuPresentation 
   readonly fluidHover?: boolean
 }
 
-/** An always-rendered group. Native Toolbar supplies keyboard navigation and Button supplies activation. */
+// UI SDK supplies the one tab stop and looping group keyboard behavior.
 export function DropdownInline<Msg, R = never>(
   h: Html.H<Msg>,
   options: DropdownInlineOptions<Msg, R>,
 ) {
-  const items = options.sections.flatMap((section) => section.items)
   const size = sizeMap[options.size ?? 'default']
   const hover = options.fluidHover === true
   return Toolbar(h, {
     key: options.key,
     props: {
       orientation: 'vertical',
-      loopFocus: true,
-      items: items.map((item) => ({
-        value: item.value,
-        disabled: item.disabled,
-        focusableWhenDisabled: false,
-      })),
+      loop: true,
     },
     view: (parts) => {
       const root = parts
@@ -94,7 +95,11 @@ export function DropdownInline<Msg, R = never>(
                 h.div.class(menuLabelClass(options)).children(section.label),
               section.items.map((item) =>
                 parts
-                  .button({ element: h.button, value: item.value })
+                  .button(h.button.key(item.value), {
+                    id: `${parts.instance.id}-${encodeURIComponent(item.value)}`,
+                    disabled: item.disabled ?? false,
+                    focusableWhenDisabled: false,
+                  })
                   .attrs({
                     'aria-pressed': item.checked === undefined ? undefined : String(item.checked),
                     'data-checked': item.checked === true ? '' : undefined,

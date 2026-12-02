@@ -1,4 +1,5 @@
 import { Mount, UiSchema } from '@effect/ui'
+import { bindDrag } from '@ui-sdk/core'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import type { SliderValue } from './slider.js'
 
@@ -101,6 +102,7 @@ export const ObserveSliderSteps = Mount.makeStream(
         if (view === null) return
         let args = initial
         let active: Drag | undefined
+        let stopDrag: (() => void) | undefined
         const thumbs = () => Array.from(node.querySelectorAll<HTMLElement>('[data-slider-thumb]'))
         const focus = (index: number) =>
           thumbs()[index]?.querySelector('input')?.focus({ preventScroll: true })
@@ -108,7 +110,8 @@ export const ObserveSliderSteps = Mount.makeStream(
           const ended = active
           if (ended === undefined) return
           active = undefined
-          if (node.hasPointerCapture(ended.pointer)) node.releasePointerCapture(ended.pointer)
+          stopDrag?.()
+          stopDrag = undefined
           if (commit && ended.last !== undefined)
             Queue.offerUnsafe(queue, PointerEvent.Committed({ value: ended.last }))
         }
@@ -173,37 +176,28 @@ export const ObserveSliderSteps = Mount.makeStream(
             last: undefined,
           }
           event.preventDefault()
-          node.setPointerCapture(event.pointerId)
           focus(index)
           if (hit === -1) move(event.clientX)
+          stopDrag = bindDrag(node, event, {
+            onMove: ({ x }) => move(x),
+            onEnd: (ended, cancelled) => {
+              if (!cancelled) move(ended.clientX)
+              release(!cancelled)
+            },
+          })
         }
-        const movement = (event: globalThis.PointerEvent) => {
-          if (event.pointerId !== active?.pointer) return
-          if (event.buttons === 0) return release(true)
-          move(event.clientX)
-        }
-        const up = (event: globalThis.PointerEvent) => {
-          if (event.pointerId !== active?.pointer) return
-          move(event.clientX)
-          release(true)
-        }
+        // Unexpected capture loss is cancellation; bindDrag owns normal up/cancel cleanup.
         const cancel = (event: globalThis.PointerEvent) => {
           if (event.pointerId === active?.pointer) release(false)
         }
         yield* Effect.acquireRelease(
           Effect.sync(() => {
             node.addEventListener('pointerdown', down)
-            node.addEventListener('pointermove', movement)
-            node.addEventListener('pointerup', up)
-            node.addEventListener('pointercancel', cancel)
             node.addEventListener('lostpointercapture', cancel)
           }),
           () =>
             Effect.sync(() => {
               node.removeEventListener('pointerdown', down)
-              node.removeEventListener('pointermove', movement)
-              node.removeEventListener('pointerup', up)
-              node.removeEventListener('pointercancel', cancel)
               node.removeEventListener('lostpointercapture', cancel)
               release(false)
             }),

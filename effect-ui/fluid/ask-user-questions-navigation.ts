@@ -1,72 +1,101 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
 import { Component, Mount } from '@effect/ui'
+import { createRovingFocus, createSelection, definePrimitive } from '@ui-sdk/core'
+import { createParts } from '@ui-sdk/effect/primitive'
 import { Effect, Schema } from 'effect'
 
+interface QuestionOptions {
+  value: string[]
+  multiple: boolean
+  onChosen?: (value: string[]) => void
+}
+const questionChoices = definePrimitive({
+  name: 'fluid-question-choices',
+  options: { value: 'list', multiple: 'boolean', onChosen: 'callback' },
+  state: (options: QuestionOptions): { value: string[]; focused: string | null } => ({
+    value: options.value,
+    focused: null,
+  }),
+  sync: (options) => ({ value: options.value, focused: null }),
+  api: (context) => {
+    const roving = createRovingFocus<
+      { value: string[]; focused: string | null },
+      { value: string }
+    >(context, {
+      key: 'focused',
+      slot: 'option',
+      orientation: () => 'both',
+      loop: () => true,
+      preferred: ({ key }) => context.store.get().value.includes(key),
+    })
+    const selection = createSelection(context, {
+      key: 'value',
+      order: () => roving.items().map((item) => item.key),
+      multiple: () => context.options().multiple,
+      set: (value) => {
+        context.options().onChosen?.(value)
+        return true
+      },
+    })
+    return {
+      roving,
+      activate: (key: string) => {
+        if (context.options().multiple) selection.toggle(key, { reason: 'option-press' })
+        // A repeated single choice must still advance/confirm a question.
+        else if (selection.isSelected(key))
+          context.options().onChosen?.([...context.store.get().value])
+        else selection.choose(key, { reason: 'option-press' })
+      },
+    }
+  },
+  slots: (slot) => ({
+    option: slot<{ value: string }>({
+      props: { value: 'id' },
+      attrs: (state, part) => ({ tabindex: part.api.roving.tabIndex(state, part) }),
+      press: ({ api, key }) => api.activate(key),
+      on: {
+        keydown: (event, { api, el }) => {
+          if (
+            event.defaultPrevented ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey ||
+            event.isComposing ||
+            event.target !== el ||
+            !el
+          )
+            return
+          if (/^[1-9]$/.test(event.key)) {
+            const choice = api.roving.items()[Number(event.key) - 1]
+            if (choice) {
+              event.preventDefault()
+              choice.el.focus()
+              choice.el.click()
+            }
+          } else api.roving.keydown(event, el)
+        },
+      },
+      bind: (el, part) => part.api.roving.bind(el, part),
+    }),
+  }),
+})
+export const QuestionChoices = createParts(questionChoices, { option: 'button' })
+
+// Page restoration is question-flow policy, distinct from collection navigation.
 export const ObserveQuestionNavigation = Mount.make(
   'Fluid.AskUserQuestions/Navigation',
   { args: { restore: Schema.Boolean } },
   (root: HTMLElement, { restore }) =>
-    Effect.gen(function* () {
-      const view = root.ownerDocument.defaultView
-      if (!view) return Component.noop
-      const choices = () =>
-        Array.from(root.querySelectorAll<HTMLButtonElement>('button[data-question-option]'))
-      const onKey = (event: KeyboardEvent) => {
-        if (
-          event.defaultPrevented ||
-          event.altKey ||
-          event.ctrlKey ||
-          event.metaKey ||
-          event.shiftKey ||
-          event.isComposing ||
-          !(event.target instanceof view.HTMLButtonElement)
-        )
-          return
-        const rows = choices()
-        const currentIndex = rows.indexOf(event.target)
-        if (currentIndex === -1) return
-        if (/^[1-9]$/.test(event.key)) {
-          const choice = rows[Number(event.key) - 1]
-          if (!choice) return
-          event.preventDefault()
-          choice.focus()
-          choice.click()
-          return
-        }
-        const index =
-          event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? rows.length - 1
-              : event.key === 'ArrowDown' || event.key === 'ArrowRight'
-                ? (currentIndex + 1) % rows.length
-                : event.key === 'ArrowUp' || event.key === 'ArrowLeft'
-                  ? (currentIndex + rows.length - 1) % rows.length
-                  : undefined
-        if (index === undefined) return
-        event.preventDefault()
-        const target = rows[index]
-        if (target !== undefined) {
-          for (const row of rows) row.tabIndex = row === target ? 0 : -1
-          target.focus()
-        }
-      }
-      yield* Effect.acquireRelease(
-        Effect.sync(() => {
-          root.addEventListener('keydown', onKey)
-          const active = root.ownerDocument.activeElement
-          if (
-            restore &&
-            (active === root.ownerDocument.body || root.closest('section')?.contains(active))
-          )
-            root
-              .querySelector<HTMLElement>(
-                'button[data-question-option][tabindex="0"], textarea, input',
-              )
-              ?.focus()
-        }),
-        () => Effect.sync(() => root.removeEventListener('keydown', onKey)),
+    Effect.sync(() => {
+      const active = root.ownerDocument.activeElement
+      if (
+        restore &&
+        (active === root.ownerDocument.body || root.closest('section')?.contains(active))
       )
+        root
+          .querySelector<HTMLElement>('button[data-question-option][tabindex="0"], textarea, input')
+          ?.focus()
       return Component.noop
     }),
 )

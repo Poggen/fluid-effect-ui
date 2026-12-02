@@ -12,6 +12,8 @@ import { ReportFilters } from './report-filters'
 import { InlineFilters } from './inline-filters'
 import { IconToolbar } from './icon-toolbar'
 import { ReportPeriod } from './report-period'
+import { ChartActionCard } from './chart-action-card'
+import { ControlledTabs } from './tabs'
 
 export const Routes = Route.union({
   Overview: Route.make('/consumer', {
@@ -155,6 +157,8 @@ export const App = Html.component({
       route.search.motion === undefined && InlineFilters(h, { key: 'inline-filters' }),
       route.search.motion === undefined && ReportPeriod(h, { key: 'report-period' }),
       route.search.motion === undefined && IconToolbar(h, { key: 'icon-toolbar' }),
+      route.search.motion === undefined && ControlledTabs(h, { key: 'controlled-tabs' }),
+      route.search.motion === 'live' && ChartActionCard(h, { key: 'chart-action-card' }),
       route.search.motion === 'live' &&
         h.div.class('bg-white').children(
           [

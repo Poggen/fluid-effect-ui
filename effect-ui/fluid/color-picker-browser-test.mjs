@@ -52,7 +52,7 @@ try {
     `(()=>{
     const old=JSON.parse(document.querySelector('#state').textContent);window.burst={raw:0,beforeChanges:old.changes,beforeRenders:window.colorPickerRenders,beforeValue:old.value};window.burstComplete=false;const rect=square.getBoundingClientRect();const started=performance.now();
     const observer=new MutationObserver(()=>{if(burst.ackAt===undefined&&Math.abs(parseFloat(knob.style.left)-87.5)<.01&&Math.abs(parseFloat(knob.style.top)-25)<.01)burst.ackAt=performance.now()});observer.observe(knob,{attributes:true,attributeFilter:['style']});
-    for(let i=0;i<600;i++){const point={pointerId:activePointer,pointerType:'mouse',buttons:1,clientX:rect.left+rect.width*(i===599?.2:i/700),clientY:rect.top+rect.height*.25};const event=new PointerEvent('pointermove',point);if(i===599)Object.defineProperty(event,'getCoalescedEvents',{value:()=>[new PointerEvent('pointermove',{...point,clientX:rect.left+rect.width*.875})]});window.dispatchEvent(event);burst.raw++}
+    for(let i=0;i<600;i++){const point={pointerId:activePointer,pointerType:'mouse',buttons:1,clientX:rect.left+rect.width*(i===599?.2:i/700),clientY:rect.top+rect.height*.25};const event=new PointerEvent('pointermove',point);if(i===599)Object.defineProperty(event,'getCoalescedEvents',{value:()=>[new PointerEvent('pointermove',{...point,clientX:rect.left+rect.width*.875})]});document.dispatchEvent(event);burst.raw++}
     burst.dispatchMs=performance.now()-started;burst.dispatchedAt=performance.now();requestAnimationFrame(()=>requestAnimationFrame(()=>{const now=JSON.parse(document.querySelector('#state').textContent);burst.changeRequests=now.changes-burst.beforeChanges;burst.parentRenders=window.colorPickerRenders-burst.beforeRenders;burst.ackAfterDispatchMs=burst.ackAt===undefined?null:burst.ackAt-burst.dispatchedAt;burst.finalValue=now.value;burst.left=parseFloat(knob.style.left);burst.top=parseFloat(knob.style.top);observer.disconnect();window.burstComplete=true}))
   })()`,
   )
@@ -211,7 +211,7 @@ try {
   browser('mouse', 'up')
   browser(
     'eval',
-    `window.afterReleaseChanges=JSON.parse(document.querySelector('#state').textContent).changes;window.releaseComplete=false;savedSquare.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));window.dispatchEvent(new PointerEvent('pointermove',{pointerId:cleanupPointer,buttons:1,clientX:200,clientY:200}));requestAnimationFrame(()=>requestAnimationFrame(()=>window.releaseComplete=true))`,
+    `window.afterReleaseChanges=JSON.parse(document.querySelector('#state').textContent).changes;window.releaseComplete=false;savedSquare.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));document.dispatchEvent(new PointerEvent('pointermove',{pointerId:cleanupPointer,buttons:1,clientX:200,clientY:200}));requestAnimationFrame(()=>requestAnimationFrame(()=>window.releaseComplete=true))`,
   )
   browser('wait', '--fn', 'window.releaseComplete === true')
   results.released = evaluate(

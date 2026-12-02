@@ -1,3 +1,4 @@
+import { dataTableNavigation } from './data-table-navigation.js'
 import { Schema } from 'effect'
 import { Message } from './data-table-state.js'
 
@@ -25,6 +26,7 @@ export function dataTableKeydown(
   options: Options,
   publish: (message: Message) => void,
 ) {
+  const navigation = dataTableNavigation(root, window)
   let selectionAnchor: string | undefined
   let rangeHead: string | undefined
   const rowsOf = () => [...root.querySelectorAll<HTMLElement>('tr[data-grid-row]')]
@@ -157,29 +159,11 @@ export function dataTableKeydown(
     }
     if (key !== 'arrowup' && key !== 'arrowdown' && key !== 'home' && key !== 'end') return
     const rows = rowsOf()
-    const at = rows.indexOf(row)
-    const columnIndex = target.closest('td')?.cellIndex
-    const control = (candidate: HTMLElement) =>
-      row === target || pointed
-        ? candidate
-        : columnIndex === undefined
-          ? null
-          : candidate
-              .querySelectorAll('td')
-              [columnIndex]?.querySelector<HTMLElement>(
-                'button,a[href],input,[role=checkbox],[tabindex]:not([tabindex="-1"])',
-              )
-    const order =
-      key === 'home'
-        ? rows.slice(0, at)
-        : key === 'end'
-          ? rows.slice(at + 1).reverse()
-          : key === 'arrowup'
-            ? rows.slice(0, at).reverse()
-            : rows.slice(at + 1)
-    const next = order.find((candidate) => control(candidate))
-    const nextControl = next && control(next)
-    if (!next || !nextControl) return
+    const moved = navigation.keydown(event, row, target, pointed)
+    if (!moved || moved.key === moved.from) return
+    event.stopPropagation()
+    const next = rows.find((candidate) => candidate.dataset.gridRow === moved.key)
+    if (!next) return
     if (
       event.shiftKey &&
       options.selectable &&
@@ -199,7 +183,6 @@ export function dataTableKeydown(
       )
       rangeHead = next.dataset.gridRow
     } else if (!event.shiftKey) rangeHead = undefined
-    moveFocus(nextControl)
   }
-  return { keydown, clicked }
+  return { keydown, clicked, release: () => navigation.release() }
 }

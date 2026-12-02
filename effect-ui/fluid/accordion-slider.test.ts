@@ -1,3 +1,4 @@
+import { Window } from 'happy-dom'
 import { expect, test } from 'bun:test'
 import { HtmlServer } from '@effect/ui/html'
 import { Locator, TestHost } from '@effect/ui/testing'
@@ -30,18 +31,20 @@ test('slider accepts keyboard changes and retains accepted state across presenta
       expect(play.root.get(range).props?.value).toBe('100')
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
   ))
-test('accordion toggle propagates to caller while retained content remains', () =>
+// DOM-bound SDK activation is covered by the disclosure browser flow.
+test('accordion server links its retained panel to a deterministic trigger', () =>
   Effect.runPromise(
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(Consumer, {})
-      yield* play.click(Locator.attr('data-accordion-trigger', 'one'))
-      yield* play
-        .expect(Locator.attr('data-accordion-trigger', 'one'))
-        .toHaveAttribute('aria-expanded', 'false')
-      expect(play.root.get(Locator.attr('aria-label', 'Retained input'))).toBeDefined()
-      yield* play.click(Locator.attr('data-accordion-trigger', 'one'))
-      yield* play
-        .expect(Locator.attr('data-accordion-trigger', 'one'))
-        .toHaveAttribute('aria-expanded', 'true')
-    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
+      const first = yield* HtmlServer.renderToHtml(Consumer, {})
+      const second = yield* HtmlServer.renderToHtml(Consumer, {})
+      const window = new Window()
+      const document = window.document
+      document.body.innerHTML = first.html
+      const trigger = document.querySelector('[data-accordion-trigger="one"]')
+      const panel = document.getElementById(trigger?.getAttribute('aria-controls') ?? '')
+      expect(panel?.getAttribute('role')).toBe('region')
+      expect(panel?.getAttribute('aria-labelledby')).toBe(trigger?.id)
+      expect(panel?.querySelector('[aria-label="Retained input"]')).not.toBeNull()
+      expect(second.html).toBe(first.html)
+    }),
   ))

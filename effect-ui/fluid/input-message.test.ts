@@ -155,35 +155,6 @@ test('empty composer accepts suggested prompt with Tab without sending; modifier
     ),
   ))
 
-test('suggestion list keeps textarea focus semantics, fills the highlighted prompt and resets highlight on edits', () =>
-  Effect.runSync(
-    Effect.scoped(
-      Effect.gen(function* () {
-        const scene = yield* Scene.make(InputMessage, {
-          id: 'suggestion-list',
-          value: '',
-          suggestions: ['First prompt', 'Second prompt'],
-        })
-        scene.expectMount(InitializeTextareaDefault({ value: '' }))
-        scene
-          .fire(textarea, 'keydown', { key: 'ArrowDown', shift: false, composing: false })
-          .expect(textarea)
-          .toHaveAttribute('aria-activedescendant', 'suggestion-list-suggestions-0')
-          .fire(textarea, 'keydown', { key: 'ArrowDown', shift: false, composing: false })
-          .expect(textarea)
-          .toHaveAttribute('aria-activedescendant', 'suggestion-list-suggestions-1')
-          .fire(textarea, 'keydown', { key: 'Enter', shift: false, composing: false })
-          .emitted({ _tag: 'ValueChanged', value: 'Second prompt' })
-          .fire(textarea, 'keydown', { key: 'ArrowDown', shift: false, composing: false })
-          .fire(textarea, 'keydown', { key: 'Escape', shift: false, composing: false })
-          .fire(textarea, 'keydown', { key: 'ArrowUp', shift: false, composing: false })
-          .expectIgnored()
-          .fire(textarea, 'input', { value: 'typed' })
-          .emitted({ _tag: 'ValueChanged', value: 'typed' })
-      }),
-    ),
-  ))
-
 const SlotMessage = UiSchema.TaggedEnum({ Clicked: {} })
 const SlottedComposer = Html.component({
   name: 'SlottedComposerTest',

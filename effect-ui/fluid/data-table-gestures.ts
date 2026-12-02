@@ -1,4 +1,5 @@
 import { Mount } from '@effect/ui'
+import { bindDrag } from '@ui-sdk/core'
 import { Effect, Queue, Stream } from 'effect'
 import { Message, type Move } from './data-table-state.js'
 import { dragPreview } from './data-table-drag-preview.js'
@@ -6,7 +7,6 @@ import { columnAt, dataTableKeydown, DataTableKeyboard, sortColumn } from './dat
 
 type Resize = {
   readonly kind: 'resize'
-  readonly pointer: number
   readonly element: HTMLElement
   readonly id: string
   readonly start: number
@@ -14,7 +14,6 @@ type Resize = {
 }
 type Reorder = {
   readonly kind: 'column' | 'row'
-  readonly pointer: number
   readonly element: HTMLElement
   readonly id: string
   readonly start: number
@@ -34,8 +33,7 @@ export const ObserveDataTableGestures = Mount.makeStream(
           if (!window) return () => undefined
           let gesture: Gesture | undefined
           let preview: ReturnType<typeof dragPreview>
-          let frame: number | undefined
-          let latest: number | undefined
+          let releaseDrag: (() => void) | undefined
           let suppressClick = false
           const publish = (message: Message) => Queue.offerUnsafe(queue, message)
           const targetFor = (event: PointerEvent, current: Reorder): Move | undefined => {
@@ -58,114 +56,117 @@ export const ObserveDataTableGestures = Mount.makeStream(
             publish(
               Message.Resize({ id: current.id, width: current.width + position - current.start }),
             )
-          const start = (event: PointerEvent) => {
-            if (gesture || event.button !== 0 || !(event.target instanceof window.Element)) return
-            const element = event.target.closest<HTMLElement>(
-              '[data-grid-resize],[data-grid-row-drag],[data-grid-column-drag]',
-            )
-            if (!element || element.closest('[data-slot=data-table]') !== root) return
-            const { gridResize, gridRowDrag, gridColumnDrag } = element.dataset
-            if (gridResize) {
-              const width = element.closest('th')?.getBoundingClientRect().width
-              if (width === undefined) return
-              gesture = {
-                kind: 'resize',
-                pointer: event.pointerId,
-                element,
-                id: gridResize,
-                start: event.clientX,
-                width,
-              }
-              event.preventDefault()
-              element.focus({ preventScroll: true })
-            } else {
-              const id = gridRowDrag ?? gridColumnDrag
-              if (!id) return
-              gesture = {
-                kind: gridRowDrag ? 'row' : 'column',
-                pointer: event.pointerId,
-                element,
-                id,
-                start: gridRowDrag ? event.clientY : event.clientX,
-                origin: { x: event.clientX, y: event.clientY },
-              }
-            }
-            // Header buttons need their normal click/keyboard behavior below the drag threshold.
-            if (gesture.kind === 'resize' || gesture.kind === 'row') {
-              if (gesture.kind === 'row') {
-                event.preventDefault()
-                element.focus({ preventScroll: true })
-              }
-              element.setPointerCapture(event.pointerId)
-            }
-          }
-          const move = (event: PointerEvent) => {
-            const current = gesture
-            if (!current || event.pointerId !== current.pointer) return
-            if (current.kind === 'resize') {
-              latest = event.clientX
-              if (frame === undefined)
-                frame = window.requestAnimationFrame(() => {
-                  frame = undefined
-                  if (latest !== undefined && gesture === current) resize(latest, current)
-                })
-            } else {
-              const position = current.kind === 'row' ? event.clientY : event.clientX
-              if (
-                Math.abs(position - current.start) < 5 &&
-                !root.hasAttribute('data-grid-dragging')
-              )
-                return
-              if (!current.element.hasPointerCapture(event.pointerId))
-                current.element.setPointerCapture(event.pointerId)
-              if (!preview)
-                preview = dragPreview(root, current.element, current.kind, current.origin)
-              preview?.move(event.clientX, event.clientY)
-              root.setAttribute('data-grid-dragging', current.kind)
-              const target = targetFor(event, current)
-              root.querySelector('[data-grid-drop]')?.removeAttribute('data-grid-drop')
-              if (target) {
-                const nodes = root.querySelectorAll<HTMLElement>(
-                  current.kind === 'row' ? '[data-grid-row]' : 'th[data-grid-column]',
-                )
-                const mark = [...nodes].find(
-                  (node) =>
-                    (current.kind === 'row' ? node.dataset.gridRow : node.dataset.gridColumn) ===
-                    target.target,
-                )
-                mark?.setAttribute('data-grid-drop', target.placement)
-              }
-            }
-          }
           const clear = () => {
-            if (frame !== undefined) window.cancelAnimationFrame(frame)
-            frame = undefined
-            latest = undefined
-            const current = gesture
+            releaseDrag?.()
+            releaseDrag = undefined
             gesture = undefined
-            if (current?.element.hasPointerCapture(current.pointer))
-              current.element.releasePointerCapture(current.pointer)
             preview?.release()
             preview = undefined
             root.removeAttribute('data-grid-dragging')
             root.querySelector('[data-grid-drop]')?.removeAttribute('data-grid-drop')
           }
-          const end = (event: PointerEvent) => {
-            const current = gesture
-            if (!current || event.pointerId !== current.pointer) return
-            if (event.type === 'pointerup') {
-              if (current.kind === 'resize' && event.clientX !== current.start)
-                resize(event.clientX, current)
-              else if (current.kind !== 'resize' && root.hasAttribute('data-grid-dragging')) {
-                suppressClick = true
-                const target = targetFor(event, current)
-                if (target)
-                  publish(
-                    current.kind === 'row' ? Message.RowMove(target) : Message.ColumnMove(target),
-                  )
+          const start = (event: PointerEvent) => {
+            if (
+              gesture ||
+              event.button !== 0 ||
+              !event.isPrimary ||
+              !(event.target instanceof window.Element)
+            )
+              return
+            const element = event.target.closest<HTMLElement>(
+              '[data-grid-resize],[data-grid-row-drag],[data-grid-column-drag]',
+            )
+            if (!element || element.closest('[data-slot=data-table]') !== root) return
+            const { gridResize, gridRowDrag, gridColumnDrag } = element.dataset
+            let current: Gesture
+            if (gridResize) {
+              const width = element.closest('th')?.getBoundingClientRect().width
+              if (width === undefined) return
+              current = { kind: 'resize', element, id: gridResize, start: event.clientX, width }
+              event.preventDefault()
+              element.focus({ preventScroll: true })
+            } else {
+              const id = gridRowDrag ?? gridColumnDrag
+              if (!id) return
+              current = {
+                kind: gridRowDrag ? 'row' : 'column',
+                element,
+                id,
+                start: gridRowDrag ? event.clientY : event.clientX,
+                origin: { x: event.clientX, y: event.clientY },
+              }
+              if (current.kind === 'row') {
+                event.preventDefault()
+                element.focus({ preventScroll: true })
               }
             }
-            clear()
+            gesture = current
+            // Keep normal header activation below the existing five-pixel drag threshold.
+            releaseDrag = bindDrag(element, event, {
+              threshold: current.kind === 'resize' ? 0 : 5,
+              cancelOnEscape: true,
+              onMove: ({ event: move, x, y }) => {
+                if (current.kind === 'resize') {
+                  resize(x, current)
+                  return
+                }
+                const position = current.kind === 'row' ? y : x
+                if (Math.abs(position - current.start) < 5 && !preview) return
+                preview ??= dragPreview(root, current.element, current.kind, current.origin)
+                preview?.move(x, y)
+                root.setAttribute('data-grid-dragging', current.kind)
+                const target = targetFor(move, current)
+                root.querySelector('[data-grid-drop]')?.removeAttribute('data-grid-drop')
+                if (target) {
+                  const nodes = root.querySelectorAll<HTMLElement>(
+                    current.kind === 'row' ? '[data-grid-row]' : 'th[data-grid-column]',
+                  )
+                  const mark = [...nodes].find(
+                    (node) =>
+                      (current.kind === 'row' ? node.dataset.gridRow : node.dataset.gridColumn) ===
+                      target.target,
+                  )
+                  mark?.setAttribute('data-grid-drop', target.placement)
+                }
+              },
+              onEnd: (up, canceled) => {
+                if (!canceled) {
+                  if (current.kind === 'resize' && up.clientX !== current.start)
+                    resize(up.clientX, current)
+                  else if (current.kind !== 'resize' && root.hasAttribute('data-grid-dragging')) {
+                    const target = targetFor(up, current)
+                    if (target)
+                      publish(
+                        current.kind === 'row'
+                          ? Message.RowMove(target)
+                          : Message.ColumnMove(target),
+                      )
+                  }
+                }
+                clear()
+              },
+            })
+          }
+          // Capture above host delegation: keys and pointer samples must share one ordered lane.
+          // The view's native handler still works before this Mount acquires.
+          const keyboardRoot = root.getRootNode()
+          const resizeKeydown = (event: Event) => {
+            if (
+              !(event instanceof window.KeyboardEvent) ||
+              event.altKey ||
+              event.ctrlKey ||
+              event.metaKey ||
+              event.shiftKey ||
+              (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') ||
+              !(event.target instanceof window.Element)
+            )
+              return
+            const separator = event.target.closest<HTMLElement>('[data-grid-resize]')
+            const id = separator?.dataset.gridResize
+            if (!id || separator.closest('[data-slot=data-table]') !== root) return
+            event.preventDefault()
+            event.stopPropagation()
+            publish(Message.ResizeStep({ id, delta: event.key === 'ArrowLeft' ? -16 : 16 }))
           }
           const keyboard = dataTableKeydown(root, window, options, publish)
           const click = (event: MouseEvent) => {
@@ -188,6 +189,7 @@ export const ObserveDataTableGestures = Mount.makeStream(
             publish(sortColumn(column, id))
           }
           const keydown = (event: KeyboardEvent) => {
+            // Escape before the pointer crosses the SDK threshold must also cancel admission.
             if (event.key === 'Escape' && gesture) {
               suppressClick = true
               event.preventDefault()
@@ -199,22 +201,19 @@ export const ObserveDataTableGestures = Mount.makeStream(
             suppressClick = false
             start(event)
           }
+          keyboardRoot.addEventListener('keydown', resizeKeydown, true)
           root.addEventListener('pointerdown', pointerDown)
           root.addEventListener('click', click, true)
           root.addEventListener('keydown', keydown, true)
           window.addEventListener('keydown', keydown)
-          window.addEventListener('pointermove', move)
-          window.addEventListener('pointerup', end)
-          window.addEventListener('pointercancel', end)
           return () => {
+            keyboardRoot.removeEventListener('keydown', resizeKeydown, true)
             root.removeEventListener('pointerdown', pointerDown)
             root.removeEventListener('click', click, true)
             root.removeEventListener('keydown', keydown, true)
             window.removeEventListener('keydown', keydown)
-            window.removeEventListener('pointermove', move)
-            window.removeEventListener('pointerup', end)
-            window.removeEventListener('pointercancel', end)
             clear()
+            keyboard.release()
           }
         }),
         (release) => Effect.sync(release),

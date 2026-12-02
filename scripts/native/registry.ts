@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Schema } from 'effect'
 import { moduleReferences, resolveSource } from '../source-graph'
 
 const project = fileURLToPath(new URL('../..', import.meta.url))
-export const preview = '0.1.0-effect-ui-preview.41'
+export const preview = '0.1.0-effect-ui-preview.50'
 export const installDirectory = 'src/vendor/effect-ui'
 export const registryPath = '/r/effect-ui/' + preview
 export const effectVersion = '4.1.6'
@@ -18,6 +18,13 @@ export const kitPatch = 'effect-ui/sdk/ui-kit-22128c6-dialog-keyboard.patch'
 export const kitPatchSha256 = createHash('sha256')
   .update(readFileSync(join(project, kitPatch)))
   .digest('hex')
+export const adapterArchive = 'effect-ui/sdk/ui-sdk-effect-3c13229.tgz'
+export const adapterFile = basename(adapterArchive)
+export const adapterSha256 = createHash('sha256')
+  .update(readFileSync(join(project, adapterArchive)))
+  .digest('hex')
+export const adapterCoreIntegrity =
+  'sha512-LuC5Ks+chWV5vEpjZFPWsYVnngIkZQFUC3HHGNVdRQyLVKfSZv/Hd7zotzRa0pnoN2BWcNk33ipe2G7dZYzZxg=='
 
 const entries = {
   fluid: [
@@ -44,6 +51,7 @@ const entries = {
     'confirmation.ts',
     'field.ts',
     'tooltip.ts',
+    'trigger-tooltip.ts',
     'table.ts',
     'calendar.ts',
     'date-picker.ts',
@@ -82,7 +90,13 @@ const entries = {
     'THIRD-PARTY-NOTICES.md',
   ],
 } as const
-const externalFramework = new Set(['effect', '@effect/ui', '@effect/ui-kit', 'tailwindcss'])
+const externalFramework = new Set([
+  'effect',
+  '@effect/ui',
+  '@effect/ui-kit',
+  '@ui-sdk/effect',
+  'tailwindcss',
+])
 const manifestSchema = Schema.Struct({
   dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   devDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
@@ -97,6 +111,7 @@ const packageName = (specifier: string) =>
 export const buildEffectUiRegistry = (output: string) => {
   const directory = join(output, registryPath)
   mkdirSync(directory, { recursive: true })
+  copyFileSync(join(project, adapterArchive), join(directory, adapterFile))
   const write = (name: string, value: unknown) =>
     writeFileSync(join(directory, name + '.json'), JSON.stringify(value, null, 2) + '\n')
   const families = Object.entries(entries).map(([family, roots]) => {
@@ -181,6 +196,7 @@ export const buildEffectUiRegistry = (output: string) => {
         kitIntegrity,
         kitPatch,
         kitPatchSha256,
+        ...(family === 'fluid' && { adapterFile, adapterSha256, adapterCoreIntegrity }),
       },
     }
     write(family, item)

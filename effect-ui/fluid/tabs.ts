@@ -1,7 +1,8 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { Tabs as NativeTabs } from '@effect/ui-kit'
 import type { Html } from '@effect/ui/html'
 import type { View } from '@effect/ui'
+import { tabs } from '@ui-sdk/core/tabs'
+import { createParts } from '@ui-sdk/effect/primitive'
 import { generateLinearEasing, spring } from 'motion-dom'
 import { ObserveFluidHover, fluidHoverClasses } from './fluid-hover-motion.js'
 import { fontWeights } from './lib/font-weight.js'
@@ -10,6 +11,14 @@ import { shapeMap, type ShapeVariant } from './lib/shape.js'
 import { cn } from './lib/utils.js'
 
 export { Tabs as TabsHeadless, makeTabs } from '@effect/ui-kit'
+
+const SdkTabs = createParts(
+  tabs,
+  { root: 'div', list: 'div', tab: 'button', panel: 'div', indicator: 'div' },
+  {
+    yieldTo: { root: ['data-slot'], list: ['data-slot'], tab: ['data-slot'], panel: ['data-slot'] },
+  },
+)
 
 const springEasing = (duration: number) => {
   const tween = spring({ keyframes: [0, 1], duration, bounce: 0 })
@@ -45,25 +54,27 @@ export interface TabsProps<Msg, R = never> {
   readonly className?: string
 }
 
-/** Parent-owned selection. Native UI kit owns focus, ARIA ids and scoped indicator measurement. */
+/** The parent accepts selection requests. UI SDK owns focus and indicator geometry. */
 export function Tabs<Msg, R = never>(h: Html.H<Msg>, props: TabsProps<Msg, R>) {
   const size = sizeMap[props.size ?? 'default']
   const shape = shapeMap[props.shape ?? 'rounded']
-  return NativeTabs(h, {
+  const panelId = (value: string) => h.id('tabs-panel-' + props.key, value)
+  const panelProps = (item: TabsItem<Msg, R>) => ({
+    value: item.value,
+    keepMounted: item.keepMounted ?? props.keepMounted ?? false,
+  })
+  return SdkTabs(h, {
     key: props.key,
     props: {
       value: props.value,
-      tabs: props.items.map(({ value, disabled, keepMounted }) => ({
-        value,
-        disabled,
-        keepMounted,
-      })),
       orientation: props.orientation ?? 'horizontal',
-      activateOnFocus: props.activateOnFocus ?? false,
-      loopFocus: props.loopFocus ?? true,
-      keepMounted: props.keepMounted ?? false,
+      activation: props.activateOnFocus ? 'automatic' : 'manual',
+      loop: props.loopFocus ?? true,
     },
-    onEmit: { Selected: ({ value }) => props.onSelected(value) },
+    onEmit: {
+      ValueChange: ({ args: [value] }) =>
+        typeof value === 'string' ? props.onSelected(value) : undefined,
+    },
     view: (parts) =>
       parts
         .root(h.div)
@@ -92,7 +103,7 @@ export function Tabs<Msg, R = never>(h: Html.H<Msg>, props: TabsProps<Msg, R>) {
             .children(
               parts
                 .indicator(h.div)
-                ?.attrs({ 'data-tabs-selected-pill': '', 'aria-hidden': 'true' })
+                .attrs({ 'data-tabs-selected-pill': '', 'aria-hidden': 'true' })
                 .class(cn('fluid-tabs-indicator absolute bg-active pointer-events-none', shape.bg)),
               h.div
                 .attrs({ 'data-slot': 'fluid-hover-highlight', 'aria-hidden': 'true' })
@@ -107,10 +118,20 @@ export function Tabs<Msg, R = never>(h: Html.H<Msg>, props: TabsProps<Msg, R>) {
               props.items.map((item, index) => {
                 const selected = item.value === props.value
                 const collapsed = props.activeLabel === true && item.icon !== undefined
+                const panel = panelProps(item)
+                const controls =
+                  item.panel !== undefined && parts.present('panel', panel)
+                    ? panelId(item.value)
+                    : undefined
                 return parts
-                  .tab({ element: h.button, value: item.value })
+                  .tab(h.button.key(item.value), {
+                    value: item.value,
+                    disabled: item.disabled ?? false,
+                  })
                   .attrs({
                     'aria-label': item.label,
+                    'aria-controls': controls,
+                    'data-active': selected ? '' : undefined,
                     'data-fluid-hover-index': String(index),
                     'data-tabs-collapsible': collapsed ? '' : undefined,
                     'data-slot': 'fluid-tabs-item',
@@ -118,7 +139,7 @@ export function Tabs<Msg, R = never>(h: Html.H<Msg>, props: TabsProps<Msg, R>) {
                   .class(
                     cn(
                       'group/tab fluid-tabs-item relative z-10 flex shrink-0 items-center cursor-pointer bg-transparent border-none outline-none',
-                      '[[data-tabs-selected-pill][hidden]~&]:aria-selected:bg-active',
+                      '[[data-tabs-selected-pill]:not([data-visible])~&]:aria-selected:bg-active',
                       'aria-disabled:opacity-50 aria-disabled:cursor-default focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring,#6B97FF)]',
                       size.control,
                       size.px,
@@ -191,15 +212,22 @@ export function Tabs<Msg, R = never>(h: Html.H<Msg>, props: TabsProps<Msg, R>) {
                   )
               }),
             ),
-          props.items.map((item) =>
-            item.panel === undefined
+          props.items.map((item, index) => {
+            const panel = panelProps(item)
+            const active = item.value === props.value
+            return item.panel === undefined || !parts.present('panel', panel)
               ? undefined
               : parts
-                  .panel({ element: h.div, value: item.value })
-                  ?.attr('data-slot', 'fluid-tabs-panel')
+                  .panel(h.div.key(item.value).id(panelId(item.value)), panel)
+                  .attrs({
+                    'data-slot': 'fluid-tabs-panel',
+                    'data-index': String(index),
+                    inert: active ? undefined : '',
+                    tabindex: active ? '0' : '-1',
+                  })
                   .class('outline-none')
-                  .children(item.panel),
-          ),
+                  .children(item.panel)
+          }),
         ),
   })
 }

@@ -26,13 +26,15 @@ for (const [name, launcher, options] of [
     overrides.searchParams.set('theme', 'dark')
     await palettePage.goto(overrides.href)
     await palettePage.locator('#app[data-adopted]').waitFor()
+    await expect(palettePage.locator('#app > .dark')).toBeVisible()
     const darkPalette = await chartColors(palettePage)
     await palettePage.emulateMedia({ colorScheme: 'dark' })
     overrides.searchParams.set('theme', 'light')
     await palettePage.goto(overrides.href)
     await palettePage.locator('#app[data-adopted]').waitFor()
+    await expect(palettePage.locator('#app > .light')).toBeVisible()
+    await expect.poll(() => chartColors(palettePage)).not.toEqual(darkPalette)
     const lightPalette = await chartColors(palettePage)
-    assert.notDeepEqual(darkPalette, lightPalette)
     const firstPaint = await browser.newPage({ colorScheme: 'dark', javaScriptEnabled: false })
     for (const [page, host] of [
       [firstPaint, '[data-chart-fallback]'],

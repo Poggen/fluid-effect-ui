@@ -28,6 +28,7 @@
     "./elevated": "./elevated.ts",
     "./field": "./field.ts",
     "./tooltip": "./tooltip.ts",
+    "./trigger-tooltip": "./trigger-tooltip.ts",
     "./table": "./table.ts",
     "./calendar": "./calendar.ts",
     "./date-picker": "./date-picker.ts",
@@ -54,6 +55,8 @@
     "./styles.css": "./styles.css"
   },
   "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.20",
+    "@ui-sdk/effect": "file:../sdk/ui-sdk-effect-3c13229.tgz",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "motion-dom": "14.8.0",

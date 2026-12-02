@@ -1,7 +1,7 @@
-# Fluid Tabs — Effect UI cohort
+# Fluid Tabs
 
 Import `Tabs` from `./tabs.ts` and `./tabs.css` alongside Fluid's shared stylesheet.
-Pinned runtime: Effect 4.1.6, `@effect/ui` and `@effect/ui-kit` at 22128c6.
+Use the adapter and core pins in the [registry contract](../../docs/effect-ui-migration.md).
 
 ```ts
 Tabs(h, {
@@ -15,42 +15,31 @@ Tabs(h, {
 })
 ```
 
-`value` is parent controlled. Requests do not update it optimistically. Use stable
-string values rather than Foldkit's positional `selectedIndex`; the consumer maps
-values to domain messages. `key` owns the native child instance. No Foldkit Layer,
-mount registration, runtime, or animation callback is needed. The native child
-owns scoped ResizeObserver measurement, keyboard subscriptions and panel exits;
-unmounting it releases these resources.
+`value` is parent controlled. Map `onSelected` to a parent message and pass the
+accepted value back. Use a stable `key` for the Tabs instance and stable string
+values for the tabs. UI SDK owns the roving focus, panel lifecycle, and indicator
+measurements. The Fluid styles apply the indicator spring and collapsed-label
+transitions.
 
 Options: `size: default|compact`, `shape: pill|rounded|sharp`, `activeLabel`,
 `orientation: horizontal|vertical`, `direction: ltr|rtl`, `activateOnFocus`,
 `loopFocus`, `keepMounted`, `ariaLabel`, `className`, and
 `reducedMotion: user|always|never`. Items accept `icon`, `panel`, `disabled`, and
 `keepMounted`. Icons are Effect UI view content; panel content also accepts text.
-Both orientation and RTL behavior come from native UI kit. Native tab and panel
-IDs are scoped to the instance, rather than consumer-selected `idPrefix` strings.
+UI SDK handles orientation and RTL navigation. Tab and panel IDs are scoped to
+the instance. Disabled tabs stay in arrow-key order and cannot activate.
 
 Advanced composition can use the pinned native `TabsHeadless` or `makeTabs`
 exports directly, with native `root`, `list`, `tab`, `panel`, and `indicator`
 parts. Their `Selected` event carries `{ value, activationDirection }`.
 
-## Measured coverage and remaining gaps
+## Verification
 
-`bun test effect-ui/fluid/tabs.test.ts`: controlled request/acceptance and disabled
-activation through the real component tree; vertical ArrowDown, Home, End and
-wrap update the roving tab stop and issue focus to the corresponding native
-ref; SSR checks labels, vertical RTL markup, compact/pill classes and panel ARIA
-links. The test host verifies focus-command targeting; browser focus and measured
-geometry still require the showcase browser suite.
+The Tabs unit test checks server-rendered roles, labels, styles, and panel links.
+The browser checks cover controlled acceptance and refusal, disabled activation,
+manual navigation, retained panel content, indicator motion, and hydration.
 
-The selected pill follows native measured geometry with the upstream duration
-and sampled spring easing. Unselected tabs share the Fluid hover highlight.
-Collapsed labels use CSS grid transitions based on intrinsic text width.
-`focusOnClick: false`, an independently gliding focus ring, exact spring
-interruption, custom render callbacks, original
-hover modes and external motion injection are not exposed by this wrapper.
-Native panels use focusable `tabindex=0` while active, retain exiting panels
-until animation completion, and otherwise unmount by default; Foldkit's panel
-helper used `tabindex=-1`. Set `keepMounted` deliberately when panel state must
-survive tab changes. Disabled tabs remain arrow-focusable, following native UI
-kit's documented accessibility contract, and never activate.
+Set `keepMounted` when panel state must survive tab changes. Inactive panels are
+inert. After hydration, UI SDK gives the active panel a tab stop when it lacks a
+focusable child. A panel with a focusable child can receive keyboard focus through
+that child.

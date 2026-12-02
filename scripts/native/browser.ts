@@ -27,6 +27,7 @@ try {
     'verify-responsive-bars.mjs',
     'verify-responsive-shell.mjs',
     'verify-appearance.mjs',
+    'verify-tabs.mjs',
     'verify-fluid-interactions.mjs',
     'verify-code-motion.mjs',
     'verify-ramka-routes.mjs',

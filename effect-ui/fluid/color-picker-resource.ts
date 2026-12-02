@@ -1,3 +1,4 @@
+import { bindDrag } from '@ui-sdk/core'
 import { paintColorPicker } from './color-picker-paint.js'
 import { clamp01 } from './color-picker-math.js'
 import { ColorPickerFact } from './color-picker-props.js'
@@ -22,6 +23,7 @@ type Drag = {
   readonly target: HTMLElement
   readonly origin: Hsva
   point: Point
+  stop?: (() => void) | undefined
   lastValue?: string
   candidate?: Hsva
 }
@@ -112,51 +114,49 @@ export function mountColorPicker(
       ? { ...drag.origin, oklchHue: undefined, h: Math.round(fraction * 360) }
       : { ...drag.origin, a: Math.round(fraction * 100) / 100 }
   }
-  const flush = () => {
-    if (disposed) return
-    if (active !== undefined) {
-      const next = candidate(active)
-      if (next === null) return
-      active.candidate = next
-      const fact = colorFact(next, props.format ?? 'hex')
-      if (fact.value !== active.lastValue) {
-        active.lastValue = fact.value
-        request(next)
-      }
-      return
+  const flushDrag = (drag: Drag) => {
+    if (disposed || props.disabled || active !== drag) return
+    const next = candidate(drag)
+    if (next === null) return
+    drag.candidate = next
+    const fact = colorFact(next, props.format ?? 'hex')
+    if (fact.value !== drag.lastValue) {
+      drag.lastValue = fact.value
+      request(next)
     }
+  }
+  const flushHover = () => {
     const ghost = find('[data-color-square-hover]')
     const square = find('[data-color-square]')
-    if (ghost !== null && square !== null && hover !== undefined && !props.disabled) {
-      const rect = square.getBoundingClientRect()
-      if (rect.width > 0 && rect.height > 0) {
-        ghost.hidden = false
-        ghost.style.left = `${clamp01((hover.x - rect.left) / rect.width) * 100}%`
-        ghost.style.top = `${clamp01((hover.y - rect.top) / rect.height) * 100}%`
-      }
-    }
+    if (ghost === null || square === null || hover === undefined || props.disabled) return
+    const rect = square.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return
+    ghost.hidden = false
+    ghost.style.left = `${clamp01((hover.x - rect.left) / rect.width) * 100}%`
+    ghost.style.top = `${clamp01((hover.y - rect.top) / rect.height) * 100}%`
   }
   const schedule = () => {
-    if (!frame)
-      frame = win.requestAnimationFrame(() => {
-        frame = 0
-        flush()
-      })
+    if (frame) return
+    frame = win.requestAnimationFrame(() => {
+      frame = 0
+      if (active) flushDrag(active)
+      else if (!disposed) flushHover()
+    })
   }
-  const release = (cancelled: boolean) => {
+  const release = (commit: boolean) => {
     const drag = active
     if (drag === undefined) return
     if (frame) {
       win.cancelAnimationFrame(frame)
       frame = 0
     }
-    if (!cancelled) {
-      flush()
+    if (commit) {
+      flushDrag(drag)
       if (drag.candidate !== undefined)
         send(ColorPickerFact.Committed(colorFact(drag.candidate, props.format ?? 'hex')))
     }
     active = undefined
-    if (drag.target.hasPointerCapture(drag.pointer)) drag.target.releasePointerCapture(drag.pointer)
+    drag.stop?.()
     paint()
   }
   const down = (event: PointerEvent) => {
@@ -172,14 +172,32 @@ export function mountColorPicker(
     const control = target.dataset.colorControl
     if (control !== 'square' && control !== 'hue' && control !== 'alpha') return
     event.preventDefault()
-    target.setPointerCapture(event.pointerId)
-    active = {
+    const drag: Drag = {
       pointer: event.pointerId,
       control,
       target,
       origin: hsv,
       point: { x: event.clientX, y: event.clientY },
     }
+    active = drag
+    drag.stop = bindDrag(target, event, {
+      onMove: ({ event }) => {
+        if (active !== drag || (event.pointerType === 'mouse' && event.buttons === 0)) return
+        const point = event.getCoalescedEvents?.().at(-1) ?? event
+        drag.point = { x: point.clientX, y: point.clientY }
+        if (frame) {
+          win.cancelAnimationFrame(frame)
+          frame = 0
+        }
+        flushDrag(drag)
+      },
+      onEnd: (event, canceled) => {
+        if (active !== drag) return
+        drag.stop = undefined
+        drag.point = { x: event.clientX, y: event.clientY }
+        release(!canceled && event.type === 'pointerup')
+      },
+    })
     const focus =
       control === 'square' ? target : find<HTMLInputElement>(`[data-color-rail-input=${control}]`)
     focus?.focus({ preventScroll: true })
@@ -188,36 +206,18 @@ export function mountColorPicker(
     schedule()
   }
   const move = (event: PointerEvent) => {
-    if (props.disabled) return
-    if (active !== undefined) {
-      if (event.pointerId !== active.pointer) return
-      if (event.buttons === 0) {
-        release(true)
-        return
-      }
-      event.preventDefault()
-      const samples = event.getCoalescedEvents?.() ?? []
-      const point = samples[samples.length - 1] ?? event
-      active.point = { x: point.clientX, y: point.clientY }
-      schedule()
-    } else if (
-      event.target instanceof Element &&
-      event.target.closest('[data-color-square]') === find('[data-color-square]')
-    ) {
-      hover = { x: event.clientX, y: event.clientY }
-      schedule()
-    }
-  }
-  const up = (event: PointerEvent) => {
-    if (event.pointerId !== active?.pointer) return
-    active.point = { x: event.clientX, y: event.clientY }
-    release(false)
-  }
-  const cancel = (event: PointerEvent) => {
-    if (event.pointerId === active?.pointer) release(true)
+    if (
+      props.disabled ||
+      active !== undefined ||
+      !(event.target instanceof Element) ||
+      event.target.closest('[data-color-square]') !== find('[data-color-square]')
+    )
+      return
+    hover = { x: event.clientX, y: event.clientY }
+    schedule()
   }
   const lost = (event: PointerEvent) => {
-    if (event.pointerId === active?.pointer) release(true)
+    if (event.pointerId === active?.pointer) release(false)
   }
   const leave = (event: PointerEvent) => {
     if (event.target === find('[data-color-square]')) {
@@ -433,9 +433,7 @@ export function mountColorPicker(
   }
   media.addEventListener('change', paint)
   root.addEventListener('pointerdown', down)
-  win.addEventListener('pointermove', move, { passive: false })
-  win.addEventListener('pointerup', up)
-  win.addEventListener('pointercancel', cancel)
+  root.addEventListener('pointermove', move, { passive: true })
   root.addEventListener('lostpointercapture', lost)
   root.addEventListener('pointerleave', leave, true)
   root.addEventListener('input', input)
@@ -460,7 +458,7 @@ export function mountColorPicker(
       if (changed)
         hsv =
           lastRequest?.value === props.value ? lastRequest.hsv : colorFromValue(props.value, hsv.h)
-      if (props.disabled) release(true)
+      if (props.disabled) release(false)
       if (props.disabled || props.hideEyedropper) eyeDropper.abort()
       if (editing !== null && !editing.isConnected) editing = null
       paint()
@@ -469,14 +467,12 @@ export function mountColorPicker(
       disposed = true
       eyeDropper.destroy()
       swatches.destroy()
-      release(true)
+      release(false)
       win.cancelAnimationFrame(frame)
       win.cancelAnimationFrame(reconcile)
       media.removeEventListener('change', paint)
       root.removeEventListener('pointerdown', down)
-      win.removeEventListener('pointermove', move)
-      win.removeEventListener('pointerup', up)
-      win.removeEventListener('pointercancel', cancel)
+      root.removeEventListener('pointermove', move)
       root.removeEventListener('lostpointercapture', lost)
       root.removeEventListener('pointerleave', leave, true)
       root.removeEventListener('input', input)

@@ -1,9 +1,9 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
-import { Accordion as NativeAccordion, AccordionItem } from '@effect/ui-kit'
+import { accordion } from '@ui-sdk/core/accordion'
+import { createParts } from '@ui-sdk/effect/primitive'
+import { DisclosureNavigation } from './disclosure-navigation.js'
 import type { Html } from '@effect/ui/html'
-import { Component, Mount } from '@effect/ui'
 import type { View } from '@effect/ui'
-import { Effect } from 'effect'
 import { sizeMap, type SizeVariant } from './lib/size.js'
 import { shapeMap, type ShapeVariant } from './lib/shape.js'
 import { cn } from './lib/utils.js'
@@ -13,6 +13,12 @@ import { fluidHoverClasses, ObserveFluidHover } from './fluid-hover-motion.js'
 export { ObserveFluidHover } from './fluid-hover-motion.js'
 
 export { Accordion as AccordionHeadless, AccordionItem } from '@effect/ui-kit'
+const SdkAccordion = createParts(
+  accordion,
+  { root: 'div', item: 'div', header: 'h3', trigger: 'button', panel: 'div' },
+  { yieldTo: { root: ['data-slot'], trigger: ['aria-controls'], panel: ['aria-labelledby'] } },
+)
+
 export interface AccordionEntry<Msg, R = never> {
   readonly value: string
   readonly label: string
@@ -35,113 +41,91 @@ export interface AccordionProps<Msg, R = never> {
   readonly reducedMotion?: 'user' | 'always' | 'never'
   readonly className?: string
 }
-// The native primitive owns activation and ARIA. Fluid groups retain their
-// original Arrow, Home and End navigation as well as native Tab order.
-const ObserveAccordionKeyboard = Mount.make(
-  'FluidAccordion/Keyboard',
-  { args: {} },
-  (highlight: HTMLElement) =>
-    Effect.gen(function* () {
-      const root = highlight.parentElement
-      const view = highlight.ownerDocument.defaultView
-      if (!root || !view) return Component.noop
-      const navigate = (event: KeyboardEvent) => {
-        if (
-          event.defaultPrevented ||
-          event.altKey ||
-          event.ctrlKey ||
-          event.metaKey ||
-          event.shiftKey
-        )
-          return
-        const trigger = event.target
-        if (
-          !(trigger instanceof view.HTMLButtonElement) ||
-          trigger.closest('[data-slot="fluid-accordion"]') !== root ||
-          !trigger.hasAttribute('data-accordion-trigger')
-        )
-          return
-        const { key } = event
-        if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') return
-        const triggers = Array.from(
-          root.querySelectorAll<HTMLButtonElement>(
-            ':scope > .fluid-accordion-item > h3 > button[data-accordion-trigger]:not(:disabled)',
-          ),
-        )
-        const index = triggers.indexOf(trigger)
-        if (index === -1) return
-        const next =
-          key === 'Home'
-            ? triggers[0]
-            : key === 'End'
-              ? triggers.at(-1)
-              : triggers[(index + triggers.length + (key === 'ArrowUp' ? -1 : 1)) % triggers.length]
-        event.preventDefault()
-        next?.focus()
-      }
-      yield* Effect.acquireRelease(
-        Effect.sync(() => root.addEventListener('keydown', navigate)),
-        () => Effect.sync(() => root.removeEventListener('keydown', navigate)),
-      )
-      return Component.noop
-    }),
-)
-
 /** The caller owns open values. Stable item keys retain mounted child state. */
 export function Accordion<Msg, R = never>(h: Html.H<Msg>, props: AccordionProps<Msg, R>) {
+  const triggerId = (value: string) => h.id('accordion-trigger-' + props.key, value)
+  const panelId = (value: string) => h.id('accordion-panel-' + props.key, value)
   const size = sizeMap[props.size ?? 'default']
   const shape = shapeMap[props.shape ?? 'rounded']
-  return NativeAccordion(h, {
-    key: props.key,
-    props: {
-      value: props.value,
-      multiple: props.multiple,
-      disabled: props.disabled,
-      keepMounted: props.keepMounted ?? true,
-      hiddenUntilFound: props.hiddenUntilFound,
-    },
-    onEmit: {
-      Toggled: ({ value }) =>
-        props.collapsible === false && value.length === 0 ? undefined : props.onToggled(value),
-    },
-    view: (accordion) =>
-      accordion
-        .root(h.div)
-        .attrs({
-          'data-slot': 'fluid-accordion',
-          'data-fluid-hover-root': '',
-          'data-highlight': props.highlight ?? 'item',
-          'data-reduced-motion': props.reducedMotion ?? 'user',
-        })
-        .class(
-          cn('relative isolate flex w-72 max-w-full flex-col gap-0.5 select-none', props.className),
-        )
-        .onMount(ObserveFluidHover({ reducedMotion: props.reducedMotion ?? 'user' }))
-        .children(
-          h.div
-            .attrs({ 'data-slot': 'fluid-hover-highlight', 'aria-hidden': 'true' })
-            .class(cn(fluidHoverClasses, 'z-0', shape.bg))
-            .onMount(ObserveAccordionKeyboard({})),
-          props.items.map((entry, index) =>
-            AccordionItem(h, {
-              key: entry.value,
-              props: { value: entry.value, index, disabled: entry.disabled },
-              view: (item) =>
-                item
-                  .root(h.div)
+  return DisclosureNavigation<Msg, R>(h, {
+    key: `${props.key}/navigation`,
+    view: (navigation) =>
+      SdkAccordion<Msg, R>(h, {
+        key: props.key,
+        props: {
+          value: [...props.value],
+          collapsible: props.collapsible ?? true,
+          multiple: props.multiple ?? false,
+          disabled: props.disabled ?? false,
+          keepMounted: props.keepMounted ?? true,
+          hiddenUntilFound: props.hiddenUntilFound ?? false,
+        },
+        onEmit: {
+          ItemOpenChange: () => undefined,
+          ItemOpenChangeComplete: () => undefined,
+          ValueChange: ({ args: [value] }) =>
+            props.collapsible === false && value.length === 0 ? undefined : props.onToggled(value),
+        },
+        view: (accordion) =>
+          accordion
+            .root(h.div)
+            .attrs({
+              'data-slot': 'fluid-accordion',
+              'data-orientation': 'vertical',
+              'data-fluid-hover-root': '',
+              'data-highlight': props.highlight ?? 'item',
+              'data-reduced-motion': props.reducedMotion ?? 'user',
+            })
+            .class(
+              cn(
+                'relative isolate flex w-72 max-w-full flex-col gap-0.5 select-none',
+                props.className,
+              ),
+            )
+            .onMount(ObserveFluidHover({ reducedMotion: props.reducedMotion ?? 'user' }))
+            .children(
+              h.div
+                .attrs({ 'data-slot': 'fluid-hover-highlight', 'aria-hidden': 'true' })
+                .class(cn(fluidHoverClasses, 'z-0', shape.bg)),
+              props.items.map((entry, index) => {
+                const itemProps = { value: entry.value, disabled: entry.disabled ?? false }
+                const open = props.value.includes(entry.value)
+                const panelProps = { value: entry.value }
+                const controls = accordion.present('panel', panelProps)
+                  ? panelId(entry.value)
+                  : undefined
+                return accordion
+                  .item(h.div.key(entry.value), itemProps)
+                  .attrs({ 'data-index': String(index), 'data-orientation': 'vertical' })
                   .class(cn('fluid-accordion-item relative', shape.item))
                   .children(
-                    item
-                      .header(h.h3)
+                    accordion
+                      .header(h.h3, { value: entry.value })
+                      .attrs({ 'data-index': String(index), 'data-orientation': 'vertical' })
                       .class('m-0')
                       .children(
-                        item
-                          .trigger(h.button)
+                        navigation
+                          .trigger(
+                            accordion.trigger(h.button.id(triggerId(entry.value)), {
+                              value: entry.value,
+                            }),
+                            {
+                              value: entry.value,
+                              disabled: !!props.disabled || !!entry.disabled,
+                            },
+                          )
                           .attrs({
                             'data-accordion-trigger': entry.value,
+                            'data-index': String(index),
+                            'data-orientation': 'vertical',
+                            'data-panel-open': open ? '' : undefined,
+                            'aria-controls': controls,
+                            disabled: props.disabled || entry.disabled ? '' : undefined,
                             'data-fluid-hover-index': String(index),
                             'aria-disabled':
-                              props.collapsible === false && item.open && props.value.length === 1
+                              props.disabled ||
+                              entry.disabled ||
+                              (props.collapsible === false && open && props.value.length === 1)
                                 ? 'true'
                                 : undefined,
                           })
@@ -166,7 +150,7 @@ export function Accordion<Msg, R = never>(h: Html.H<Msg>, props: AccordionProps<
                                   'fluid-accordion-label col-start-1 row-start-1 transition-[color,font-variation-settings] duration-80',
                                 )
                                 .style({
-                                  fontVariationSettings: item.open
+                                  fontVariationSettings: open
                                     ? fontWeights.semibold
                                     : fontWeights.normal,
                                 })
@@ -186,27 +170,35 @@ export function Accordion<Msg, R = never>(h: Html.H<Msg>, props: AccordionProps<
                               .class(
                                 'fluid-accordion-chevron shrink-0 transition-[color,transform,stroke-width] duration-80',
                               )
-                              .style({ transform: item.open ? 'rotate(90deg)' : 'rotate(0deg)' })
+                              .style({ transform: open ? 'rotate(90deg)' : 'rotate(0deg)' })
                               .children(h.path.attr('d', 'm9 18 6-6-6-6')),
                           ),
                       ),
-                    item
-                      .panel(h.div.class('fluid-accordion-panel'))
-                      ?.children(
-                        h.div
-                          .class(
-                            cn(
-                              'pt-1 text-muted-foreground',
-                              size.px,
-                              size.text,
-                              size.variant === 'compact' ? 'pb-2.5' : 'pb-3',
-                            ),
-                          )
-                          .children(entry.content),
-                      ),
-                  ),
-            }),
-          ),
-        ),
+                    accordion.present('panel', panelProps) &&
+                      accordion
+                        .panel(
+                          h.div
+                            .key(`${entry.value}/panel`)
+                            .id(panelId(entry.value))
+                            .attr('aria-labelledby', triggerId(entry.value))
+                            .class('fluid-accordion-panel'),
+                          panelProps,
+                        )
+                        .children(
+                          h.div
+                            .class(
+                              cn(
+                                'pt-1 text-muted-foreground',
+                                size.px,
+                                size.text,
+                                size.variant === 'compact' ? 'pb-2.5' : 'pb-3',
+                              ),
+                            )
+                            .children(entry.content),
+                        ),
+                  )
+              }),
+            ),
+      }),
   })
 }

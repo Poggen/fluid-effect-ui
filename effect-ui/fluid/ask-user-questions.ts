@@ -2,7 +2,7 @@
 import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
-import { ObserveQuestionNavigation } from './ask-user-questions-navigation.js'
+import { QuestionChoices, ObserveQuestionNavigation } from './ask-user-questions-navigation.js'
 import { Button } from './button.js'
 import { Input } from './input.js'
 import { Textarea } from './textarea.js'
@@ -65,7 +65,7 @@ export const AskUserQuestionsEvents = UiSchema.TaggedEnum({
   Skipped: { questionId: Schema.String, index: Schema.Int },
 })
 const Message = UiSchema.TaggedEnum({
-  Chosen: { value: Schema.String },
+  Chosen: { values: Schema.Array(Schema.String) },
   Typed: { value: Schema.String },
   Advance: {},
   Back: {},
@@ -131,11 +131,7 @@ export const AskUserQuestions = Html.component({
     const nextAnswer = activateChoice
       ? {
           ...answer,
-          selectedIds: question.multiSelect
-            ? answer.selectedIds.includes(message.value)
-              ? answer.selectedIds.filter((value) => value !== message.value)
-              : [...answer.selectedIds, message.value]
-            : [message.value],
+          selectedIds: message.values,
           skipped: false,
         }
       : message._tag === 'Typed'
@@ -191,9 +187,6 @@ export const AskUserQuestions = Html.component({
     const padding = compact ? 'px-3.5 sm:px-4' : 'px-4 sm:px-5'
     const draft = question.freeTextMultiline === false || !question.freeText ? Input : Textarea
     const options = question.options ?? []
-    const chosen = options.findIndex((option, i) =>
-      answer.selectedIds.includes(option.id ?? 'o-' + i),
-    )
     const chip = (number: number, selected: boolean) =>
       h.span
         .attr('aria-hidden', 'true')
@@ -260,124 +253,130 @@ export const AskUserQuestions = Html.component({
             ),
           )
           .children(`Question ${index + 1} of ${props.questions.length}`),
-        h.div
-          .key(id)
-          .class(cn('flex flex-col gap-2', padding, showFooter ? 'pb-1' : 'pb-2.5 sm:pb-3'))
-          .onMount(ObserveQuestionNavigation({ restore: model.visited }))
-          .children(
-            h.h3
-              .id(htmlId + '-question')
-              .class(size.type.title)
-              .style({ fontVariationSettings: fontWeights.semibold })
-              .attr('aria-live', 'polite')
-              .children(question.title),
-            !question.freeText &&
-              h.div
-                .attrs({
-                  role: multi ? 'group' : 'radiogroup',
-                  'aria-labelledby': htmlId + '-question',
-                  'data-fluid-hover-root': '',
-                })
-                .onMount(ObserveFluidHover({ reducedMotion: 'user', nearest: 'y' }))
-                .class('relative -mx-3 flex flex-col gap-0.5')
-                .children(
-                  h.span
-                    .attrs({ 'aria-hidden': 'true', 'data-slot': 'fluid-hover-highlight' })
-                    .class(cn(fluidHoverClasses, shape.bg)),
-                  options.map((option, optionIndex) => {
-                    const value = option.id ?? 'o-' + optionIndex
-                    const selected = answer.selectedIds.includes(value)
-                    const content = h.span
-                      .class(cn('min-w-0 flex-1', size.text, stacked && 'flex flex-col gap-0.5'))
-                      .children(
-                        h.span.class('inline-grid').children(
-                          h.span
-                            .attr('aria-hidden', 'true')
-                            .class('invisible col-start-1 row-start-1')
-                            .style({ fontVariationSettings: fontWeights.semibold })
-                            .children(option.title),
-                          h.span
-                            .class('col-start-1 row-start-1 text-foreground')
-                            .style({
-                              fontVariationSettings: selected
-                                ? fontWeights.semibold
-                                : fontWeights.normal,
-                            })
-                            .children(option.title),
-                        ),
-                        option.description && !stacked && ' ',
-                        option.description &&
-                          h.span
-                            .class(cn('text-muted-foreground', stacked && size.type.caption))
-                            .children(option.description),
-                      )
-                    return h.button
-                      .key(value)
-                      .attrs({
-                        type: 'button',
-                        role: multi ? 'checkbox' : 'radio',
-                        tabindex: String((chosen < 0 ? 0 : chosen) === optionIndex ? 0 : -1),
-                        'aria-checked': String(selected),
-                        'aria-label':
-                          option.description === undefined
-                            ? option.title
-                            : option.title + ' ' + option.description,
-                        'data-question-option': '',
-                        'data-fluid-hover-index': value,
-                      })
-                      .class(
-                        cn(
-                          'group/question-option relative z-10 flex w-full cursor-pointer select-none text-left outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
-                          shape.item,
-                          left ? 'gap-2 pr-3 pl-1.5' : 'gap-3 pr-1.5 pl-3',
-                          stacked ? 'items-start' : 'items-center',
-                          stacked
-                            ? compact
-                              ? 'min-h-12 py-1.5'
-                              : 'min-h-14 py-2'
-                            : compact
-                              ? 'min-h-8 py-1'
-                              : 'min-h-10 py-1.5',
-                          selected && 'bg-active',
-                        ),
-                      )
-                      .on('click', Message.Chosen({ value }))
-                      .children(
-                        left && chip(optionIndex + 1, selected),
-                        content,
-                        !left && chip(optionIndex + 1, selected),
-                      )
-                  }),
-                  question.allowOther &&
-                    h.div.class('relative flex items-center gap-3 pr-1.5 pl-3').children(
-                      Input(h, {
-                        id: htmlId + '-answer',
-                        ariaLabel: 'Other answer',
-                        placeholder: question.otherPlaceholder ?? 'Describe in your own words',
-                        value: answer.otherText ?? '',
-                        shape: shape.variant,
-                        size: size.variant,
-                        className: 'min-w-0 grow border-0 bg-transparent pl-0 shadow-none',
-                        onUpdate: Message.Typed,
+        QuestionChoices(h, {
+          key: id,
+          props: { value: [...answer.selectedIds], multiple: multi },
+          onEmit: { Chosen: ({ args: [values] }) => Message.Chosen({ values }) },
+          view: (navigation) =>
+            h.div
+              .key(id)
+              .class(cn('flex flex-col gap-2', padding, showFooter ? 'pb-1' : 'pb-2.5 sm:pb-3'))
+              .onMount(ObserveQuestionNavigation({ restore: model.visited }))
+              .children(
+                h.h3
+                  .id(htmlId + '-question')
+                  .class(size.type.title)
+                  .style({ fontVariationSettings: fontWeights.semibold })
+                  .attr('aria-live', 'polite')
+                  .children(question.title),
+                !question.freeText &&
+                  h.div
+                    .attrs({
+                      role: multi ? 'group' : 'radiogroup',
+                      'aria-labelledby': htmlId + '-question',
+                      'data-fluid-hover-root': '',
+                    })
+                    .onMount(ObserveFluidHover({ reducedMotion: 'user', nearest: 'y' }))
+                    .class('relative -mx-3 flex flex-col gap-0.5')
+                    .children(
+                      h.span
+                        .attrs({ 'aria-hidden': 'true', 'data-slot': 'fluid-hover-highlight' })
+                        .class(cn(fluidHoverClasses, shape.bg)),
+                      options.map((option, optionIndex) => {
+                        const value = option.id ?? 'o-' + optionIndex
+                        const selected = answer.selectedIds.includes(value)
+                        const content = h.span
+                          .class(
+                            cn('min-w-0 flex-1', size.text, stacked && 'flex flex-col gap-0.5'),
+                          )
+                          .children(
+                            h.span.class('inline-grid').children(
+                              h.span
+                                .attr('aria-hidden', 'true')
+                                .class('invisible col-start-1 row-start-1')
+                                .style({ fontVariationSettings: fontWeights.semibold })
+                                .children(option.title),
+                              h.span
+                                .class('col-start-1 row-start-1 text-foreground')
+                                .style({
+                                  fontVariationSettings: selected
+                                    ? fontWeights.semibold
+                                    : fontWeights.normal,
+                                })
+                                .children(option.title),
+                            ),
+                            option.description && !stacked && ' ',
+                            option.description &&
+                              h.span
+                                .class(cn('text-muted-foreground', stacked && size.type.caption))
+                                .children(option.description),
+                          )
+                        return navigation
+                          .option(h.button.key(value), { value })
+                          .attrs({
+                            type: 'button',
+                            role: multi ? 'checkbox' : 'radio',
+                            'aria-checked': String(selected),
+                            'aria-label':
+                              option.description === undefined
+                                ? option.title
+                                : option.title + ' ' + option.description,
+                            'data-question-option': '',
+                            'data-fluid-hover-index': value,
+                          })
+                          .class(
+                            cn(
+                              'group/question-option relative z-10 flex w-full cursor-pointer select-none text-left outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
+                              shape.item,
+                              left ? 'gap-2 pr-3 pl-1.5' : 'gap-3 pr-1.5 pl-3',
+                              stacked ? 'items-start' : 'items-center',
+                              stacked
+                                ? compact
+                                  ? 'min-h-12 py-1.5'
+                                  : 'min-h-14 py-2'
+                                : compact
+                                  ? 'min-h-8 py-1'
+                                  : 'min-h-10 py-1.5',
+                              selected && 'bg-active',
+                            ),
+                          )
+                          .children(
+                            left && chip(optionIndex + 1, selected),
+                            content,
+                            !left && chip(optionIndex + 1, selected),
+                          )
                       }),
-                      chip(options.length + 1, Boolean(answer.otherText?.trim())),
+                      question.allowOther &&
+                        h.div.class('relative flex items-center gap-3 pr-1.5 pl-3').children(
+                          Input(h, {
+                            id: htmlId + '-answer',
+                            ariaLabel: 'Other answer',
+                            placeholder: question.otherPlaceholder ?? 'Describe in your own words',
+                            value: answer.otherText ?? '',
+                            shape: shape.variant,
+                            size: size.variant,
+                            className: 'min-w-0 grow border-0 bg-transparent pl-0 shadow-none',
+                            onUpdate: Message.Typed,
+                          }),
+                          chip(options.length + 1, Boolean(answer.otherText?.trim())),
+                        ),
                     ),
-                ),
-            question.freeText &&
-              draft(h, {
-                id: htmlId + '-answer',
-                ariaLabel: question.title,
-                placeholder: question.freeTextPlaceholder ?? 'Type your answer…',
-                value: answer.otherText ?? '',
-                shape: shape.variant,
-                size: size.variant,
-                className:
-                  'mt-1 -mx-3 w-[calc(100%+24px)] border-0 bg-transparent py-2.5 shadow-none hover:bg-hover focus-visible:bg-card focus-visible:ring-border',
-                invalid: Boolean(props.validationError),
-                ...(props.validationError ? { describedBy: htmlId + '-error' } : {}),
-                onUpdate: Message.Typed,
-              }),
-          ),
+                question.freeText &&
+                  draft(h, {
+                    id: htmlId + '-answer',
+                    ariaLabel: question.title,
+                    placeholder: question.freeTextPlaceholder ?? 'Type your answer…',
+                    value: answer.otherText ?? '',
+                    shape: shape.variant,
+                    size: size.variant,
+                    className:
+                      'mt-1 -mx-3 w-[calc(100%+24px)] border-0 bg-transparent py-2.5 shadow-none hover:bg-hover focus-visible:bg-card focus-visible:ring-border',
+                    invalid: Boolean(props.validationError),
+                    ...(props.validationError ? { describedBy: htmlId + '-error' } : {}),
+                    onUpdate: Message.Typed,
+                  }),
+              ),
+        }),
         Boolean(showFooter) &&
           h.div
             .class(

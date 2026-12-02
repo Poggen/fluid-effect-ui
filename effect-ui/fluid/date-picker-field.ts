@@ -156,6 +156,7 @@ export const DatePickerTextField = Html.component({
     Reset: ($) => ($.props.open ? $.model : $.evolve({ draft: null })),
   },
   parts: (p, model) => ({
+    editing: currentEdit(model.draft, p.props.editKey) !== null,
     scope: p.part('div', (b) => b.on('focusout', FieldMessage.FocusLeft)),
     input: p.part('input', (b) =>
       b

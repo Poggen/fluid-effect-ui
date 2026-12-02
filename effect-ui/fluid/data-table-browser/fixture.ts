@@ -1,3 +1,4 @@
+import { GestureLifetime } from './gesture-fixture.js'
 import { Route, UiSchema } from '@effect/ui'
 import { BrowserHost, BrowserRouter, Html } from '@effect/ui/html'
 import { Effect, Layer, Schema } from 'effect'
@@ -192,7 +193,8 @@ const target = document.querySelector('#app')
 if (!target) throw new Error('Missing root')
 Effect.gen(function* () {
   const variant = new URL(location.href).searchParams.get('variant')
-  if (variant && variant !== 'read-only')
+  if (variant === 'gesture-lifetime') yield* BrowserHost.mountEffect(GestureLifetime, {}, target)
+  else if (variant && variant !== 'read-only')
     yield* BrowserHost.mountEffect(Advanced, { variant }, target)
   else yield* BrowserHost.mountEffect(App, { readOnly: variant === 'read-only' }, target)
   target.setAttribute('data-ready', '')

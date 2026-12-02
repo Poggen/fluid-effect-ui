@@ -1,5 +1,6 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { NavigationLinks } from '@effect/ui-kit'
+import { createRovingFocus, definePrimitive } from '@ui-sdk/core'
+import { createParts } from '@ui-sdk/effect/primitive'
 import type { Html } from '@effect/ui/html'
 import type { View } from '@effect/ui'
 import { fontWeights } from './lib/font-weight.js'
@@ -7,6 +8,67 @@ import { cn } from './lib/utils.js'
 import { ObserveNavMotion } from './nav-menu-motion.js'
 import { popupShape, type ShapeVariant } from './lib/shape.js'
 import { sizeMap, type SizeVariant } from './lib/size.js'
+
+type NavigationState = { current: string | null; focused: string | null }
+type LinkProps = { value: string; disabled: boolean }
+const navigationLinks = definePrimitive({
+  name: 'fluid-navigation-links',
+  options: { current: 'string' },
+  state: (options: { current: string | null }): NavigationState => ({
+    current: options.current,
+    focused: null,
+  }),
+  sync: (options) => ({ current: options.current }),
+  api: (context) => ({
+    roving: createRovingFocus<ReturnType<typeof context.store.get>, LinkProps>(context, {
+      slot: 'link',
+      key: 'focused',
+      focusable: ({ props }) => !props.disabled,
+      move: (event, { from, items }) => {
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return undefined
+        const next =
+          items[
+            items.findIndex((item) => item.key === from.key) + (event.key === 'ArrowDown' ? 1 : -1)
+          ]
+        return next?.key
+      },
+    }),
+  }),
+  slots: (slot) => ({
+    root: slot({}),
+    list: slot({}),
+    item: slot<{ value: string }>({ props: { value: 'string' } }),
+    link: slot<LinkProps>({
+      props: { value: 'string', disabled: 'boolean' },
+      attrs: (state, { props }) => ({
+        'aria-current': state.current === props.value ? 'page' : undefined,
+        'data-active': state.current === props.value ? '' : undefined,
+        'data-navigation-item': '',
+      }),
+      on: {
+        keydown: (event, { el, api }) => {
+          if (
+            el &&
+            !event.defaultPrevented &&
+            !event.shiftKey &&
+            !event.ctrlKey &&
+            !event.altKey &&
+            !event.metaKey
+          )
+            api.roving.keydown(event, el)
+        },
+      },
+      bind: (el, part) => part.api.roving.bind(el, part),
+    }),
+  }),
+  agent: { actions: [] },
+})
+const NavigationLinks = createParts(navigationLinks, {
+  root: 'nav',
+  list: 'ul',
+  item: 'li',
+  link: 'a',
+})
 
 export interface NavMenuItem<Msg, R = never> {
   readonly value: string
@@ -32,7 +94,7 @@ export function NavMenu<Msg, R = never>(h: Html.H<Msg>, p: NavMenuProps<Msg, R>)
   const size = sizeMap[p.size ?? 'default']
   return NavigationLinks(h, {
     key: p.key,
-    props: { orientation: 'vertical' },
+    props: { current: p.current ?? null },
     view: (parts) =>
       parts
         .root(h.nav)
@@ -71,21 +133,21 @@ export function NavMenu<Msg, R = never>(h: Html.H<Msg>, p: NavMenuProps<Msg, R>)
                 .style({ opacity: '0', height: '0px' }),
               p.items.map((item) =>
                 parts
-                  .item(h.li.key(item.value))
+                  .item(h.li.key(item.value), { value: item.value })
                   .attrs({ 'data-sidebar': 'menu-item' })
                   .class('group/menu-item relative')
                   .children(
                     parts
-                      .link({
-                        element: h.a.attrs({
+                      .link(
+                        h.a.key(item.value).attrs({
                           href: item.disabled ? undefined : item.href,
                           'aria-disabled': item.disabled ? 'true' : undefined,
                           tabindex: item.disabled ? '-1' : undefined,
                           'data-sidebar': 'menu-button',
                           'data-value': item.value,
                         }),
-                        active: p.current === item.value,
-                      })
+                        { value: item.value, disabled: item.disabled ?? false },
+                      )
                       .class(
                         cn(
                           'relative z-10 flex w-full cursor-pointer select-none items-center gap-2 text-left outline-none pl-2 pr-2',

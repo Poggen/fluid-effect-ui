@@ -18,7 +18,7 @@ bun run dev
 
 The native showcase opens at http://127.0.0.1:5399. `bun run build` builds all
 chart engines, prerenders the showcase and writes its native source registry to
-`effect-ui/showcase/dist/r/effect-ui/0.1.0-effect-ui-preview.41/`.
+`effect-ui/showcase/dist/r/effect-ui/0.1.0-effect-ui-preview.50/`.
 `bun run start` serves that production output. Vercel uses the same static build,
 with clean URLs for prerendered deep links. Nothing in these commands publishes
 or deploys the result.
@@ -39,7 +39,7 @@ bun run test:consumer
 ```
 
 `check` runs strict Effect/TypeScript diagnostics, lint, native unit tests and the
-default production build. Browser checks cover all 74 showcase routes in Chromium
+default production build. Browser checks cover all 90 showcase routes in Chromium
 and WebKit, interactions, appearance and Ramka routes. The consumer gate installs
 all three native registry items in a fresh directory, checks the frozen lock and
 SDK patch, builds and prerenders, then runs both browser engines. CI requires all
@@ -47,7 +47,7 @@ three lanes through the aggregate `check` job.
 
 The native cohort pins Effect 4.1.6 and the Effect UI / UI Kit source snapshot
 22128c6. Bun applies the reviewed [UI Kit patch](effect-ui/sdk/ui-kit-22128c6-dialog-keyboard.patch).
-Install the published Preview 12 cohort from the
+Install the published cohort from the
 [installation page](https://fluid-effect-ui.vercel.app/installation).
 Existing Foldkit installs can keep using the
 [Foldkit registry host](https://fluid-foldkit.vercel.app).

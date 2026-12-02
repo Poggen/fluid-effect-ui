@@ -2,7 +2,8 @@
 /* @license Calendar SVG data from Lucide 0.564.0. See NOTICE. */
 import { type Component, Subscription, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { Popover, PopoverDismissReason, RangeCalendar as NativeRangeCalendar } from '@effect/ui-kit'
+import { PopoverDismissReason, RangeCalendar as NativeRangeCalendar } from '@effect/ui-kit'
+import { SdkPopover, fluidPopoverReason } from './popover-behavior.js'
 import { DateTime, Schema, Stream } from 'effect'
 import { calendarContent } from './calendar-parts.js'
 import { sizeMap } from './lib/size.js'
@@ -251,55 +252,65 @@ export const RangeDatePicker = Html.component({
       : [],
   view: (h, model) => {
     const open = h.props.open && h.props.disabled !== true
-    return Popover(h, {
-      key: 'popup',
-      props: {
-        open,
-        side: 'bottom',
-        align: 'start',
-        sideOffset: 6,
-        positionMethod: 'fixed',
-        modal: false,
-        ...(h.props.iconOnly
-          ? {
-              triggerId: h.props.id ?? h.id('date-trigger'),
-              id: h.id('date-portal'),
-            }
-          : h.props.typeable
-            ? {
-                anchor: h.id('date-input'),
-                triggerId: h.id('date-input'),
-                id: h.id('date-portal'),
-                initialFocus: false,
-              }
-            : {}),
-      },
-      onEmit: {
-        RequestedOpen: () => Message.Open(),
-        RequestedClose: ({ reason }) => Message.Close({ reason }),
-        Settled: () => undefined,
-      },
-      view: (popover) => {
-        const placeholder = h.props.placeholder ?? 'Pick dates'
-        const display = h.props.value === null ? '' : label(h.props)
-        const root = h.div
-          .class(
-            cn(
-              'inline-flex items-center',
-              h.props.disabled && 'pointer-events-none opacity-50',
-              !h.props.iconOnly &&
-                h.props.variant === 'outline' &&
-                cn(
-                  'gap-0.5 border border-border p-0.5',
-                  h.props.compact ? 'min-w-32' : 'min-w-40',
-                  shapeMap[h.props.shape ?? 'rounded'].input,
-                ),
-              h.props.className,
-            ),
-          )
-          .attrs({ 'data-slot': 'range-date-picker' })
-        const render = (field?: Component.Headless.Parts<typeof DatePickerTextField>) =>
-          (field ? field.scope(root) : root).children(
+    const inputId = h.id('date-input')
+    const portalId = h.id('date-portal')
+    const inputSelector = `[id="${inputId}"]`
+    const textTrigger = h.props.typeable === true && !h.props.iconOnly
+    // A native dialog takes focus on showPopover. Keep the external text editor focused.
+    const popupHost = textTrigger ? h.div : h.dialog
+    const placeholder = h.props.placeholder ?? 'Pick dates'
+    const display = h.props.value === null ? '' : label(h.props)
+    const render = (field?: Component.Headless.Parts<typeof DatePickerTextField>) =>
+      SdkPopover(h, {
+        key: 'popup',
+        props: {
+          open,
+          modal: false,
+          onOpenChange: (next, details) => {
+            if (next) return
+            const event = details.event
+            const target =
+              details.reason === 'focus-out' && event instanceof FocusEvent
+                ? event.relatedTarget
+                : event?.target
+            // A focused editor commits on focusout before the outside button's click.
+            if (
+              target instanceof Element &&
+              ((textTrigger &&
+                target.id === inputId &&
+                (details.reason === 'outside-press' || details.reason === 'focus-out')) ||
+                (details.reason === 'outside-press' &&
+                  field?.editing &&
+                  target.ownerDocument.activeElement?.id === inputId))
+            )
+              details.cancel()
+          },
+        },
+        onEmit: (event) => {
+          if (event._tag !== 'OpenChange') return undefined
+          const [next, { reason }] = event.args
+          if (next) return Message.Open()
+          const dismissed = fluidPopoverReason(reason)
+          return dismissed === undefined ? undefined : Message.Close({ reason: dismissed })
+        },
+        view: (popover) => {
+          const root = h.div
+            .class(
+              cn(
+                'inline-flex items-center',
+                h.props.disabled && 'pointer-events-none opacity-50',
+                !h.props.iconOnly &&
+                  h.props.variant === 'outline' &&
+                  cn(
+                    'gap-0.5 border border-border p-0.5',
+                    h.props.compact ? 'min-w-32' : 'min-w-40',
+                    shapeMap[h.props.shape ?? 'rounded'].input,
+                  ),
+                h.props.className,
+              ),
+            )
+            .attrs({ 'data-slot': 'range-date-picker' })
+          return (field ? field.scope(root) : root).children(
             h.props.iconOnly
               ? TriggerTooltip(h, {
                   key: 'calendar-tooltip',
@@ -307,9 +318,8 @@ export const RangeDatePicker = Html.component({
                   disabled: h.props.open || h.props.disabled === true,
                   shape: h.props.shape ?? 'rounded',
                   trigger: (tip) =>
-                    popover.trigger({
-                      disabled: h.props.disabled,
-                      element: tip.trigger(
+                    popover.trigger(
+                      tip.trigger(
                         Button(h, {
                           variant: h.props.variant === 'outline' ? 'secondary' : 'ghost',
                           buttonSize: h.props.compact ? 'icon-compact' : 'icon',
@@ -323,7 +333,8 @@ export const RangeDatePicker = Html.component({
                           'aria-description': h.props.triggerTooltip ?? (display || undefined),
                         }),
                       ),
-                    }),
+                      { disabled: h.props.disabled === true },
+                    ),
                 })
               : field
                 ? h.span
@@ -364,9 +375,8 @@ export const RangeDatePicker = Html.component({
                         ),
                     )
                 : popover
-                    .trigger({
-                      disabled: h.props.disabled,
-                      element: h.button
+                    .trigger(
+                      h.button
                         .attr('id', h.props.id)
                         .attr('aria-label', h.props.label)
                         .attrs({ 'data-slot': 'date-picker-trigger' })
@@ -388,7 +398,8 @@ export const RangeDatePicker = Html.component({
                               ),
                           ),
                         ),
-                    })
+                      { disabled: h.props.disabled === true },
+                    )
                     .children(
                       h.props.variant === 'outline'
                         ? calendarIcon(h, h.props.compact === true)
@@ -438,139 +449,145 @@ export const RangeDatePicker = Html.component({
                     ? ''
                     : `${DateTime.formatIsoDate(h.props.value.start)}/${DateTime.formatIsoDate(h.props.value.end)}`,
                 ),
-            popover.portal(h.dialog.attr('inert', open ? undefined : ''))?.children(
-              popover.positioner(h.div.class('z-50 max-w-[calc(100vw-16px)]')).children(
-                popover
-                  .popup(
-                    h.div
-                      .attrs({
-                        'data-slot': 'date-picker-popup',
-                        'data-reduced-motion': h.props.reducedMotion ?? 'user',
-                      })
-                      .class(
-                        cn(
-                          'fluid-date-popup select-none bg-surface-3 p-1 text-foreground shadow-surface-3 outline-none max-h-[min(560px,var(--available-height,560px))] overflow-y-auto',
-                          popupShape(h.props.shape ?? 'rounded').container,
-                        ),
+            popover.present('content') &&
+              popover
+                .content(
+                  popupHost
+                    .id(portalId)
+                    .attrs({
+                      'data-slot': 'date-picker-popup',
+                      'data-reduced-motion': h.props.reducedMotion ?? 'user',
+                      inert: open ? undefined : '',
+                    })
+                    .class(
+                      cn(
+                        'fluid-date-popup z-50 m-0 max-w-[calc(100vw-16px)] select-none border-0 bg-surface-3 p-1 text-foreground shadow-surface-3 outline-none max-h-[min(560px,var(--available-height,560px))] overflow-y-auto',
+                        popupShape(h.props.shape ?? 'rounded').container,
                       ),
-                  )
-                  .children(
-                    popover.title(h.h2.class('sr-only')).children(h.props.label),
-                    h.props.iconOnly &&
-                      field &&
-                      h.div
-                        .class('p-1')
-                        .children(
-                          field.input(
-                            popover.initialFocus(
-                              h.input.class(
-                                'h-7 w-full min-w-0 rounded border border-border bg-transparent px-2 text-[13px] tabular-nums outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
-                              ),
-                            ),
+                    ),
+                  {
+                    side: 'bottom',
+                    align: 'start',
+                    sideOffset: 6,
+                    ...(textTrigger
+                      ? { anchor: inputSelector, initialFocus: 'none', finalFocus: inputSelector }
+                      : h.props.typeable && h.props.iconOnly
+                        ? { initialFocus: inputSelector }
+                        : {}),
+                  },
+                )
+                .children(
+                  popover.title(h.h2.class('sr-only')).children(h.props.label),
+                  h.props.iconOnly &&
+                    field &&
+                    h.div
+                      .class('p-1')
+                      .children(
+                        field.input(
+                          h.input.class(
+                            'h-7 w-full min-w-0 rounded border border-border bg-transparent px-2 text-[13px] tabular-nums outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
                           ),
                         ),
-                    NativeRangeCalendar(h, {
-                      key: `draft-${model.generation}`,
-                      props: {
-                        value: model.draft,
-                        month: model.month,
-                        today: h.props.today,
-                        months: h.props.months ?? 2,
-                        locale: h.props.locale ?? 'en-US',
-                        firstDayOfWeek:
-                          h.props.firstDayOfWeek ?? (h.props.showWeekNumber ? 1 : undefined),
-                        min: h.props.min,
-                        max: h.props.max,
-                        disabled: h.props.disabled,
-                        readOnly: h.props.readOnly,
-                      },
-                      onEmit: { Picked: Message.Picked, RequestedMonth: Message.Month },
-                      view: (calendar) =>
-                        h.div.children(
+                      ),
+                  NativeRangeCalendar(h, {
+                    key: `draft-${model.generation}`,
+                    props: {
+                      value: model.draft,
+                      month: model.month,
+                      today: h.props.today,
+                      months: h.props.months ?? 2,
+                      locale: h.props.locale ?? 'en-US',
+                      firstDayOfWeek:
+                        h.props.firstDayOfWeek ?? (h.props.showWeekNumber ? 1 : undefined),
+                      min: h.props.min,
+                      max: h.props.max,
+                      disabled: h.props.disabled,
+                      readOnly: h.props.readOnly,
+                    },
+                    onEmit: { Picked: Message.Picked, RequestedMonth: Message.Month },
+                    view: (calendar) =>
+                      h.div.children(
+                        h.div
+                          .class(
+                            cn(
+                              'flex max-sm:flex-col',
+                              h.props.orientation === 'vertical' && 'flex-col',
+                            ),
+                          )
+                          .children(
+                            datePickerPresets(h, {
+                              props: h.props,
+                              value: h.props.value,
+                              onPick: (value) => Message.Preset({ value }),
+                              allowed: (value) => withinBounds(value, h.props),
+                            }),
+                            calendarContent(h, calendar, {
+                              ...h.props,
+                              ...(field ? { onDayPress: Message.CalendarDayPressed() } : {}),
+                              booked: (date) =>
+                                h.props.booked?.some(
+                                  (value) =>
+                                    DateTime.formatIsoDate(value) === DateTime.formatIsoDate(date),
+                                ) ?? false,
+                            }),
+                          ),
+                        !h.props.commitOnSelection &&
                           h.div
                             .class(
-                              cn(
-                                'flex max-sm:flex-col',
-                                h.props.orientation === 'vertical' && 'flex-col',
-                              ),
+                              'flex items-center justify-end gap-2 border-t border-border mt-2 pt-2',
                             )
                             .children(
-                              datePickerPresets(h, {
-                                props: h.props,
-                                value: h.props.value,
-                                onPick: (value) => Message.Preset({ value }),
-                                allowed: (value) => withinBounds(value, h.props),
-                              }),
-                              calendarContent(h, calendar, {
-                                ...h.props,
-                                ...(field ? { onDayPress: Message.CalendarDayPressed() } : {}),
-                                booked: (date) =>
-                                  h.props.booked?.some(
-                                    (value) =>
-                                      DateTime.formatIsoDate(value) ===
-                                      DateTime.formatIsoDate(date),
-                                  ) ?? false,
-                              }),
+                              h.button
+                                .attrs({ type: 'button', 'data-slot': 'date-picker-cancel' })
+                                .class(
+                                  'rounded-md px-3 py-1.5 text-[13px] hover:bg-foreground/8 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
+                                )
+                                .on('click', Message.Close({ reason: 'cancel' }))
+                                .children('Cancel'),
+                              h.button
+                                .attrs({ type: 'button', 'data-slot': 'date-picker-apply' })
+                                .disabled(
+                                  calendar.anchor !== null ||
+                                    model.draft === null ||
+                                    h.props.disabled === true ||
+                                    h.props.readOnly === true ||
+                                    !withinBounds(model.draft, h.props),
+                                )
+                                .class(
+                                  'rounded-md px-3 py-1.5 text-[13px] bg-foreground text-background outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] disabled:opacity-40 disabled:cursor-default',
+                                )
+                                .on('click', Message.Apply())
+                                .children('Apply'),
                             ),
-                          !h.props.commitOnSelection &&
-                            h.div
-                              .class(
-                                'flex items-center justify-end gap-2 border-t border-border mt-2 pt-2',
-                              )
-                              .children(
-                                h.button
-                                  .attrs({ type: 'button', 'data-slot': 'date-picker-cancel' })
-                                  .class(
-                                    'rounded-md px-3 py-1.5 text-[13px] hover:bg-foreground/8 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]',
-                                  )
-                                  .on('click', Message.Close({ reason: 'cancel' }))
-                                  .children('Cancel'),
-                                h.button
-                                  .attrs({ type: 'button', 'data-slot': 'date-picker-apply' })
-                                  .disabled(
-                                    calendar.anchor !== null ||
-                                      model.draft === null ||
-                                      h.props.disabled === true ||
-                                      h.props.readOnly === true ||
-                                      !withinBounds(model.draft, h.props),
-                                  )
-                                  .class(
-                                    'rounded-md px-3 py-1.5 text-[13px] bg-foreground text-background outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] disabled:opacity-40 disabled:cursor-default',
-                                  )
-                                  .on('click', Message.Apply())
-                                  .children('Apply'),
-                              ),
-                        ),
-                    }),
-                  ),
-              ),
-            ),
+                      ),
+                  }),
+                ),
           )
-        return h.props.typeable
-          ? DatePickerTextField(h, {
-              key: 'date-text',
-              props: {
-                id: h.id('date-input'),
-                portalId: h.id('date-portal'),
-                label: h.props.label,
-                display,
-                editKey: `${model.textGeneration}:${display}`,
-                placeholder,
-                open: h.props.open,
-                disabled: h.props.disabled === true,
-                readOnly: h.props.readOnly === true,
-                ...(h.props.iconOnly ? { insidePopup: true } : {}),
-              },
-              onEmit: {
-                Typed: Message.Typed,
-                Committed: Message.TypedCommit,
-                Cancelled: () => Message.Close({ reason: 'escape-key' }),
-                OpenRequested: () => (h.props.open ? undefined : Message.Open()),
-              },
-              view: render,
-            })
-          : render()
-      },
-    })
+        },
+      })
+    return h.props.typeable
+      ? DatePickerTextField(h, {
+          key: 'date-text',
+          props: {
+            id: inputId,
+            portalId,
+            label: h.props.label,
+            display,
+            editKey: `${model.textGeneration}:${display}`,
+            placeholder,
+            open: h.props.open,
+            disabled: h.props.disabled === true,
+            readOnly: h.props.readOnly === true,
+            ...(h.props.iconOnly ? { insidePopup: true } : {}),
+          },
+          onEmit: {
+            Typed: Message.Typed,
+            Committed: Message.TypedCommit,
+            Cancelled: () => Message.Close({ reason: 'escape-key' }),
+            OpenRequested: () => (h.props.open ? undefined : Message.Open()),
+          },
+          view: render,
+        })
+      : render()
   },
 })

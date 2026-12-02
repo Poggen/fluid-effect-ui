@@ -53,10 +53,10 @@ export async function verifyReportPeriod(browser, engine, url) {
     const calendar = page.getByRole('dialog', { name: 'Report period', exact: true })
     const next = calendar.getByRole('button', { name: 'Next month' })
     await expect(next).toBeVisible()
-    await expect(calendar.locator('[data-slot=date-picker-popup]')).not.toHaveAttribute(
-      'data-starting-style',
-      '',
-    )
+    const popupSlot = page.locator('[data-slot=date-picker-popup]')
+    const popup = calendar.and(popupSlot).or(calendar.locator('[data-slot=date-picker-popup]'))
+    await expect(popup).toBeVisible()
+    await expect(popup).not.toHaveAttribute('data-starting-style', '')
     await next.focus()
     await expect(next).toBeFocused()
     await expect(next).toBeVisible()

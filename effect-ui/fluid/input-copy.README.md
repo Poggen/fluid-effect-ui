@@ -1,6 +1,6 @@
 # Native InputCopy and InputGroup
 
-Cohort: `@effect/ui` and `@effect/ui-kit` at `22128c6`; Effect `4.1.6`.
+Cohort: `@effect/ui` and `@effect/ui-kit` at `22128c6`; Effect `4.1.6`. InputField uses UI SDK core `0.1.0-beta.20` through the pinned Effect adapter `3c13229`.
 
 ```ts
 import { InputCopy, createInputCopyLayer } from './input-copy.js'
@@ -33,7 +33,7 @@ Provide `createInputCopyLayer(document, navigator)` to the browser runtime. Clip
 
 InputCopy owns feedback only, uses native button keyboard activation, and emits Copied after successful clipboard write or CopyFailed after both native clipboard and execCommand fallback fail. Feedback clears after two seconds. Repeated copy starts a new native switch command and ignores stale completion. Commands are owned by the native component instance and stop on unmount. Remount starts idle (`restore:false`). Fallback restores focus and text-input selection, removes its temporary textarea, and reports actual failure. Icon/button, left/right, compact/default and shape props retain the original rendering classes. `iconOnly`, `accessibleLabel`, `label` and className are explicit props.
 
-InputGroup children can be an array or a function receiving explicit presentation props. InputField uses the native controlled Input; onUpdate proposes `{value}`, and the parent accepts/rejects it. Label/error associations and click-to-focus are internal. Its icon is native View content, replacing Foldkit icon callbacks. Native scoped mounts remove pointer/focus listeners on unmount. Fluid hover uses field y containment; standard hover requires pointer containment. Disabled fields do not activate. Gap clicks do not focus adjacent fields.
+InputGroup children can be an array or a function receiving explicit presentation props. InputField uses the native controlled Input; onUpdate proposes `{value}`, and the parent accepts/rejects it. Label/error associations stay native. UI SDK InputGroup owns press-to-focus on each input container and tracks filled, disabled and read-only state, including native fieldset inheritance. Fluid composes that public primitive with `createParts`, preserving the existing `input-container` slot. InputField still returns an element builder for caller composition. Its icon is native View content, replacing Foldkit icon callbacks. SDK resource cleanup belongs to its component lifetime; Fluid's scoped mount owns only the group hover presentation. Fluid hover uses field y containment; standard hover requires pointer containment. Disabled fields do not activate. Gap clicks do not focus adjacent fields.
 
 ## Evidence and remaining gaps
 

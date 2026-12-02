@@ -207,6 +207,51 @@ for (const [name, launcher, options] of [
     await expect(fill).toBeFocused()
 
     await go('/components/input-message')
+    const suggestions = specimen('Suggestions')
+    const message = suggestions.getByRole('textbox', { name: 'Message', exact: true })
+    const prompts = suggestions.getByRole('listbox', { name: 'Suggested prompts' })
+    const first = prompts.getByRole('option', { name: 'What is Fluid Functionalism about?' })
+    const nextPrompt = 'How does Micka tune the springs behind these animations?'
+    const second = prompts.getByRole('option', { name: nextPrompt })
+    const noActivePrompt = () =>
+      expect.poll(() => message.getAttribute('aria-activedescendant')).toBeNull()
+    const resetPrompt = async () => {
+      await message.fill('')
+      await expect(first).toBeVisible()
+      await page.mouse.move(0, 0)
+      await noActivePrompt()
+    }
+    await message.scrollIntoViewIfNeeded()
+    await page.mouse.move(0, 0)
+    await message.focus()
+    const [firstId, secondId] = await Promise.all([
+      first.getAttribute('id'),
+      second.getAttribute('id'),
+    ])
+    assert.ok(firstId && secondId)
+    await noActivePrompt()
+    await message.press('ArrowDown')
+    await expect(message).toHaveAttribute('aria-activedescendant', firstId)
+    await message.press('ArrowDown')
+    await expect(message).toHaveAttribute('aria-activedescendant', secondId)
+    await message.press('Enter')
+    await expect(message).toHaveValue(nextPrompt)
+    await expect(message).toBeFocused()
+    await resetPrompt()
+    await message.press('ArrowDown')
+    await expect(message).toHaveAttribute('aria-activedescendant', firstId)
+    await message.press('Escape')
+    await noActivePrompt()
+    await message.press('ArrowUp')
+    await noActivePrompt()
+    await message.fill('Typed draft')
+    await expect(message).toHaveValue('Typed draft')
+    await resetPrompt()
+    await message.press('ArrowDown')
+    await expect(message).toHaveAttribute('aria-activedescendant', firstId)
+    await message.press('Tab')
+    await expect(message).toHaveValue('Why is every other input box so stiff?')
+    await resetPrompt()
     const queued = specimen('Queued messages')
     const queue = queued.getByRole('list', { name: 'Queued messages' })
     await expect(queue.getByRole('listitem')).toHaveCount(1)
@@ -578,6 +623,7 @@ for (const [name, launcher, options] of [
         carousel: true,
         dropdown: true,
         colorPicker: true,
+        messageSuggestions: true,
         floatingQueue: true,
         questions: true,
         thinkingSteps: true,

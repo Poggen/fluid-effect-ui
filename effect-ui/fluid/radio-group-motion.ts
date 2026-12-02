@@ -2,6 +2,7 @@
 import { Component, Mount } from '@effect/ui'
 import { Effect, Schema, Stream } from 'effect'
 import { generateLinearEasing, spring } from 'motion-dom'
+import { observeRadioGroupNavigation } from './radio-group-navigation.js'
 
 const travel = (duration: number) => {
   const curve = spring({ keyframes: [0, 1], duration, bounce: 0 })
@@ -113,20 +114,6 @@ export const ObserveRadioGroupMotion = Mount.make(
           keyboardFocused = true
           focus.place(focusedRow(control))
         }
-        if (
-          event.defaultPrevented ||
-          (event.key !== 'Home' && event.key !== 'End') ||
-          control.getAttribute('aria-readonly') === 'true'
-        )
-          return
-        const radios = Array.from(
-          root.querySelectorAll<HTMLInputElement>('[data-slot=radio]:not(:disabled)'),
-        )
-        const next = event.key === 'Home' ? radios[0] : radios.at(-1)
-        if (!next) return
-        event.preventDefault()
-        next.focus()
-        next.click()
       }
       const preference = () => refresh(true)
       const resize = new view.ResizeObserver(() => refresh())
@@ -163,6 +150,7 @@ export const ObserveRadioGroupMotion = Mount.make(
             focus.release()
           }),
       )
+      yield* observeRadioGroupNavigation(root)
       yield* Stream.runForEach(changes, (next) =>
         Effect.sync(() => {
           policy = next.reducedMotion

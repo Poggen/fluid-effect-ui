@@ -45,26 +45,3 @@ export const ObserveInputGroup = Mount.make(
       return Component.noop
     }),
 )
-
-/** The whole visual container focuses its input, while label activation remains native. */
-export const FocusInputField = Mount.make(
-  'FluidInputGroup/Focus',
-  { args: {} },
-  (root: HTMLDivElement) =>
-    Effect.gen(function* () {
-      const input = root.querySelector<HTMLInputElement>('input')
-      const container = root.querySelector('[data-slot=input-container]')
-      if (!input || !container) return Component.noop
-      const down = (event: Event) => {
-        if (event.target !== input && !input.disabled) {
-          event.preventDefault()
-          input.focus()
-        }
-      }
-      container.addEventListener('mousedown', down)
-      yield* Effect.addFinalizer(() =>
-        Effect.sync(() => container.removeEventListener('mousedown', down)),
-      )
-      return Component.noop
-    }),
-)

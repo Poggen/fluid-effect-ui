@@ -36,20 +36,37 @@ export async function verifyIconToolbar(browser, engine, url) {
     await calendar.click()
     await expect(range).toHaveValue('Oct 5 → Oct 31')
     await expect(picker).toHaveCSS('opacity', '1')
-    const calendarPortal = await range.evaluate((input) => input.closest('dialog')?.id)
+    const calendarPortal = await range.evaluate(
+      (input) => input.closest('dialog, [role=dialog]')?.id,
+    )
     if (!calendarPortal) throw new Error('Missing calendar popup host')
-    const popupHost = page.locator(`dialog[id="${calendarPortal}"]`)
-    await page.addStyleTag({
-      content: '[data-slot="date-picker-popup"][data-ending-style] { transition-duration: 2s; }',
+    const popupHost = page.locator(`[id="${calendarPortal}"]`)
+    const popupSlot = page.locator('[data-slot=date-picker-popup]')
+    const popup = popupHost.and(popupSlot).or(popupHost.locator('[data-slot=date-picker-popup]'))
+    await popup.evaluate(async (element) => {
+      const exit = element.animate([{ opacity: 1 }, { opacity: 0 }], {
+        id: 'held-calendar-exit',
+        duration: 1000,
+      })
+      exit.pause()
+      exit.currentTime = 0
+      await exit.ready
     })
     await range.fill('2026-10-07 → 2026-10-31')
     await range.press('Escape')
     await expect(calendar).toBeFocused()
+    await expect(popupHost).toHaveAttribute('inert', '')
     const openHost = popupHost.and(page.locator(':popover-open'))
     expect(await openHost.count()).toBe(1)
 
     await page.keyboard.press(engine === 'WebKit' ? 'Alt+Tab' : 'Tab')
     await expect(bucket).toBeFocused()
+    await popup.evaluate((element) => {
+      element
+        .getAnimations()
+        .find(({ id }) => id === 'held-calendar-exit')
+        ?.finish()
+    })
     await expect(openHost).toHaveCount(0)
     await expect(accepted).toHaveText('2026-10-05')
     await expect(picker).toBeHidden()

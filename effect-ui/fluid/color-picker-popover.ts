@@ -1,9 +1,10 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
 import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { Popover, PopoverDismissReason } from '@effect/ui-kit'
+import { PopoverDismissReason } from '@effect/ui-kit'
 import { Schema } from 'effect'
 import { ColorPicker } from './color-picker.js'
+import { SdkPopover, fluidPopoverReason } from './popover-behavior.js'
 import { ColorPickerProps, ColorPickerFormat } from './color-picker-props.js'
 import { CHECKER_BG } from './color-picker-engine.js'
 import { parseColor } from './color-picker-math.js'
@@ -31,8 +32,7 @@ export const ColorPickerPopoverEvents = UiSchema.TaggedEnum({
   RemoveRequested: {},
 })
 const Message = ColorPickerPopoverEvents
-
-/** Color and visibility remain parent-owned; the native popup owns positioning and focus. */
+/** The caller owns color and visibility. UI SDK owns the popup and focus. */
 export const ColorPickerPopover = Html.component({
   name: 'FluidColorPickerPopover',
   props: ColorPickerPopoverProps,
@@ -99,27 +99,22 @@ export const ColorPickerPopover = Html.component({
         motion !== 'never' && 'motion-reduce:transition-none',
       ],
     )
-    return Popover(h, {
+    const removable = h.props.triggerShowRemove === true
+    return SdkPopover(h, {
       key: 'popup',
-      props: {
-        open: h.props.open && h.props.disabled !== true,
-        side: 'bottom',
-        align: 'start',
-        ...(h.props.triggerShowRemove ? { anchor: fieldId } : {}),
-        sideOffset: 6,
-        positionMethod: 'fixed',
-        modal: false,
+      props: { open: h.props.open && h.props.disabled !== true, modal: false },
+      onEmit: (event) => {
+        if (event._tag !== 'OpenChange') return undefined
+        const [open, { reason }] = event.args
+        const dismissed = fluidPopoverReason(reason)
+        return dismissed === undefined
+          ? undefined
+          : Message.OpenChangeRequested({ open, reason: dismissed })
       },
-      onEmit: {
-        RequestedOpen: ({ reason }) => Message.OpenChangeRequested({ open: true, reason }),
-        RequestedClose: ({ reason }) => Message.OpenChangeRequested({ open: false, reason }),
-        Settled: () => undefined,
-      },
-      view: (popover) => {
-        const removable = h.props.triggerShowRemove === true
-        const trigger = popover
-          .trigger({
-            element: h.button
+      view: (parts) => {
+        const trigger = parts
+          .trigger(
+            h.button
               .attrs({
                 type: 'button',
                 id: `${h.props.id}-trigger`,
@@ -137,7 +132,7 @@ export const ColorPickerPopover = Html.component({
                   removable
                     ? cn('z-[1] h-full', compact ? 'px-1' : 'px-1.5', innerRadius)
                     : cn(
-                        'border border-border bg-transparent transition-colors duration-80 hover:bg-hover data-popup-open:bg-active',
+                        'border border-border bg-transparent transition-colors duration-80 hover:bg-hover data-open:bg-active',
                         size.control,
                         compact ? 'px-1.5' : 'px-2',
                         shape.input,
@@ -146,7 +141,8 @@ export const ColorPickerPopover = Html.component({
                 ),
               )
               .style({ fontVariationSettings: fontWeights.normal }),
-          })
+            { disabled: h.props.disabled === true },
+          )
           .children(triggerContents)
         return h.div
           .class('inline-flex')
@@ -207,29 +203,34 @@ export const ColorPickerPopover = Html.component({
                       ),
                   )
               : trigger,
-            popover.portal(h.dialog)?.children(
-              popover
-                .positioner(h.div.class('z-[var(--z-popover,60)] max-w-[calc(100vw-16px)]'))
+            parts.present('content') &&
+              parts
+                .content(
+                  h.div.class(
+                    popupClass,
+                    'z-[var(--z-popover,60)] m-0 max-w-[calc(100vw-16px)] overflow-visible border-0 bg-transparent p-0 text-foreground',
+                  ),
+                  {
+                    side: 'bottom',
+                    align: 'start',
+                    sideOffset: 6,
+                    initialFocus: 'content',
+                    ...(removable ? { anchor: `[id="${fieldId}"]` } : {}),
+                  },
+                )
                 .children(
-                  popover
-                    .popup(popover.initialFocus(h.div.class(popupClass).attr('tabindex', '-1')))
-                    .children(
-                      popover
-                        .title(h.h2.class('sr-only'))
-                        .children(h.props.label ?? 'Color picker'),
-                      ColorPicker(h, {
-                        key: 'picker',
-                        props: { ...h.props, className: cn('shadow-surface-3', h.props.className) },
-                        onEmit: {
-                          ChangeRequested: Message.ChangeRequested,
-                          Committed: Message.Committed,
-                          FormatChangeRequested: Message.FormatChangeRequested,
-                        },
-                      }),
-                      h.slots.footer,
-                    ),
+                  parts.title(h.h2.class('sr-only')).children(h.props.label ?? 'Color picker'),
+                  ColorPicker(h, {
+                    key: 'picker',
+                    props: { ...h.props, className: cn('shadow-surface-3', h.props.className) },
+                    onEmit: {
+                      ChangeRequested: Message.ChangeRequested,
+                      Committed: Message.Committed,
+                      FormatChangeRequested: Message.FormatChangeRequested,
+                    },
+                  }),
+                  h.slots.footer,
                 ),
-            ),
           )
       },
     })

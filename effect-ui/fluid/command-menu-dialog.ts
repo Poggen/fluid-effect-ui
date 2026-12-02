@@ -1,6 +1,6 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
 import { Dialog as NativeDialog } from '@effect/ui-kit'
-import type { DialogProps, DialogEvents } from '@effect/ui-kit/Dialog'
+import { DialogEvents, type DialogProps } from '@effect/ui-kit/Dialog'
 import { Component, Mount, type View } from '@effect/ui'
 import { CommandMenuShortcutMount } from './command-menu-shortcut-mount.js'
 import type { Html } from '@effect/ui/html'
@@ -89,7 +89,11 @@ export function CommandMenuDialog<Msg, R = never>(
                   .description(h.p)
                   .class('sr-only')
                   .children(options.description ?? 'Search for a command to run.'),
-                CommandMenu(h, options.menu),
+                CommandMenu(h, options.menu, () => {
+                  const event = DialogEvents.RequestedClose({ reason: 'escape-key' })
+                  const emit = options.onEmit
+                  return typeof emit === 'function' ? emit(event) : emit?.RequestedClose(event)
+                }),
               ),
           ),
         ),

@@ -1,5 +1,7 @@
 /* @license Derived from Fluid Functionalism cc276ca0. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
-import { Combobox as NativeCombobox } from '@effect/ui-kit'
+import { command } from '@ui-sdk/core/command'
+import { createParts } from '@ui-sdk/effect/primitive'
+import { InputGroup as SdkInputGroup } from '@ui-sdk/effect/input'
 import { ComboboxEvents } from '@effect/ui-kit/Combobox'
 import type { View } from '@effect/ui'
 import type { Html } from '@effect/ui/html'
@@ -13,6 +15,12 @@ import { CommandMenuShortcut } from './command-menu-parts.js'
 import { fluidHoverClasses, ObserveFluidHover } from './fluid-hover-motion.js'
 import { ScrollArea } from './scroll-area.js'
 export { CommandMenuShortcut, CommandMenuFooter } from './command-menu-parts.js'
+
+const SdkCommand = createParts(
+  command,
+  { root: 'div', input: 'input', list: 'div', item: 'div', empty: 'div' },
+  { yieldTo: { input: ['aria-activedescendant'], item: ['aria-selected'] } },
+)
 
 export interface CommandMenuItem {
   readonly value: string
@@ -96,7 +104,11 @@ export type CommandMenuOptions<Msg, R = never> = View.Child.Options<
 }
 
 /** Controlled query; Picked is an action request, never a retained selection. */
-export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenuOptions<Msg, R>) {
+export function CommandMenu<Msg, R = never>(
+  h: Html.H<Msg>,
+  options: CommandMenuOptions<Msg, R>,
+  onDialogEscape?: () => NoInfer<Msg> | undefined,
+) {
   const size = sizeMap[options.size ?? 'default']
   const shape = options.shape ?? 'rounded'
   const listShape = popupShape(shape)
@@ -109,32 +121,86 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
     options.filter,
   )
   const firstEnabled = rows.find((item) => !item.disabled)
-  const pickFirst = () => {
-    if (!firstEnabled) return undefined
-    const event = ComboboxEvents.Picked({ value: firstEnabled.value, reason: 'item-press' })
-    const emit = options.onEmit
-    return typeof emit === 'function' ? emit(event) : emit?.Picked(event)
+  // Composed SDK items bind after SSR; keep the first enabled action named before hydration.
+  const optionId = (value: string) => `${options.props.id}-option-${encodeURIComponent(value)}`
+  const groups = new Map<string | undefined, CommandMenuItem[]>()
+  for (const item of rows) {
+    const group = groups.get(item.group)
+    if (group === undefined) groups.set(item.group, [item])
+    else group.push(item)
   }
-  return NativeCombobox<Msg, R | Scope.Scope>(h, {
+  return SdkCommand<Msg, R | Scope.Scope>(h, {
     ...options,
     props: {
-      id: `${options.props.id}-input`,
-      items: options.props.items,
-      filteredItems: rows,
-      inputValue: options.props.query,
-      open: false,
-      inline: true,
+      query: options.props.query,
+      filter: false,
       autoHighlight: true,
-      loopFocus: true,
-      highlightItemOnHover: true,
+      defaultValue: rows.find((item) => !item.disabled)?.value ?? null,
+      loop: true,
+    },
+    onEmit: {
+      ItemSelect: () => undefined,
+      LoadMore: () => undefined,
+      PagesChange: () => undefined,
+      QueryChange: ({ args: [inputValue, details] }) => {
+        const reason =
+          details.reason === 'input-change' ||
+          details.reason === 'escape-key' ||
+          details.reason === 'item-press'
+            ? details.reason
+            : 'none'
+        const event = ComboboxEvents.RequestedInputValue({ inputValue, reason })
+        const emit = options.onEmit
+        return typeof emit === 'function' ? emit(event) : emit?.RequestedInputValue?.(event)
+      },
+      ValueChange: ({ args: [value, details] }) => {
+        const reason =
+          details.reason === 'list-navigation'
+            ? 'keyboard'
+            : details.reason === 'item-hover'
+              ? 'pointer'
+              : 'none'
+        const event = ComboboxEvents.Highlighted({ value, index: details.index, reason })
+        const emit = options.onEmit
+        return typeof emit === 'function' ? emit(event) : emit?.Highlighted?.(event)
+      },
+      Action: ({ args: [value] }) => {
+        const event = ComboboxEvents.Picked({ value, reason: 'item-press' })
+        const emit = options.onEmit
+        return typeof emit === 'function' ? emit(event) : emit?.Picked?.(event)
+      },
     },
     view: (parts) => {
-      const selected = parts.highlighted ?? firstEnabled?.value
-      const fallbackId =
-        parts.highlighted === null && firstEnabled
-          ? parts.item({ element: h.div, value: firstEnabled.value }).elementAttrs.id
-          : undefined
-      return h.div
+      const selected = parts.state.highlighted ?? firstEnabled?.value
+      // The dialog's declared listener precedes the SDK part so one owner requests dismissal.
+      const input = h.input.on(
+        'keydown',
+        ({ key, composing, shift, alt, meta, ctrl }) => {
+          if (key === 'Escape' && !composing && onDialogEscape !== undefined)
+            return onDialogEscape()
+          if (
+            !tabs ||
+            tabs.items.length === 0 ||
+            composing ||
+            shift ||
+            alt ||
+            meta ||
+            ctrl ||
+            (key !== 'ArrowLeft' && key !== 'ArrowRight')
+          )
+            return undefined
+          const active = Math.max(
+            0,
+            tabs.items.findIndex((item) => item.value === tabs.value),
+          )
+          const step = key === 'ArrowRight' ? 1 : -1
+          const next = tabs.items.at((active + step) % tabs.items.length)
+          return next === undefined ? undefined : tabs.onSelected(next.value)
+        },
+        { preventDefault: true },
+      )
+      return parts
+        .root(h.div)
         .id(options.props.id)
         .attr('data-fluid-command-menu', '')
         .class(
@@ -144,79 +210,61 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
           ),
         )
         .children(
-          parts
-            .inputGroup(h.div)
-            .attr('data-command-input-group', '')
-            .class(
-              cn(
-                'group/command-input flex shrink-0 items-center',
-                size.variant === 'compact' ? 'h-10 gap-2 px-3' : 'h-12 gap-2.5 px-4',
-              ),
-            )
-            .children(
-              h.svg
-                .attrs({
-                  width: String(size.icon),
-                  height: String(size.icon),
-                  viewBox: '0 0 24 24',
-                  fill: 'none',
-                  stroke: 'currentColor',
-                  'stroke-width': '1.5',
-                  'aria-hidden': 'true',
-                })
-                .class(
-                  'shrink-0 text-muted-foreground transition-[color,stroke-width] duration-80 group-focus-within/command-input:text-foreground group-focus-within/command-input:stroke-[2]',
-                )
-                .children(
-                  h.circle.attrs({ cx: '10.5', cy: '10.5', r: '6.5' }),
-                  h.path.attr('d', 'm16 16 4 4'),
-                ),
-              parts
-                .input(h.input)
-                .attrs({
-                  'aria-label': options.ariaLabel,
-                  placeholder: options.placeholder ?? 'Type a command or search…',
-                  autocomplete: 'off',
-                  autocorrect: 'off',
-                  spellcheck: 'false',
-                  ...(fallbackId ? { 'aria-activedescendant': fallbackId } : {}),
-                })
-                .on(
-                  'keydown',
-                  ({ key, composing, shift, alt, meta, ctrl }) => {
-                    if (key === 'Enter' && !composing && parts.highlighted === null)
-                      return pickFirst()
-                    if (
-                      !tabs ||
-                      tabs.items.length === 0 ||
-                      composing ||
-                      shift ||
-                      alt ||
-                      meta ||
-                      ctrl ||
-                      (key !== 'ArrowLeft' && key !== 'ArrowRight')
-                    )
-                      return undefined
-                    const active = Math.max(
-                      0,
-                      tabs.items.findIndex((item) => item.value === tabs.value),
-                    )
-                    const step = key === 'ArrowRight' ? 1 : -1
-                    const next = tabs.items.at((active + step) % tabs.items.length)
-                    return next === undefined ? undefined : tabs.onSelected(next.value)
-                  },
-                  { preventDefault: true },
-                )
+          SdkInputGroup(h, {
+            key: `${options.props.id}-input-group`,
+            props: {},
+            view: (inputParts) =>
+              inputParts
+                .group(h.div)
+                .attr('role', 'group')
+                .attr('data-command-input-group', '')
                 .class(
                   cn(
-                    'min-w-0 flex-1 rounded-none bg-transparent text-foreground placeholder:text-muted-foreground outline-none font-[inherit]',
-                    size.variant === 'compact'
-                      ? 'text-[length:var(--fs-subtitle-compact,13px)] leading-5'
-                      : 'text-[length:var(--fs-subtitle,14px)] leading-6',
-                    fieldTouchClass,
+                    'group/command-input flex shrink-0 items-center',
+                    size.variant === 'compact' ? 'h-10 gap-2 px-3' : 'h-12 gap-2.5 px-4',
                   ),
+                )
+                .children(
+                  h.svg
+                    .attrs({
+                      width: String(size.icon),
+                      height: String(size.icon),
+                      viewBox: '0 0 24 24',
+                      fill: 'none',
+                      stroke: 'currentColor',
+                      'stroke-width': '1.5',
+                      'aria-hidden': 'true',
+                    })
+                    .class(
+                      'shrink-0 text-muted-foreground transition-[color,stroke-width] duration-80 group-focus-within/command-input:text-foreground group-focus-within/command-input:stroke-[2]',
+                    )
+                    .children(
+                      h.circle.attrs({ cx: '10.5', cy: '10.5', r: '6.5' }),
+                      h.path.attr('d', 'm16 16 4 4'),
+                    ),
+                  parts
+                    .input(input)
+                    .attrs({
+                      'aria-label': options.ariaLabel,
+                      placeholder: options.placeholder ?? 'Type a command or search…',
+                      autocomplete: 'off',
+                      autocorrect: 'off',
+                      spellcheck: 'false',
+                      id: `${options.props.id}-input`,
+                      'aria-activedescendant':
+                        selected === undefined ? undefined : optionId(selected),
+                    })
+                    .class(
+                      cn(
+                        'min-w-0 flex-1 rounded-none bg-transparent text-foreground placeholder:text-muted-foreground outline-none font-[inherit]',
+                        size.variant === 'compact'
+                          ? 'text-[length:var(--fs-subtitle-compact,13px)] leading-5'
+                          : 'text-[length:var(--fs-subtitle,14px)] leading-6',
+                        fieldTouchClass,
+                      ),
+                    ),
                 ),
-            ),
+          }),
           tabs === undefined
             ? options.header
             : h.div
@@ -252,7 +300,11 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
             children: [
               parts
                 .list(h.div)
-                .attrs({ 'aria-label': options.ariaLabel, 'data-fluid-hover-root': '' })
+                .attrs({
+                  'aria-label': options.ariaLabel,
+                  'data-fluid-hover-root': '',
+                  'data-empty': rows.length === 0 ? '' : undefined,
+                })
                 .class(
                   'group/highlight relative flex flex-col gap-1 p-1 outline-none data-empty:justify-center data-empty:p-0',
                 )
@@ -266,21 +318,29 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
                         nativeHighlight: true,
                       }),
                     ),
-                  parts
-                    .empty(h.div)
-                    .attr('data-fluid-empty-results', '')
-                    .class(
-                      'text-center text-muted-foreground empty:absolute [&:not(:empty)]:px-3 [&:not(:empty)]:py-6',
-                    )
-                    .children(options.emptyText ?? 'No results found.'),
-                  parts.groups.map((group) =>
+                  rows.length === 0 &&
                     parts
-                      .group({ element: h.div, group: group.key ?? '' })
+                      .empty(h.div)
+                      .attr('data-fluid-empty-results', '')
+                      .class(
+                        'text-center text-muted-foreground empty:absolute [&:not(:empty)]:px-3 [&:not(:empty)]:py-6',
+                      )
+                      .children(options.emptyText ?? 'No results found.'),
+                  [...groups].map(([group, items], groupIndex) =>
+                    h.div
+                      .attrs({
+                        role: 'group',
+                        'aria-labelledby':
+                          group === undefined
+                            ? undefined
+                            : `${options.props.id}-group-${groupIndex}`,
+                      })
                       .class('flex flex-col gap-0.5')
                       .children(
-                        group.key !== undefined &&
-                          parts
-                            .groupLabel({ element: h.div, group: group.key ?? '' })
+                        group !== undefined &&
+                          h.div
+                            .id(`${options.props.id}-group-${groupIndex}`)
+                            .attr('aria-hidden', 'true')
                             .class(
                               cn(
                                 'flex shrink-0 items-center text-muted-foreground',
@@ -288,20 +348,25 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
                                 size.type.caption,
                               ),
                             )
-                            .children(group.key),
-                        group.items.map((item) => {
-                          const source = rows.find((row) => row.value === item.value)
-                          if (source === undefined) return undefined
+                            .children(group),
+                        items.map((source) => {
+                          const item = source
                           return parts
-                            .item({ element: h.div, value: item.value })
+                            .item(h.div.key(item.value), {
+                              value: item.value,
+                              label: item.label,
+                              disabled: item.disabled ?? false,
+                            })
                             .attrs({
-                              'data-command-value': item.value,
-                              'data-fluid-hover-index': item.value,
-                              'aria-selected': String(item.value === selected && !source.disabled),
+                              id: optionId(item.value),
+                              'aria-selected': String(item.value === selected && !item.disabled),
                               'data-fluid-hover-initial':
-                                parts.highlighted === null && item.value === firstEnabled?.value
+                                parts.state.highlighted === null &&
+                                item.value === firstEnabled?.value
                                   ? ''
                                   : undefined,
+                              'data-command-value': item.value,
+                              'data-fluid-hover-index': item.value,
                             })
                             .class(
                               cn(
@@ -348,8 +413,7 @@ export function CommandMenu<Msg, R = never>(h: Html.H<Msg>, options: CommandMenu
           }),
           typeof options.footer === 'function'
             ? options.footer(
-                rows.find((item) => item.value === parts.highlighted) ??
-                  rows.find((item) => !item.disabled),
+                rows.find((item) => item.value === selected) ?? rows.find((item) => !item.disabled),
               )
             : options.footer,
         )

@@ -1,12 +1,20 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT, copyright 2026 Micka Touillaud. See NOTICE. */
 import type { View } from '@effect/ui'
+import { inputGroup } from '@ui-sdk/core/input'
+import { createParts } from '@ui-sdk/effect/primitive'
 import type { Html } from '@effect/ui/html'
 import { Input } from './input.js'
 import type { InputProps } from './input.js'
 import { resolvePresentation, type Presentation } from './card-presentation.js'
 import { fontWeights } from './lib/font-weight.js'
 import { cn } from './lib/utils.js'
-import { FocusInputField, ObserveInputGroup } from './input-group-observer.js'
+import { ObserveInputGroup } from './input-group-observer.js'
+
+const SdkInputGroup = createParts(
+  inputGroup,
+  { group: 'div' },
+  { name: 'FluidInputFieldGroup', yieldTo: { group: ['data-slot'] } },
+)
 
 export interface InputGroupProps<Msg, R = never> extends Presentation {
   readonly id?: string
@@ -30,7 +38,7 @@ export interface InputFieldProps<Msg, R = never> extends InputProps<Msg> {
   readonly icon?: View.Content<Msg, R>
   readonly error?: string
 }
-/** Native controlled input; label/error ids and container focus stay inside the composition. */
+/** UI SDK owns container focus; the parent owns the native input value. */
 export function InputField<Msg, R = never>(h: Html.H<Msg>, props: InputFieldProps<Msg, R>) {
   const { size, shape } = resolvePresentation(props)
   const error = Boolean(props.error)
@@ -48,7 +56,6 @@ export function InputField<Msg, R = never>(h: Html.H<Msg>, props: InputFieldProp
         props.className,
       ),
     )
-    .onMount(FocusInputField({}))
     .children(
       h.label
         .attr('for', props.id)
@@ -66,35 +73,41 @@ export function InputField<Msg, R = never>(h: Html.H<Msg>, props: InputFieldProp
             .style({ fontVariationSettings: fontWeights.normal })
             .children(props.label),
         ),
-      h.div
-        .attr('data-slot', 'input-container')
-        .class(
-          cn(
-            `flex items-center ${size.gap} ${shape.input} ${size.px} ${size.control} ring-1 ring-inset transition-[color,background-color,border-radius,box-shadow] duration-80`,
-            'bg-transparent group-data-[fluid-hover-active]/input-field:bg-hover group-focus-within/input-field:bg-transparent group-focus-within/input-field:ring-foreground/40',
-            error ? 'ring-destructive/50' : 'ring-border',
-          ),
-        )
-        .children(
-          props.icon &&
-            h.span
-              .attr('aria-hidden', 'true')
-              .class(
-                'shrink-0 text-muted-foreground transition-[color,stroke-width] duration-80 group-data-[fluid-hover-active]/input-field:text-foreground group-focus-within/input-field:text-foreground [&_svg]:stroke-[1.5] group-data-[fluid-hover-active]/input-field:[&_svg]:stroke-[2] group-focus-within/input-field:[&_svg]:stroke-[2]',
-              )
-              .children(props.icon),
-          Input(h, {
-            ...props,
-            invalid: error || props.invalid === true,
-            describedBy: [props.describedBy, error ? `${props.id}-error` : undefined]
-              .filter(Boolean)
-              .join(' '),
-            className: cn(
-              'w-full rounded-none bg-transparent text-foreground placeholder:text-muted-foreground outline-none font-[inherit] p-0 ring-0 focus-visible:ring-0 border-0',
-              size.field,
+      SdkInputGroup(h, {
+        key: `${props.id}-group`,
+        props: {},
+        view: (parts) =>
+          parts
+            .group(h.div)
+            .attr('data-slot', 'input-container')
+            .class(
+              cn(
+                `flex items-center ${size.gap} ${shape.input} ${size.px} ${size.control} ring-1 ring-inset transition-[color,background-color,border-radius,box-shadow] duration-80`,
+                'bg-transparent group-data-[fluid-hover-active]/input-field:bg-hover group-focus-within/input-field:bg-transparent group-focus-within/input-field:ring-foreground/40',
+                error ? 'ring-destructive/50' : 'ring-border',
+              ),
+            )
+            .children(
+              props.icon &&
+                h.span
+                  .attr('aria-hidden', 'true')
+                  .class(
+                    'shrink-0 text-muted-foreground transition-[color,stroke-width] duration-80 group-data-[fluid-hover-active]/input-field:text-foreground group-focus-within/input-field:text-foreground [&_svg]:stroke-[1.5] group-data-[fluid-hover-active]/input-field:[&_svg]:stroke-[2] group-focus-within/input-field:[&_svg]:stroke-[2]',
+                  )
+                  .children(props.icon),
+              Input(h, {
+                ...props,
+                invalid: error || props.invalid === true,
+                describedBy: [props.describedBy, error ? `${props.id}-error` : undefined]
+                  .filter(Boolean)
+                  .join(' '),
+                className: cn(
+                  'w-full rounded-none bg-transparent text-foreground placeholder:text-muted-foreground outline-none font-[inherit] p-0 ring-0 focus-visible:ring-0 border-0',
+                  size.field,
+                ),
+              }),
             ),
-          }),
-        ),
+      }),
       error &&
         h.div
           .id(`${props.id}-error`)

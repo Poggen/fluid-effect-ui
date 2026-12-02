@@ -10,6 +10,8 @@ import { verifyFadedLines } from './verify-faded-lines.mjs'
 import { verifyInlineFilters } from './verify-inline-filters.mjs'
 import { verifyReportPeriod } from './verify-report-period.mjs'
 import { verifyIconToolbar } from './verify-icon-toolbar.mjs'
+import { verifyChartActions } from './verify-chart-actions.mjs'
+import { verifyConsumerTabs } from './verify-tabs.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
 const { chromium, webkit } = require('@playwright/test')
@@ -337,6 +339,9 @@ try {
   ]) {
     const browser = await launcher.launch(options)
     try {
+      const tabs = await verifyConsumerTabs(browser, url, evidence)
+      results.push(tabs)
+      console.log(JSON.stringify(tabs))
       const period = await verifyReportPeriod(browser, engine, url)
       results.push(period)
       console.log(JSON.stringify(period))
@@ -373,6 +378,9 @@ try {
         await staticPage.close()
       }
       for (const preference of ['no-preference', 'reduce']) {
+        const actions = await verifyChartActions(browser, engine, url + '?motion=live', preference)
+        results.push(actions)
+        console.log(JSON.stringify(actions))
         await scenario(browser, engine, preference)
         const live = await verifyLiveMaximize({
           browser,

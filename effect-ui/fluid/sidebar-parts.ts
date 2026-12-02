@@ -1,11 +1,18 @@
 /* @license Derived from Fluid Functionalism 1f716642. MIT. See NOTICE. */
-import { Collapsible } from '@effect/ui-kit'
+import { collapsible } from '@ui-sdk/core/collapsible'
+import { createParts } from '@ui-sdk/effect/primitive'
 import type { Html } from '@effect/ui/html'
 import type { View } from '@effect/ui'
 import { ObserveNavMotion } from './nav-menu-motion.js'
 import { cn } from './lib/utils.js'
 import { fontWeights } from './lib/font-weight.js'
 import { popupShape, type ShapeVariant } from './lib/shape.js'
+
+const Collapsible = createParts(
+  collapsible,
+  { root: 'section', trigger: 'button', panel: 'div' },
+  { yieldTo: { trigger: ['aria-controls'], panel: ['aria-labelledby'] } },
+)
 
 type Expanded<Msg> = {
   readonly open: boolean
@@ -37,10 +44,13 @@ export function SidebarSection<Msg, R = never>(h: Html.H<Msg>, props: SectionPro
       .attr('data-sidebar', 'group')
       .class(props.className)
       .children(header(h.h3.class(labelClass).children(props.label)), props.children)
-  return Collapsible(h, {
+  return Collapsible<Msg, R>(h, {
     key: props.key,
-    props: { open: disclosure.open, keepMounted: true },
-    onEmit: { Toggled: ({ open }) => disclosure.onToggle(open), Settled: () => undefined },
+    props: { open: disclosure.open },
+    onEmit: {
+      OpenChange: ({ args: [open] }) => disclosure.onToggle(open),
+      OpenChangeComplete: () => undefined,
+    },
     view: (parts) =>
       parts
         .root(h.section)
@@ -49,7 +59,11 @@ export function SidebarSection<Msg, R = never>(h: Html.H<Msg>, props: SectionPro
         .children(
           header(
             parts
-              .trigger(h.button)
+              .trigger(
+                h.button
+                  .id(h.id('sidebar-disclosure-trigger', props.key))
+                  .attr('aria-controls', h.id('sidebar-disclosure-panel', props.key)),
+              )
               .attrs({ type: 'button', 'data-sidebar': 'group-label' })
               .class(
                 cn(
@@ -62,7 +76,16 @@ export function SidebarSection<Msg, R = never>(h: Html.H<Msg>, props: SectionPro
                 h.span.class('truncate').children(props.label),
               ),
           ),
-          parts.panel(h.div)?.class(collapsePanelClass).children(props.children),
+          parts
+            .panel(
+              h.div.id(h.id('sidebar-disclosure-panel', props.key)).attrs({
+                role: 'region',
+                'aria-labelledby': h.id('sidebar-disclosure-trigger', props.key),
+              }),
+              { keepMounted: true },
+            )
+            .class(collapsePanelClass)
+            .children(props.children),
         ),
   })
 }
@@ -209,17 +232,24 @@ interface BranchProps<Msg, R> extends Expanded<Msg> {
 }
 
 export function SidebarBranch<Msg, R = never>(h: Html.H<Msg>, props: BranchProps<Msg, R>) {
-  return Collapsible(h, {
+  return Collapsible<Msg, R>(h, {
     key: props.key,
-    props: { open: props.open, keepMounted: true },
-    onEmit: { Toggled: ({ open }) => props.onToggle(open), Settled: () => undefined },
+    props: { open: props.open },
+    onEmit: {
+      OpenChange: ({ args: [open] }) => props.onToggle(open),
+      OpenChangeComplete: () => undefined,
+    },
     view: (parts) =>
       parts
         .root(h.li)
         .attr('data-sidebar', 'menu-item')
         .children(
           parts
-            .trigger(h.button)
+            .trigger(
+              h.button
+                .id(h.id('sidebar-disclosure-trigger', props.key))
+                .attr('aria-controls', h.id('sidebar-disclosure-panel', props.key)),
+            )
             .attrs({ type: 'button', 'data-sidebar': 'menu-button' })
             .class(menuTriggerClass(props.shape, props.compact, false))
             .children(
@@ -228,8 +258,14 @@ export function SidebarBranch<Msg, R = never>(h: Html.H<Msg>, props: BranchProps
               disclosureIcon(h, props.open),
             ),
           parts
-            .panel(h.div)
-            ?.class(collapsePanelClass)
+            .panel(
+              h.div.id(h.id('sidebar-disclosure-panel', props.key)).attrs({
+                role: 'region',
+                'aria-labelledby': h.id('sidebar-disclosure-trigger', props.key),
+              }),
+              { keepMounted: true },
+            )
+            .class(collapsePanelClass)
             .children(
               h.ul
                 .attr('data-sidebar', 'menu-sub')

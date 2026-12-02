@@ -4,6 +4,7 @@ import { Schema } from 'effect'
 import { moduleReferences } from '../source-graph'
 
 const legacy = /^(?:foldkit(?:\/|$)|@foldkit(?:-visuals)?\/)/u
+const privateUiSdk = /^@ui-sdk\/core\/(?:renderer|internal)(?:\/|$)/u
 const dependencies = Schema.optionalKey(Schema.Record(Schema.String, Schema.String))
 const manifest = Schema.Struct({
   dependencies,
@@ -25,8 +26,10 @@ for (const file of [...files, 'package.json']) {
         assert.equal(legacy.test(name), false, `${file}: ${name}`)
   } else {
     const sourceFile = /\.[cm]?js$/u.test(file) ? file + '.ts' : file
-    for (const { value } of moduleReferences(sourceFile, text))
+    for (const { value } of moduleReferences(sourceFile, text)) {
       assert.equal(legacy.test(value), false, `${file}: ${value}`)
+      assert.equal(privateUiSdk.test(value), false, `${file}: private UI SDK import ${value}`)
+    }
   }
   checked++
 }

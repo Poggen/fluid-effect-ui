@@ -1,37 +1,17 @@
-# Native ScrollArea
+# ScrollArea
 
-Pinned UI/ui-kit `22128c656d2aa86ced33a2d28abe1e226de52bad`; Effect4.1.6.
+`ScrollArea(h, { key, children, ... })` keeps the public Fluid props and data slots. The pinned public `@ui-sdk/core/scroll-area` behavior and `@ui-sdk/effect/primitive` adapter own the real viewport, scroll/hover state, measurements, keyboard eligibility, wheel units, track press, thumb drag, RTL and teardown. No extra div replaces the viewport: consumer viewport classes, refs and sticky descendants retain the same element boundary.
 
-Import `ScrollArea` from `scroll-area.ts`. Call `ScrollArea(h,{key,children,...})`; no parent model, events, service or Layer is required. Stable child key scopes the native kit owner. The kit owns viewport/content measurement, scroll/hover state, scrollbar wheel, track press, pointer capture/drag and resource cleanup. This wrapper adds the checked Fluid10px tracks,4px thumbs that expand to6px on hover, shape classes, sizing/clipping hooks and optional edge presentation.
+Fluid retains its 10px tracks, 4px thumbs expanding to 6px on hover, shape, clipping, axis controls, fade masks and divider presentation. Root dimensions remain the caller's responsibility. Overflowing viewports enter native keyboard navigation; fitting viewports do not. Browser-native link and scrolling policies remain in force. Motion classes honor reduced motion.
 
-Options:
+`orientation`, `direction`, `ariaLabel`, `shape`, `className`, `viewportClassName`, `contentClassName`, `fade`, `dividers` and both `keepMounted*` props keep their existing purpose. Data slots remain `scroll-area`, `scroll-area-viewport`, `scroll-area-content`, `scroll-area-scrollbar` and `scroll-area-thumb`. Fades consume SDK-measured distance variables on the root, explicitly inherited by the viewport. The scoped `scroll-area-edges.ts` resource reads the SDK outputs to drive Fluid edge attributes and divider styles. It releases its observer and scheduled write on unmount.
 
-- `orientation`: vertical(default), horizontal or both. Unused axes are clipped; caller controls root width/height through `className` and parent layout. The viewport retains `size-full rounded-[inherit]` and the content's native `min-width:fit-content` behavior. Use `contentClassName` for explicit wrapping constraints where needed.
-- `direction`: ltr(default) or rtl; native kit owns RTL scrolling/drag metrics. Explicit RTL horizontal fades reverse their logical start/end.
-- `className`, `viewportClassName`, `contentClassName`, `shape` and `ariaLabel` are presentation hooks. Data slots remain `scroll-area`, `scroll-area-viewport`, `scroll-area-content`, `scroll-area-scrollbar`, `scroll-area-thumb`.
-- `props`: pinned native ScrollAreaProps, currently `overflowEdgeThreshold`. This controls edge-state thresholds independently from fade length.
-- `fade`: opt-in24px masks driven directly by native measured inline overflow variables. Both-axis mode intersects masks. No custom observer or re-render on each pixel.
-- `dividers`: opt-in top/bottom border overlays driven by native vertical edge state.
-- `keepMountedHorizontal`/`keepMountedVertical`: preserve native track elements when that axis has no overflow; kit hides an unmeasured thumb.
+`props.overflowEdgeThreshold` remains type-compatible and preserves numeric/per-edge thresholds on Fluid's `data-overflow-{x,y}-{start,end}` aliases and visible dividers. The SDK's distinct `data-at-{x,y}-{start,end}` flags keep its own fixed tolerance. Fluid's helper never writes the SDK attributes or distance variables. The legacy `data-has-overflow-{x,y}` aliases remain on the root, viewport, content and tracks. No consumer rewrite is required for these flags.
 
-The viewport enters Tab order only with overflowing content; Arrow/Page/Home/End/Space use native browser scrolling. Scrollbars are decorative pointer controls; keyboard use goes through the viewport. No smooth scrolling is introduced. Opacity/size transitions disable under reduced motion.
+Scrollbar tracks are installed before the first measurement. With the default options, fitting tracks are hidden and inert. An explicit `keepMountedHorizontal` or `keepMountedVertical` keeps that track available without an interactive thumb when the axis fits.
 
-CSS/install dependencies: `./lib/utils.js`, `./lib/shape.js`, `@effect/ui`, `@effect/ui-kit`. Include cohort `styles.css` tokens and Tailwind scanning of this module. No additional ScrollArea stylesheet. The production fixture imports `native-menu-browser.css` for its test host's Tailwind/theme only; do not include browser fixture files as registry component dependencies.
+`ScrollAreaHeadless` retains its existing UI Kit export and part API for compatibility; it has not been silently replaced with a different signature. The styled Fluid wrapper uses UI SDK.
 
-## Explicit contract changes
+Install closure: existing Effect/UI cohort, `@ui-sdk/core@0.1.0-beta.20`, immutable adapter `3c13229`, `scroll-area-edges.ts`, `lib/utils.ts`, `lib/shape.ts` and the existing Fluid styles/Tailwind scan. No pin changes or SDK patch are part of this source change.
 
-There is no Foldkit Block/Model/InitArgs, RequestedSettings, RequestedScroll or Scrolled output. Change settings by passing new render props; the native kit has no public programmatic scrolling/event-output contract in this pin. A consumer needing those operations must qualify an explicit viewport-bound owner rather than relying on a removed Block command. Arbitrary Foldkit attribute arrays and `scrollBar(axis,defaultBar)` callbacks are replaced by the typed presentation hooks; use exported `ScrollAreaHeadless` for custom native part composition. `content()` callbacks become ordinary native children. Mobile uses the same scoped kit component rather than switching to a separate touch-only rendering tree. Native content/viewport measurements are unavailable during SSR; overflow Tab state settles after mount. No full touch/WebKit/RTL parity claim is made by this Chromium receipt.
-
-The pinned native viewport appends its own `overflow:scroll`; disabled-axis inline declarations deliberately use `!important` to retain the wrapper's orientation contract. No SDK edits are involved.
-
-## Production browser receipt
-
-2026-11-27: `vite build --config effect-ui/fluid/scroll-area-browser-vite.config.ts` passed. Strict exact-optional TS check passed for component+fixture. `bash effect-ui/fluid/scroll-area-browser-verify.sh` passed against the built preview:
-
-- Vertical viewport254px vs1624px content; disabled axes compute hidden; fitting viewport excluded from Tab order.
-- PageDown changes scrollTop; top divider appears after scrolling; fade mask contains native measured edge values.
-- Native thumb drag moved scrollTop0→856px. Horizontal ArrowRight scrolls.
-- Unmount removes all areas; remount measures and starts at scrollTop0.
-- Visual smoke reviewed `/tmp/scroll-area-native.png`; original clipping, rounded outline, thumb and fade remain visible.
-
-Reproduce: build with the command above, run `vite preview --config effect-ui/fluid/scroll-area-browser-vite.config.ts` on5426, then execute the verification script. Browser script uses the fixed probe layout for the pointer-drag coordinates.
+Focused staged proof and same-scenario baseline comparison: `.audit/wave-scroll/results.md`. Native CSS scrolling remains native in mobile/coarse-pointer contexts; a physical touch-device gesture run remains part of the full consumer qualification.

@@ -1,4 +1,4 @@
-/* Import with the Fluid stylesheet. Geometry is owned by the native scoped indicator mount. */
+/* UI SDK measures the selected tab. Fluid applies the indicator spring. */
 .fluid-tabs-indicator {
   left: var(--active-tab-left);
   top: var(--active-tab-top);

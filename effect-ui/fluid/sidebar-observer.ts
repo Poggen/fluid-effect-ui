@@ -1,4 +1,5 @@
 /* @license Derived from Fluid Functionalism 200b4534. MIT. See NOTICE. */
+import { bindDrag } from '@ui-sdk/core'
 import { Mount } from '@effect/ui'
 import { Effect, Queue, Schema, Stream } from 'effect'
 import { SidebarShellMessage as Message, sidebarMobileQuery } from './sidebar-state.js'
@@ -166,61 +167,62 @@ export const ObserveSidebar = Mount.makeStream(
             send(Message.Toggle())
           }
           let drag:
-            | {
-                pointer: number
-                start: number
-                width: number
-                rail: HTMLElement
-                moved: boolean
-                next: number
-                open: boolean
-              }
+            | { moved: boolean; next: number; open: boolean; rail: HTMLElement; pointer: number }
             | undefined
+          let stopDrag: (() => void) | undefined
+          const cancel = () => {
+            const held = drag
+            drag = undefined
+            stopDrag?.()
+            stopDrag = undefined
+            if (held?.moved)
+              send(Message.Resized({ width: held.next, open: held.open, resizing: false }))
+          }
+          // SDK terminal cleanup releases capture before onEnd. Check after
+          // that owning callback; an active gesture alone treats stolen capture as cancel.
+          const lostCapture = (event: PointerEvent) => {
+            const held = drag
+            if (
+              !held ||
+              held.pointer !== event.pointerId ||
+              held.rail.hasPointerCapture(held.pointer)
+            )
+              return
+            win.queueMicrotask(() => {
+              if (drag === held && !held.rail.hasPointerCapture(held.pointer)) cancel()
+            })
+          }
           const down = (e: PointerEvent) => {
             const target = e.target
             if (!(target instanceof win.HTMLElement) || e.button !== 0) return
             const rail = target.closest<HTMLElement>('[data-sidebar-rail]')
             if (!rail || rail.closest('[data-slot=sidebar-wrapper]') !== root) return
+            cancel()
             const width = panel()?.offsetWidth ?? 256
-            drag = {
-              pointer: e.pointerId,
-              start: e.clientX,
-              width,
-              rail,
-              moved: false,
-              next: width,
-              open: true,
-            }
-            rail.setPointerCapture(e.pointerId)
-          }
-          const dragMove = (e: PointerEvent) => {
-            if (!drag || drag.pointer !== e.pointerId) return
-            const dx = (e.clientX - drag.start) * (args.side === 'left' ? 1 : -1)
-            if (!drag.moved && Math.abs(dx) < 4) return
-            drag.moved = true
-            const raw = drag.width + dx
-            drag.open = raw >= 104
-            drag.next = Math.max(160, Math.min(360, raw))
-            send(Message.Resized({ width: drag.next, open: drag.open, resizing: true }))
-          }
-          const release = (e: PointerEvent) => {
-            if (!drag || drag.pointer !== e.pointerId) return
-            const held = drag
-            drag = undefined
-            if (held.rail.hasPointerCapture(e.pointerId))
-              held.rail.releasePointerCapture(e.pointerId)
-            if (held.moved)
-              send(Message.Resized({ width: held.next, open: held.open, resizing: false }))
-            else send(Message.Toggle())
-          }
-          const cancel = () => {
-            if (!drag) return
-            const held = drag
-            drag = undefined
-            if (held.rail.hasPointerCapture(held.pointer))
-              held.rail.releasePointerCapture(held.pointer)
-            if (held.moved)
-              send(Message.Resized({ width: held.next, open: held.open, resizing: false }))
+            const start = e.clientX
+            const held = { moved: false, next: width, open: true, rail, pointer: e.pointerId }
+            drag = held
+            // Capture starts immediately, as before. Fluid's horizontal 4px
+            // intent threshold and collapse boundary remain separate from drag transport.
+            stopDrag = bindDrag(rail, e, {
+              onMove: ({ x }) => {
+                const dx = (x - start) * (args.side === 'left' ? 1 : -1)
+                if (!held.moved && Math.abs(dx) < 4) return
+                held.moved = true
+                const raw = width + dx
+                held.open = raw >= 104
+                held.next = Math.max(160, Math.min(360, raw))
+                send(Message.Resized({ width: held.next, open: held.open, resizing: true }))
+              },
+              onEnd: (_event, canceled) => {
+                if (drag !== held) return
+                drag = undefined
+                stopDrag = undefined
+                if (held.moved)
+                  send(Message.Resized({ width: held.next, open: held.open, resizing: false }))
+                else if (!canceled) send(Message.Toggle())
+              },
+            })
           }
           const click = (e: MouseEvent) => {
             const target = e.target
@@ -252,10 +254,7 @@ export const ObserveSidebar = Mount.makeStream(
           doc.addEventListener('focusin', focus)
           doc.addEventListener('keydown', key)
           root.addEventListener('pointerdown', down)
-          root.addEventListener('pointermove', dragMove)
-          root.addEventListener('pointerup', release)
-          root.addEventListener('pointercancel', cancel)
-          root.addEventListener('lostpointercapture', cancel)
+          root.addEventListener('lostpointercapture', lostCapture)
           root.addEventListener('click', click)
           const update = (next: typeof Args.Type) => {
             const changed = args.breakpoint !== next.breakpoint
@@ -279,10 +278,7 @@ export const ObserveSidebar = Mount.makeStream(
             doc.removeEventListener('focusin', focus)
             doc.removeEventListener('keydown', key)
             root.removeEventListener('pointerdown', down)
-            root.removeEventListener('pointermove', dragMove)
-            root.removeEventListener('pointerup', release)
-            root.removeEventListener('pointercancel', cancel)
-            root.removeEventListener('lostpointercapture', cancel)
+            root.removeEventListener('lostpointercapture', lostCapture)
             root.removeEventListener('click', click)
           }
           return { update, dispose }
