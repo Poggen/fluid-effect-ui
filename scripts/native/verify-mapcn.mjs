@@ -26,6 +26,53 @@ const observeErrors = (page) => {
   page.on('pageerror', (error) => errors.push(error.message))
   return errors
 }
+const testBasemap = (dark) => ({
+  version: 8,
+  sources: {
+    land: {
+      type: 'geojson',
+      data: {
+        type: 'Feature',
+        properties: {},
+        geometry: {
+          type: 'Polygon',
+          coordinates: [
+            [
+              [17, 58],
+              [18.064, 58],
+              [18.064, 60],
+              [17, 60],
+              [17, 58],
+            ],
+          ],
+        },
+      },
+    },
+  },
+  layers: [
+    {
+      id: 'water',
+      type: 'background',
+      paint: { 'background-color': dark ? '#293746' : '#a9c5d9' },
+    },
+    {
+      id: 'land',
+      type: 'fill',
+      source: 'land',
+      paint: { 'fill-color': dark ? '#47534c' : '#e5e9dd' },
+    },
+  ],
+})
+const installBasemapFixture = (context) =>
+  context.route(
+    /^https:\/\/basemaps\.cartocdn\.com\/gl\/(?:dark-matter|positron)-gl-style\/style\.json$/u,
+    (route) =>
+      route.fulfill({
+        headers: { 'access-control-allow-origin': '*' },
+        json: testBasemap(route.request().url().includes('dark-matter')),
+      }),
+  )
+
 const assertMapReady = async (page) => {
   const map = page.locator('[data-mapcn-root]')
   await expect(map).toHaveAttribute('data-mapcn-state', 'ready', { timeout: 20_000 })
@@ -111,6 +158,7 @@ for (const [engine, launcher, options] of [
         reducedMotion: width === 390 ? 'reduce' : 'no-preference',
       })
       try {
+        await installBasemapFixture(context)
         const overview = await context.newPage()
         const overviewErrors = observeErrors(overview)
         await overview.goto(new URL('/mapcn', origin).href)
