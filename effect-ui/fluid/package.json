@@ -56,8 +56,8 @@
     "./styles.css": "./styles.css"
   },
   "dependencies": {
-    "@ui-sdk/core": "0.1.0-beta.20",
-    "@ui-sdk/effect": "file:../sdk/ui-sdk-effect-3c13229-effect-4.2.0.tgz",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/effect": "file:../sdk/ui-sdk-effect-b4697b0-effect-4.2.0.tgz",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "motion-dom": "14.8.0",

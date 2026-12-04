@@ -18,7 +18,7 @@ export const adapterSha256 = createHash('sha256')
   .update(readFileSync(join(project, adapterArchive)))
   .digest('hex')
 export const adapterCoreIntegrity =
-  'sha512-LuC5Ks+chWV5vEpjZFPWsYVnngIkZQFUC3HHGNVdRQyLVKfSZv/Hd7zotzRa0pnoN2BWcNk33ipe2G7dZYzZxg=='
+  'sha512-TuWtM1As1YzkciHUqEgdNho7KbhPYa23LDHAHZTc+Yo+epnKhEYP9EHJxHJaBc0DNqzkAueF+cnNnWSebCIKTQ=='
 
 const entries = {
   fluid: [

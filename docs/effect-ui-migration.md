@@ -1,8 +1,8 @@
 # Native Effect UI registry
 
-The active source and showcase use Effect UI. Local builds generate
-`0.1.0-effect-ui-preview.57` and Mapcn `0.2.2`. Earlier immutable receipts describe the source
-and verification of their own releases.
+The showcase publishes Fluid, Bklit and Ramka as Preview 58 and Mapcn as 0.2.3.
+Local builds generate the same versions. Earlier verification receipts apply to
+their specific releases.
 The Foldkit app, source registries, SDK patch, compatibility views, migration
 converter and legacy build/test/deployment routes have been retired.
 
@@ -25,13 +25,17 @@ Escape closes an open list first. Once the list is closed, this option retains
 the selection and query and lets the enclosing dialog handle the key. The
 `ComboboxHeadless` re-export follows the stock kit props.
 
-Fluid uses the [Effect adapter at 3c13229](https://github.com/Saissaken/ui/tree/3c13229d2209df5fa3895e77c4af56e9fbd95e5b)
-and `@ui-sdk/core@0.1.0-beta.20` for the shared focus, selection, disclosure,
+Fluid uses the [Effect adapter at b4697b0](https://github.com/Saissaken/ui/tree/b4697b060caab0128e9aeaffafec7a74d6b2bc02)
+and `@ui-sdk/core@0.1.0-beta.24` for the shared focus, selection, disclosure,
 scroll, popup and gesture behaviors that preserve its existing component
 contracts. The registry ships the exact adapter tarball beside `fluid.json`.
 The receipt records its SHA-256 and the core package integrity. The tarball
 includes its source reference and Apache license. Run
 `node scripts/native/pack-ui-sdk-effect.mjs` with the pinned tools to reproduce it.
+
+The fork tip `726d83c` requires renderer exports that landed after the published
+beta.24 core. The pre-merge adapter `b4697b0` builds with beta.24 and lets composed
+Toolbar and Tooltip controls keep their authored `data-slot` attributes.
 
 UI SDK Pagination handles manual CarouselDots choices and DataTable page steps.
 The parent still accepts page and slide changes. Switch uses SDK Toggle press
@@ -53,8 +57,8 @@ source and attribution are in `effect-ui/ramka/examples/upstream`.
 Install the pinned dependencies and editable registry sources from your app:
 
 ```sh
-cohort=https://fluid-effect-ui.vercel.app/r/effect-ui/0.1.0-effect-ui-preview.57
-bun add --exact effect@4.2.0 @ui-sdk/core@0.1.0-beta.20 "$cohort/ui-sdk-effect-3c13229-effect-4.2.0.tgz"
+cohort=https://fluid-effect-ui.vercel.app/r/effect-ui/0.1.0-effect-ui-preview.58
+bun add --exact effect@4.2.0 @ui-sdk/core@0.1.0-beta.24 "$cohort/ui-sdk-effect-b4697b0-effect-4.2.0.tgz"
 bunx shadcn@4.23.0 add "$cohort/fluid.json" "$cohort/charts.json" "$cohort/ramka.json" --yes
 ```
 

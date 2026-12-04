@@ -12,6 +12,6 @@ Scrollbar tracks are installed before the first measurement. With the default op
 
 `ScrollAreaHeadless` retains its existing UI Kit export and part API for compatibility; it has not been silently replaced with a different signature. The styled Fluid wrapper uses UI SDK.
 
-Install closure: existing Effect/UI cohort, `@ui-sdk/core@0.1.0-beta.20`, immutable adapter `3c13229`, `scroll-area-edges.ts`, `lib/utils.ts`, `lib/shape.ts` and the existing Fluid styles/Tailwind scan. No pin changes or SDK patch are part of this source change.
+Install closure: existing Effect/UI cohort, `@ui-sdk/core@0.1.0-beta.24`, immutable adapter `b4697b0`, `scroll-area-edges.ts`, `lib/utils.ts`, `lib/shape.ts` and the existing Fluid styles/Tailwind scan. The cohort refresh changes only the exact dependency pins; this wrapper adds no SDK patch.
 
 Focused staged proof and same-scenario baseline comparison: `.audit/wave-scroll/results.md`. Native CSS scrolling remains native in mobile/coarse-pointer contexts; a physical touch-device gesture run remains part of the full consumer qualification.

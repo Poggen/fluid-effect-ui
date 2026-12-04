@@ -89,8 +89,8 @@
       "name": "@effect-ui-visuals/fluid",
       "version": "0.0.0-local",
       "dependencies": {
-        "@ui-sdk/core": "0.1.0-beta.20",
-        "@ui-sdk/effect": "file:../sdk/ui-sdk-effect-3c13229-effect-4.2.0.tgz",
+        "@ui-sdk/core": "0.1.0-beta.24",
+        "@ui-sdk/effect": "file:../sdk/ui-sdk-effect-b4697b0-effect-4.2.0.tgz",
         "class-variance-authority": "0.7.1",
         "clsx": "2.1.1",
         "motion-dom": "14.8.0",
@@ -107,8 +107,8 @@
         "@effect-ui-visuals/fluid": "workspace:*",
         "@maplibre/maplibre-gl-style-spec": "26.11.0",
         "@types/geojson": "7946.0.16",
-        "@ui-sdk/core": "0.1.0-beta.20",
-        "@ui-sdk/effect": "file:../sdk/ui-sdk-effect-3c13229-effect-4.2.0.tgz",
+        "@ui-sdk/core": "0.1.0-beta.24",
+        "@ui-sdk/effect": "file:../sdk/ui-sdk-effect-b4697b0-effect-4.2.0.tgz",
         "maplibre-gl": "6.20.0",
         "tailwind-merge": "3.4.0",
       },
@@ -714,9 +714,9 @@
 
     "@typescript/typescript-win32-x64": ["@typescript/typescript-win32-x64@7.0.2", "", { "os": "win32", "cpu": "x64" }, "sha512-0BQ3HkAHHlKLSp1qRvf3SUhGpGsDuhB/jgFw75guyqbxJqEaS0Cw/VFO8i2nHglJUzQCRtMMR/IBAKE3ETMC4g=="],
 
-    "@ui-sdk/core": ["@ui-sdk/core@0.1.0-beta.20", "", {}, "sha512-LuC5Ks+chWV5vEpjZFPWsYVnngIkZQFUC3HHGNVdRQyLVKfSZv/Hd7zotzRa0pnoN2BWcNk33ipe2G7dZYzZxg=="],
+    "@ui-sdk/core": ["@ui-sdk/core@0.1.0-beta.24", "", {}, "sha512-TuWtM1As1YzkciHUqEgdNho7KbhPYa23LDHAHZTc+Yo+epnKhEYP9EHJxHJaBc0DNqzkAueF+cnNnWSebCIKTQ=="],
 
-    "@ui-sdk/effect": ["@ui-sdk/effect@../sdk/ui-sdk-effect-3c13229-effect-4.2.0.tgz", { "peerDependencies": { "@ui-sdk/core": "0.1.0-beta.20", "effect": "4.2.0" } }, "sha512-+OmVyycV6fUXK2N7PAAqmdnGtgMO0gSIduxaBItnQYXiLLn9M/V7h3/+eI7gI+vSTjsVon80HG03qdwSnyZRQA=="],
+    "@ui-sdk/effect": ["@ui-sdk/effect@../sdk/ui-sdk-effect-b4697b0-effect-4.2.0.tgz", { "peerDependencies": { "@ui-sdk/core": "0.1.0-beta.24", "effect": "4.2.0" } }, "sha512-ZVPTlCj7agXH9GJ7iWCm+ktXPAMyTdoFF72e+WxRB7JltLvkfdrbfuP/PX3njxF0qPoeDbqnxQrYG5QJ1GfVuw=="],
 
     "@ungap/structured-clone": ["@ungap/structured-clone@1.4.0", "", {}, "sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ=="],
 

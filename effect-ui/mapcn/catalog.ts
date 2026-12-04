@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const mapcnVersion = '0.2.2'
+export const mapcnVersion = '0.2.3'
 export const mapcnRegistryPath = '/r/mapcn/' + mapcnVersion
 export const mapcnNamespace = '@mapcn-effect'
 export const mapcnUpstream = 'fd8ce8f7581a80376d7a9426364edeed17c99f35'

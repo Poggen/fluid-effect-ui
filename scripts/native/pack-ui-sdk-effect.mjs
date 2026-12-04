@@ -19,13 +19,13 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { gzipSync } from 'node:zlib'
 
-const revision = '3c13229d2209df5fa3895e77c4af56e9fbd95e5b'
-const sourceSha256 = 'd9cb461ecb524ed8032f517d02de26d5c3f2ac121f997255db361eb9ce6e6879'
+const revision = 'b4697b060caab0128e9aeaffafec7a74d6b2bc02'
+const sourceSha256 = 'fc4000fe3e251dc7e4742b4147c0b7f4bdaed4f4621a5a2467e364dca6768618'
 const sourceUrl = `https://codeload.github.com/Saissaken/ui/tar.gz/${revision}`
-const coreVersion = '0.1.0-beta.20'
-const coreSha256 = '93f581743d62890f93fc809c6fc7d0f4bc8a5700ffe7b3126e3940ee3766574a'
+const coreVersion = '0.1.0-beta.24'
+const coreSha256 = 'a29716f714bfed4f38e6ecb1aeab4429fa41335b7dab43e0f4d09c0ad1a08b67'
 const effectVersion = '4.2.0'
-const version = `${coreVersion}-local.3c13229.effect.${effectVersion}`
+const version = `${coreVersion}-local.b4697b0.effect.${effectVersion}`
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const { values } = parseArgs({
   options: {
@@ -38,7 +38,7 @@ const proof = path.join(root, '.audit/adapter-package')
 mkdirSync(proof, { recursive: true })
 const output = path.resolve(
   values.output ??
-    path.join(root, `effect-ui/sdk/ui-sdk-effect-3c13229-effect-${effectVersion}.tgz`),
+    path.join(root, `effect-ui/sdk/ui-sdk-effect-b4697b0-effect-${effectVersion}.tgz`),
 )
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
@@ -86,13 +86,13 @@ function npmArchive(files) {
 
 const sourceArchive = await archive(
   values['source-archive'],
-  'upstream-3c13229.tar.gz',
+  'upstream-b4697b0.tar.gz',
   sourceUrl,
   sourceSha256,
 )
 const coreArchive = await archive(
   values['core-archive'],
-  'core-0.1.0-beta.20.tgz',
+  'core-0.1.0-beta.24.tgz',
   `https://registry.npmjs.org/@ui-sdk/core/-/core-${coreVersion}.tgz`,
   coreSha256,
 )

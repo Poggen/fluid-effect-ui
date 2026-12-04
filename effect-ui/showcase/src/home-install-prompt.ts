@@ -11,7 +11,7 @@ export const effectInstallPackage = registry + 'install/package.json'
 const runtimeInstallCommand =
   'bun add --exact effect@' +
   effectVersion +
-  ' @ui-sdk/core@0.1.0-beta.20 ' +
+  ' @ui-sdk/core@0.1.0-beta.24 ' +
   registry +
   adapterFile
 export const fluidInstallCommand =
